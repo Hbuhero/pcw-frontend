@@ -1,0 +1,16 @@
+:host { display: flex; flex-direction: column; gap: 14px; }
+.required-note .req { color: var(--rose); }
+.general-error {
+  padding: 11px 15px; border-radius: var(--r-nav); font-size: var(--fs-sm); font-weight: var(--fw-ui); color: var(--rose);
+  background: color-mix(in oklab, var(--rose) 10%, transparent); border: 1px solid color-mix(in oklab, var(--rose) 34%, transparent);
+}
+.docs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.doc {
+  display: flex; align-items: center; gap: 9px; padding: 11px 14px; border-radius: var(--r-nav); cursor: pointer; text-align: left;
+  background: var(--glass-2); border: 1px solid var(--glass-border); color: var(--text-1); font: 700 var(--fs-sm) var(--font);
+}
+.doc:hover { background: var(--glass); }
+.skeleton { display: flex; flex-direction: column; gap: 10px; padding: 6px 0; }
+.bar { height: 44px; }
+.bar.wide { height: 12px; width: 40%; }
+.spaced { padding-top: 4px; }

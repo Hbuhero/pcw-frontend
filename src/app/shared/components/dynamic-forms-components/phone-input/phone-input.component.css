@@ -1,0 +1,3 @@
+.country { flex: 0 0 120px !important; }
+.sep { width: 1px; align-self: stretch; background: var(--rule); }
+.danger { color: var(--rose); }

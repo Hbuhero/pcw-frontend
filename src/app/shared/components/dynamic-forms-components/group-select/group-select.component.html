@@ -1,0 +1,51 @@
+@if (field?.optionData?.loading) {
+  <div class="ea-field" @fadeIn>
+    @if (field?.label) { <span class="ea-field-label">{{ field.label }}</span> }
+    <span class="ea-field-box disabled">
+      <span class="ea-field-text loading">Loading options…</span>
+      <span class="spin" aria-label="Loading"></span>
+    </span>
+  </div>
+}
+
+@if (!field?.optionData?.loading) {
+  <div class="ea-field" @fadeIn [formGroup]="group">
+    @if (field?.label) {
+      <span class="ea-field-label">{{ field.label }}@if ((field | fieldRequired: group) && !field?.hideRequiredMarker) {<span class="req"> *</span>}</span>
+    }
+    <span class="ea-field-box" [class.error]="!!(field | fieldError: group)">
+      @if (field?.icon) { <ea-icon [name]="field.icon" [size]="14" color="var(--text-4)" [stroke]="2.2"/> }
+      <mat-select #infiniteScrollSelect
+                  [placeholder]="field?.placeholder || 'Select'" [formControlName]="field.key || ''"
+                  (selectionChange)="fieldChange($event)" [multiple]="field.multiple" panelClass="ea-select-panel">
+        <mat-option class="search-option">
+          @if (!field.multiple) {
+            <app-select-search [formControl]="searchCtrl" [disableScrollToActiveOnOptionsChanged]="true"
+                               [noEntriesFoundLabel]="noEntriesFoundLabel">
+            </app-select-search>
+          }
+          @if (field.multiple) {
+            <app-select-search [formControl]="searchCtrl" [noEntriesFoundLabel]="noEntriesFoundLabel"
+                               [showToggleAllCheckbox]="true"
+                               [toggleAllCheckboxIndeterminate]="field.key!=null && (group.controls[field.key]?.value || []).length > 0 && (group.controls[field.key]?.value || []).length < (field?.optionData?.value || []).length"
+                               [toggleAllCheckboxChecked]="field.key!=null && (group.controls[field.key]?.value || []).length === (field?.optionData?.value || []).length"
+                               (toggleAll)="toggleSelectAll($event)">
+            </app-select-search>
+          }
+        </mat-option>
+        @for (g of (filteredBatchedData$ | async) || []; track g) {
+          <mat-optgroup [label]="g.groupName || g.name || ''">
+            @for (item of g.groupItems || [] | search: field.filterKey || '': filterVal; track item) {
+              <mat-option [value]="item.value" [disabled]="item.disabled" [class.danger]="item.danger">
+                {{ field.removeUnderscore ? (item.name | replace: '_' : ' ') : item.name }}
+              </mat-option>
+            }
+          </mat-optgroup>
+        }
+      </mat-select>
+    </span>
+    @if ((field | fieldError: group) || field?.hint) {
+      <span class="ea-field-note" [class.error]="!!(field | fieldError: group)">{{ (field | fieldError: group) || field.hint }}</span>
+    }
+  </div>
+}

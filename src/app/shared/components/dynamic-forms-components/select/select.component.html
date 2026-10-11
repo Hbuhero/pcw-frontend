@@ -1,0 +1,72 @@
+@if (!field?.optionData?.loading && (filteredData$ | async); as options) {
+  <div class="ea-field" [formGroup]="group">
+    @if (field?.label) {
+      <span class="ea-field-label">{{ field.label }}@if (required && !field?.hideRequiredMarker) {<span class="req"> *</span>}</span>
+    }
+    <span class="ea-field-box" [class.error]="!!(field | fieldError: group)">
+      @if (field?.icon) { <ea-icon [name]="field.icon" [size]="14" color="var(--text-4)" [stroke]="2.2"/> }
+      <mat-select (openedChange)="openedChange($event)"
+                  (selectionChange)="fieldChange($event)"
+                  [formControlName]="field?.key || null"
+                  [multiple]="field?.multiple"
+                  [placeholder]="field?.placeholder || 'Select'"
+                  [required]="required"
+                  panelClass="ea-select-panel">
+        @if (!showTable) {
+          <mat-option class="search-option">
+            @if (!field?.multiple) {
+              <app-select-search [disableScrollToActiveOnOptionsChanged]="true"
+                                 [formControl]="searchCtrl"
+                                 [noEntriesFoundLabel]="noEntriesFoundLabel">
+              </app-select-search>
+            }
+            @if (field?.multiple) {
+              <app-select-search (toggleAll)="toggleSelectAll($event)"
+                                 [formControl]="searchCtrl"
+                                 [noEntriesFoundLabel]="noEntriesFoundLabel"
+                                 [showToggleAllCheckbox]="true"
+                                 [toggleAllCheckboxChecked]="(field && field.key && (group.controls[field.key]?.value || []).length === (field?.optionData?.value || []).length) || false"
+                                 [toggleAllCheckboxIndeterminate]="(field && field.key && (group.controls[field.key]?.value || []).length > 0 && (group.controls[field.key]?.value || []).length < (field?.optionData?.value || []).length) || false">
+              </app-select-search>
+            }
+          </mat-option>
+          @if (!field?.multiple) {
+            <mat-option class="clear-option">Clear selection</mat-option>
+          }
+          @if (!field?.removeUnderscore) {
+            @for (item of (options || []) | disableDuplicate:field.duplicateCheckKey | search: 'name': searchCtrl.value; track item) {
+              <mat-option [disabled]="item.disabled" [class.danger]="item.danger" [value]="item.value">
+                <span class="opt">
+                  @if (field?.useSvgNameAsIcon || field?.useMatNameAsIcon) {
+                    <ea-icon [name]="item?.name" [size]="14" color="var(--text-3)" [stroke]="2.2"/>
+                  }
+                  <span [innerHtml]="item?.name | dynamicPipes: field?.dynamicPipes || []"></span>
+                </span>
+              </mat-option>
+            }
+            @if (field?.showOtherOption) {
+              <mat-option [value]="'Other'">Other</mat-option>
+            }
+          }
+        }
+      </mat-select>
+      @if (field?.isLoading) {
+        <span class="spin" aria-label="Loading"></span>
+      }
+      @if (field?.tableColumns) {
+        <ea-icon-button icon="eye" [size]="26" [iconSize]="13" label="Choose from a table" (pressed)="showTableFn()"/>
+      }
+    </span>
+    @if ((field | fieldError: group) || field?.hint) {
+      <span class="ea-field-note" [class.error]="!!(field | fieldError: group)">{{ (field | fieldError: group) || field.hint }}</span>
+    }
+  </div>
+} @else {
+  <div class="ea-field">
+    @if (field?.label) { <span class="ea-field-label">{{ field.label }}</span> }
+    <span class="ea-field-box disabled">
+      <span class="ea-field-text loading">Loading options…</span>
+      <span class="spin" aria-label="Loading"></span>
+    </span>
+  </div>
+}

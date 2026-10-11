@@ -1,0 +1,18 @@
+<label class="ea-field" [formGroup]="group">
+  @if (field?.label) {
+    <span class="ea-field-label">{{ field.label }}@if ((field | fieldRequired: group)) {<span class="req"> *</span>}</span>
+  }
+  <span class="ea-field-box" [class.error]="!!(field | fieldError: group)">
+    <input readonly
+           class="ea-field-text"
+           (click)="onClick()"
+           [value]="selectedTime"
+           placeholder="--:--"
+           [formControlName]="field.key || null"
+           #timeInput/>
+    <ea-icon-button icon="clock" [size]="26" [iconSize]="13" label="Pick a time" (pressed)="openDialog()"/>
+  </span>
+  @if ((field | fieldError: group) || field?.hint) {
+    <span class="ea-field-note" [class.error]="!!(field | fieldError: group)">{{ (field | fieldError: group) || field.hint }}</span>
+  }
+</label>

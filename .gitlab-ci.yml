@@ -1,0 +1,12 @@
+stages:
+  - pull
+
+pull:
+  stage: pull
+  script:
+   - cd /home/werisproject/.e-attendance/e-attendance-frontend
+   - git pull
+  tags:
+    - weris
+  only:
+   - main

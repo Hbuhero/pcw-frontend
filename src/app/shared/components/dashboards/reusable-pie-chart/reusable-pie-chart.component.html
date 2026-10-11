@@ -1,0 +1,24 @@
+@if (!hasValues(series) || chartOptions?.series?.length < 1) {
+  <ea-empty-data title="No figures for this period" body="Pick another period or widen the scope."/>
+} @else {
+  @if (['pie','donut','radialBar','polarArea'].indexOf(type) > -1) {
+    @if (chartOptions) {
+      <div class="">
+        <apx-chart
+          [series]="chartOptions?.series"
+          [chart]="chartOptions?.chart"
+          [labels]="chartOptions?.labels"
+          [legend]="chartOptions?.legend"
+          [responsive]="chartOptions?.responsive"
+          [fill]="chartOptions?.fill"
+          [colors]="chartOptions?.colors"
+          [plotOptions]="chartOptions?.plotOptions"
+          [grid]="chartOptions?.grid"
+          [theme]="chartOptions?.theme"
+        ></apx-chart>
+      </div>
+    }
+  } @else {
+    <ea-empty-data title="This chart type is not supported" body="Use bar, line, area, pie or donut."/>
+  }
+}

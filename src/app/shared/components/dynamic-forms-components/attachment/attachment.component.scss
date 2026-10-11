@@ -1,0 +1,29 @@
+:host { display: flex; flex-direction: column; gap: 10px; }
+.drop-zone {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 16px; cursor: pointer; text-align: center;
+  border-radius: var(--r-inner); background: var(--glass-2); border: 1px dashed var(--rule-dash);
+  transition: border-color .15s, background .15s;
+}
+.drop-zone:hover, .drop-zone.dragover {
+  border-color: color-mix(in oklab, var(--accent) 45%, transparent);
+  background: color-mix(in oklab, var(--accent) 6%, transparent);
+}
+.drop-zone:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.ico {
+  width: 38px; height: 38px; border-radius: var(--r-nav); display: flex; align-items: center; justify-content: center;
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
+}
+.dz-title { font-size: var(--fs-sm); font-weight: 700; }
+.dz-sub { font-size: var(--fs-meta); font-weight: 500; color: var(--text-3); }
+.files { display: flex; flex-direction: column; gap: 8px; }
+.file {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-nav);
+  background: var(--glass); border: 1px solid var(--glass-border);
+}
+.preview {
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--r-icon); overflow: hidden;
+  display: flex; align-items: center; justify-content: center; background: var(--track);
+}
+.thumb { width: 100%; height: 100%; object-fit: cover; }
+.meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.name { font-size: var(--fs-body); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

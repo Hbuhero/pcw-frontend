@@ -1,0 +1,6 @@
+@if (loadingRoute) {
+  <div class="route-loader"><ea-loader [label]="null"/></div>
+}
+<ngx-loading-bar [includeSpinner]="false" height="3px"/>
+<router-outlet/>
+<ea-confirm-host/>

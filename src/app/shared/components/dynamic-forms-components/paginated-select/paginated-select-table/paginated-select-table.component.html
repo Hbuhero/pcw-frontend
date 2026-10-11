@@ -1,0 +1,76 @@
+<div class="picker">
+  <ea-modal-header kicker="CHOOSE FROM TABLE" [title]="data.title" (close)="dialogRef.close()"/>
+  <div class="search">
+    <ea-search-field width="100%" placeholder="Search this list" [(ngModel)]="searchQuery"
+                     (keydown)="_handleKeydown($event)" (keyup)="_handleKeyup($event)"/>
+    @if (searchQuery && data.isPaginated) {
+      <ea-button size="sm" variant="ghost" icon="search" (pressed)="search()">Search</ea-button>
+    }
+  </div>
+
+  <div class="body">
+    @if (loading) {
+      <div class="loading"><ea-loader label="Loading records…"/></div>
+    }
+    @if (!loading) {
+      <table mat-table [dataSource]="dataSource" matSort>
+        <ng-container matColumnDef="position">
+          <th mat-header-cell *matHeaderCellDef>No.</th>
+          <td mat-cell *matCellDef="let element">{{ element.position }}</td>
+        </ng-container>
+        @for (column of data.tableColumns; track column) {
+          <ng-container matColumnDef="{{ column.name }}">
+            <th scope="col" mat-header-cell *matHeaderCellDef mat-sort-header>
+              <span class="th">
+                {{ column.label }}
+                @if (column.info) {
+                  <ea-icon name="info" [size]="12" color="var(--text-4)" [stroke]="2.2" [matTooltip]="column.info"/>
+                }
+              </span>
+            </th>
+            <td mat-cell *matCellDef="let element" [class.error]="element?.hasError" [title]="element?.tableToolTip || ''">
+              @switch (column.type) {
+                @case ('number') { {{ element[column.name] | number }} }
+                @case ('date') { {{ element[column.name] | date: 'd MMM y' }} }
+                @case ('dateTime') { {{ element[column.name] | date: 'd MMM y, HH:mm' }} }
+                @case ('image') { <img [alt]="column.label" [src]="element[column.name]" class="thumb"> }
+                @default {
+                  @switch (column.case) {
+                    @case ('titlecase') { {{ element[column.name] | titlecase }} }
+                    @case ('uppercase') { {{ element[column.name] | uppercase }} }
+                    @case ('lowercase') { {{ element[column.name] | lowercase }} }
+                    @default { {{ element[column.name] }} }
+                  }
+                }
+              }
+            </td>
+          </ng-container>
+        }
+        <ng-container matColumnDef="select">
+          <th mat-header-cell *matHeaderCellDef>
+            <ea-checkbox [ngModel]="selection.hasValue() && isAllSelected()" (changed)="masterToggle($event)"/>
+          </th>
+          <td mat-cell *matCellDef="let row">
+            <ea-checkbox [ngModel]="selection.isSelected(row)" (click)="$event.stopPropagation()" (changed)="selectRow(row)"/>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="clickable" (click)="selectRow(row)"
+            [class.highlighted]="row.highlighted"></tr>
+      </table>
+      @if (!dataSource?.data?.length) {
+        <ea-empty-data title="Nothing matches" body="Change the search to see more records."/>
+      }
+    }
+  </div>
+
+  <div class="foot">
+    <mat-paginator [length]="resultLength" [pageSize]="pageSize" [pageSizeOptions]="[5, 10, 20, 50, 100]" showFirstLastButtons/>
+    <div class="actions">
+      @if (data.multiple && useAsForm) {
+        <ea-button size="md" (pressed)="close()">Use selected</ea-button>
+      }
+      <ea-button size="md" variant="secondary" mat-dialog-close="">Close</ea-button>
+    </div>
+  </div>
+</div>

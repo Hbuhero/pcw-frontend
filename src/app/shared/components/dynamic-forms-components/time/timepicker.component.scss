@@ -1,0 +1,194 @@
+// Clock-face time picker on the kit drawer glass.
+
+.picker-wrapper {
+  width: 100vw;
+  height: 100vh;
+}
+
+:host {
+  ::ng-deep {
+    .float {
+      box-shadow: none !important;
+    }
+  }
+}
+
+.time-picker {
+  display: flex;
+  flex-direction: column;
+  height: 350px;
+  width: 250px;
+  border-radius: var(--r-inner);
+  background: var(--drawer);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--blur-menu));
+  color: var(--text-1);
+  box-shadow: var(--shadow-pop);
+  //box-sizing: border-box;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+
+  @media (pointer: coarse) {
+    zoom: 125%;
+  }
+
+  > header {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 85px;
+    border-radius: var(--r-inner) var(--r-inner) 0 0;
+    background: var(--accent);
+    color: var(--accent-on);
+
+    > .time-hhmm {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 56px;
+      font-weight: 600;
+      line-height: 66px;
+
+      > label {
+        cursor: pointer;
+
+        > input[type='radio'] {
+          display: none;
+
+          + span {
+            opacity: 0.6;
+          }
+
+          &:checked + span {
+            opacity: 1;
+          }
+        }
+      }
+    }
+
+    > .time-ampm {
+      display: flex;
+      flex-direction: column;
+      font-size: 21px;
+      font-weight: 600;
+      line-height: 24px;
+
+      > label {
+        padding: 0 10px;
+        cursor: pointer;
+
+        > input[type='radio'] {
+          display: none;
+
+          + span {
+            opacity: 0.6;
+          }
+
+          &:checked + span {
+            opacity: 1;
+          }
+        }
+      }
+    }
+  }
+
+  > article {
+    flex: 1;
+    display: flex;
+
+    > .time-dial {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      margin: auto;
+      border-radius: var(--r-pill);
+      background: var(--glass-2);
+      font-size: 18px;
+      font-weight: 500;
+      line-height: 32px;
+
+      &::before {
+        content: '';
+        position: absolute;
+        width: 9px;
+        height: 9px;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        border-radius: var(--r-pill);
+        background: var(--accent);
+      }
+
+      > label {
+        position: absolute;
+
+        > input[type='radio'] {
+          display: none;
+
+          &:checked + div {
+            background: var(--accent);
+            color: var(--accent-on);
+          }
+        }
+
+        > div {
+          height: 32px;
+          width: 32px;
+          border-radius: var(--r-pill);
+          text-align: center;
+          cursor: pointer;
+
+          &:hover,
+          &:active {
+            background: var(--track);
+          }
+        }
+      }
+
+      > .hand {
+        position: absolute;
+        height: 69px;
+        width: 3px;
+        top: 15.5%;
+        left: 49%;
+        transform-origin: bottom;
+        background: var(--accent);
+      }
+    }
+  }
+
+  > footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    height: 50px;
+    border-top: 1px solid var(--rule);
+
+    button {
+      height: 36px;
+      margin-right: 16px;
+      padding: 0 10px;
+      border-radius: var(--r-pill);
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text-3);
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 21px;
+      text-transform: uppercase;
+      cursor: pointer;
+      -webkit-appearance: none;
+
+      &:last-child {
+        color: var(--accent);
+      }
+
+      &:hover,
+      &:active {
+        background: var(--track);
+      }
+    }
+  }
+}

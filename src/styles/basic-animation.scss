@@ -1,0 +1,13 @@
+// Motion utilities. Keyframes fadeIn, riseIn and slideIn live in eattendance/base.css.
+
+.fade-in {
+  animation: fadeIn var(--dur-view) ease-out;
+}
+
+.rise-in {
+  animation: riseIn var(--dur-pop) var(--ease-out);
+}
+
+.slide-in {
+  animation: slideIn var(--dur-drawer) var(--ease-out);
+}

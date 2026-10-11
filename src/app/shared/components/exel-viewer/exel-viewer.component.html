@@ -1,0 +1,42 @@
+<div class="xv">
+  @if (!fileUrl && !base64) {
+    <div class="drop" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (click)="fileInput.click()" role="button" tabindex="0"
+         (keydown.enter)="fileInput.click()">
+      <div class="ico"><ea-icon name="upload" [size]="18" color="var(--accent)" [stroke]="2.2"/></div>
+      <div class="t">Drop an Excel or CSV file here, or browse</div>
+      <div class="s">.xlsx · .xls · .csv</div>
+      <input #fileInput type="file" accept=".xlsx,.xls,.csv,text/csv" (change)="onFileInput($event)" hidden/>
+    </div>
+  }
+
+  @if (!!sheets.length) {
+    <div class="bar">
+      <div class="tabs">
+        @for (s of sheets; track s.name; let i = $index) {
+          <button type="button" class="tab" [class.on]="i === activeSheetIndex" (click)="selectSheet(i)">{{ s.name }}</button>
+        }
+      </div>
+      @if (!!fileUrl || !!base64) {
+        <ea-button size="sm" variant="ghost" icon="download" (pressed)="downloadCurrent()">Download</ea-button>
+      }
+    </div>
+    <div class="sheet">
+      <table>
+        <thead>
+          <tr>
+            @for (h of currentHeaders; track $index) { <th>{{ h || '–' }}</th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of currentRows; track $index) {
+            <tr>
+              @for (cell of row; track $index) { <td>{{ cell }}</td> }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (fileUrl || base64) {
+    <ea-loader label="Reading the workbook…"/>
+  }
+</div>

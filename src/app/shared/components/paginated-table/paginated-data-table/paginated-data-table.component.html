@@ -1,0 +1,315 @@
+<div class="table-shell">
+  <ea-table-toolbar
+    (applyFiltersEvent)="applyFilters()"
+    (filtersChange)="onFilterChange($event)"
+    (onDeleteSelected)="deleteSelectedItems()"
+    (onExport)="export($event.format, $event.allData)"
+    (onPrimaryAction)="onPrimaryActionClick()"
+    (onSelectAll)="handleSelectAll()"
+    (onSelectModeToggle)="handleBulkSelect($event)"
+    (resetFiltersEvent)="resetFilters()"
+    (searchTermChange)="newSearch($event)"
+    (tableConfigs)="onTableConfChange($event)"
+    [filterFields]="filterFields"
+    [isSelectionMode]="selectionMode"
+    [primaryActionLabel]="hidePrimaryAction ? '' : primaryActionLabel"
+    [searchPlaceholder]="searchPlaceholder"
+    [searchTerm]="searchQuery"
+    [selectedTableColumns]="selectedColumn"
+    [showExportButton]="showExportButton"
+    [showFilters]="showTableFilters"
+    [showSearch]="showTableSearch"
+    [showSelect]="showTableSelect"
+    [subTitle]="subTitle"
+    [tableColumns]="tableConfigurations?.tableColumns"
+    [tableTitle]="tableTitle"
+  />
+
+  @if (loadingExportData) {
+    <div class="loader"><ea-loader label="Preparing the export…"/></div>
+  }
+  @if (tableLoading) {
+    <div class="loader"><ea-loader [label]="loadingMessage || 'Loading records…'"/></div>
+  }
+
+  <div class="scroller" [ngClass]="density">
+    @if (useTemplateView) {
+      @for (data of tableList; track data) {
+        <ng-container [ngTemplateOutletContext]="{ $implicit: data, data: data }" [ngTemplateOutlet]="customView"/>
+      }
+    }
+
+    @if (selectedViewMode == 'table') {
+      <table [dataSource]="dataSource" [trackBy]="trackByFn" mat-table matSort>
+        <!-- Row number -->
+        <ng-container matColumnDef="position">
+          <th *matHeaderCellDef [class.uppercase]="uppercaseHeaders" mat-header-cell mat-sort-header class="num-col">No.</th>
+          <td *matCellDef="let element; let i = index" mat-cell class="num-col"
+              [ngClass]="{active: tableConfigurations?.active[element?.id], error: element?.hasError, success: element?.hasSuccess}">
+            {{ pad(i + 1) }}
+          </td>
+        </ng-container>
+
+        <!-- Bulk selection -->
+        <ng-container matColumnDef="select">
+          <th *matHeaderCellDef mat-header-cell class="check-col">
+            <ea-checkbox [ngModel]="selection.hasValue() && selection.selected.length === tableList.length" (changed)="handleSelectAll()"/>
+          </th>
+          <td *matCellDef="let element" mat-cell class="check-col" (click)="$event.stopPropagation()">
+            <ea-checkbox [ngModel]="selection.isSelected(element)" (changed)="handleSelection(element)"/>
+          </td>
+        </ng-container>
+
+        <!-- Configured columns -->
+        @for (column of tableConfigurations?.tableColumns; track column) {
+          <ng-container matColumnDef="{{ column.name }}">
+            @if (column?.type == 'checkbox') {
+              <th *matHeaderCellDef mat-header-cell scope="col" class="check-col">
+                <ea-checkbox [ngModel]="selection.hasValue() && selection.selected.length === tableList.length" (changed)="handleSelectAll()"/>
+              </th>
+            } @else {
+              <th *matHeaderCellDef [class.uppercase]="uppercaseHeaders" mat-header-cell mat-sort-header scope="col">
+                <span class="th">
+                  {{ column.label | concat | translate }}
+                  @if (column?.info) {
+                    <ea-icon name="info" [size]="12" color="var(--text-4)" [stroke]="2.2" [matTooltip]="column.info | concat | translate"
+                             matTooltipPosition="above"/>
+                  }
+                </span>
+              </th>
+            }
+
+            <td *matCellDef="let element" mat-cell
+                [ngClass]="{active: tableConfigurations?.active[element?.id], error: element?.hasError, success: element?.hasSuccess}"
+                [style.text-align]="column.align || null"
+                [title]="element?.tableToolTip || ''">
+              @if (column?.showFunction && element ? column.showFunction(element) : true) {
+                <ng-container [ngTemplateOutlet]="cellTpl" [ngTemplateOutletContext]="{$implicit: element, column: column}"/>
+              }
+            </td>
+          </ng-container>
+        }
+
+        <!-- Row actions -->
+        <ng-container matColumnDef="action">
+          <th *matHeaderCellDef [class.uppercase]="uppercaseHeaders" mat-header-cell scope="col" class="act-col">{{ actionColumnLabel }}</th>
+          <td *matCellDef="let row" mat-cell class="act-col"
+              [ngClass]="{active: tableConfigurations?.active[row?.id], error: row?.hasError, success: row?.hasSuccess}"
+              (click)="$event.stopPropagation()">
+            <ng-container [ngTemplateOutlet]="actionsTpl" [ngTemplateOutletContext]="{$implicit: row}"/>
+          </td>
+        </ng-container>
+
+        <tr *matHeaderRowDef="reCreatedVisibleColumns; sticky: true" mat-header-row></tr>
+        <tr (click)="onRowClick(row)" *matRowDef="let row; columns: reCreatedVisibleColumns" mat-row class="row"></tr>
+      </table>
+    } @else if (!useTemplateView) {
+      <div class="cards">
+        @for (data of dataSource?.data; track data; let idx = $index) {
+          <div class="card" (click)="onRowClick(data)">
+            <div class="card-head">
+              <span class="badge">{{ pad(idx + 1) }}</span>
+              @if (selectionMode) {
+                <span (click)="$event.stopPropagation()">
+                  <ea-checkbox [ngModel]="selection.isSelected(data)" (changed)="handleSelection(data)"/>
+                </span>
+              }
+            </div>
+            <div class="card-grid">
+              @for (column of tableConfigurations.tableColumns; track column) {
+                @if (isVisibleData(column?.name) && column?.type != 'checkbox' && (column?.showFunction && data ? column.showFunction(data) : true)) {
+                  <div class="field">
+                    <div class="k">
+                      {{ column?.label | concat | translate }}
+                      @if (column?.info) {
+                        <ea-icon name="info" [size]="11" color="var(--text-4)" [stroke]="2.2" [matTooltip]="column.info | concat | translate"/>
+                      }
+                    </div>
+                    <div class="v"><ng-container [ngTemplateOutlet]="cellTpl" [ngTemplateOutletContext]="{$implicit: data, column: column}"/></div>
+                  </div>
+                }
+              }
+            </div>
+            <div class="card-actions" (click)="$event.stopPropagation()">
+              <ng-container [ngTemplateOutlet]="actionsTpl" [ngTemplateOutletContext]="{$implicit: data}"/>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    @if (!dataSource?.data?.length && !tableLoading) {
+      <ea-empty-data [title]="tableConfigurations.empty_msg || 'Nothing to show yet'"
+                     [body]="searchQuery ? 'Nothing matches “' + searchQuery + '”. Clear the search to see every record in this scope.' : 'Records appear here as soon as they are captured.'"/>
+    }
+  </div>
+
+  <mat-paginator (page)="onChangePage($event)" [length]="resultLength" [pageIndex]="paginator?.pageIndex"
+                 [pageSizeOptions]="pageSizeOptions" [pageSize]="paginator?.pageSize" showFirstLastButtons/>
+</div>
+
+<!-- One cell, rendered by type. Shared by the table and card views. -->
+<ng-template #cellTpl let-element let-column="column">
+  @switch (column?.type) {
+    @case ('svgIcon') {
+      <span [ngClass]="resolveClass(column?.stylingClass, element)">
+        <ea-icon [name]="element | tableKeyword: column.name" [size]="16" color="var(--text-2)" [stroke]="2"/>
+      </span>
+    }
+    @case ('matIcon') {
+      <span [ngClass]="resolveClass(column?.stylingClass, element)">
+        <ea-icon [name]="element | tableKeyword: column.name" [size]="16" color="var(--text-2)" [stroke]="2"/>
+      </span>
+    }
+    @case ('date') {
+      <span class="cell" [ngClass]="resolveClass(column?.stylingClass, element)">{{ element | tableKeyword: column.name | date: 'd MMM y' }}</span>
+    }
+    @case ('dateTime') {
+      <span class="cell" [ngClass]="resolveClass(column?.stylingClass, element)">{{ element | tableKeyword: column.name | date: 'd MMM y, HH:mm' }}</span>
+    }
+    @case ('image') {
+      <img [alt]="column.label" [ngClass]="resolveClass(column?.stylingClass, element)" [src]="element | tableKeyword: column.name" class="media"/>
+    }
+    @case ('image/video') {
+      @let mediaUrl = element | tableKeyword: column.name;
+      @let fileType = element.fileType?.toLowerCase()?.replace('.', '');
+      @if (fileType === 'mp4' || fileType === 'webm' || fileType === 'mov' || fileType === 'avi') {
+        <div class="media video" [ngClass]="resolveClass(column?.stylingClass, element)">
+          <video #videoEl [controls]="false" [src]="mediaUrl" muted playsinline preload="metadata"></video>
+          <div class="video-ctl">
+            <button type="button" title="Play or pause" (click)="$event.stopPropagation(); videoEl.paused ? videoEl.play() : videoEl.pause()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button type="button" title="Full screen" (click)="$event.stopPropagation(); videoEl.requestFullscreen()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            </button>
+          </div>
+        </div>
+      } @else {
+        <img [alt]="column.label" [ngClass]="resolveClass(column?.stylingClass, element)" [src]="mediaUrl" class="media"/>
+      }
+    }
+    @case ('color') {
+      <span class="swatch" [style.background]="element | tableKeyword: column.name"></span>
+    }
+    @case ('checkbox') {
+      <span (click)="$event.stopPropagation()">
+        <ea-checkbox [ngModel]="selection.isSelected(element)" (changed)="handleSelection(element)"/>
+      </span>
+    }
+    @default {
+      <span class="cell" [ngClass]="resolveClass(column?.stylingClass, element)">
+        @switch (column?.case) {
+          @case ('titlecase') { {{ element | tableKeyword: column.name | titlecase | removeUnderScore }} }
+          @case ('uppercase') { {{ element | tableKeyword: column.name | uppercase | removeUnderScore }} }
+          @case ('lowercase') { {{ element | tableKeyword: column.name | lowercase | removeUnderScore }} }
+          @default { <span [innerHtml]="element | tableKeyword: column.name"></span> }
+        }
+      </span>
+    }
+  }
+  @if (column?.subTitle) {
+    <span class="sub" [ngClass]="resolveClass(column.subTitle?.stylingClass, element)">
+      @switch (column.subTitle?.type) {
+        @case ('date') { {{ element | tableKeyword: column.subTitle.name | date: 'd MMM y' }} }
+        @case ('dateTime') { {{ element | tableKeyword: column.subTitle.name | date: 'd MMM y, HH:mm' }} }
+        @default { {{ element | tableKeyword: column.subTitle.name }} }
+      }
+    </span>
+  }
+</ng-template>
+
+<!-- Row actions, shared by the table and card views. -->
+<ng-template #actionsTpl let-row>
+  <div class="actions">
+    @if (!!newActionButtons?.length) {
+      <ea-row-actions [actionButtons]="newActionButtons" [data]="row" [model]="row"/>
+    } @else if (showDelete[row?.id]) {
+      <!-- Inline delete / cancel confirmation -->
+      @if (tableConfigurations.deleting[row?.id]) {
+        <ea-loader [label]="tableConfigurations?.actionIcons?.cancel ? 'Cancelling…' : 'Deleting…'" class="inline-loader"/>
+      } @else {
+        <span class="ask">{{ tableConfigurations?.actionIcons?.cancel ? 'Cancel this record?' : 'Delete this record?' }}</span>
+        <ea-button size="xs" variant="tone" tone="rose" (pressed)="deleteItem(row)">Yes</ea-button>
+        <ea-button size="xs" variant="secondary" (pressed)="showDelete = {}">No</ea-button>
+      }
+    } @else {
+      @if ((!userTypes?.['customPrimary'] || userTypes?.['customPrimary']?.indexOf(userType) > -1)
+        && tableConfigurations?.actionIcons?.customPrimary && (row | showButton: 'customPrimary')) {
+        <ng-container *ngxPermissionsOnly="permissions?.customPrimary">
+          <ea-button size="xs" [attr.title]="tableConfigurations?.customPrimaryMessage" (pressed)="customPrimaryItem(row)">
+            {{ row.customPrimaryMessage ? row.customPrimaryMessage : tableConfigurations.customPrimaryMessage }}
+          </ea-button>
+        </ng-container>
+      }
+      @if (tableConfigurations?.actionIcons?.print) {
+        <ea-icon-button icon="print" [size]="30" [iconSize]="14" label="Print" (pressed)="printItem(row?.id)"/>
+      }
+      @if ((!userTypes?.['more'] || userTypes?.['more']?.indexOf(userType) > -1) && tableConfigurations?.actionIcons?.more && (row | showButton: 'more')) {
+        <ng-container *ngxPermissionsOnly="permissions?.more">
+          <ea-icon-button icon="eye" [size]="30" [iconSize]="14" [label]="'View details' | concat | translate" (pressed)="viewItemDetails(row)"/>
+        </ng-container>
+      }
+      @if ((!userTypes?.['edit'] || userTypes?.['edit']?.indexOf(userType) > -1) && tableConfigurations?.actionIcons?.edit && (row | showButton: 'edit')) {
+        <ng-container *ngxPermissionsOnly="permissions?.edit">
+          <ea-icon-button icon="edit" [size]="30" [iconSize]="14" label="Edit" (pressed)="editItem(row)"/>
+        </ng-container>
+      }
+      @if ((!userTypes?.['download'] || userTypes?.['download']?.indexOf(userType) > -1) && tableConfigurations?.actionIcons?.download && !showDownload[row?.id]) {
+        <ng-container *ngxPermissionsOnly="permissions?.download">
+          <ea-icon-button icon="download" [size]="30" [iconSize]="14" label="Download" (pressed)="downloadItem(row)"/>
+        </ng-container>
+      }
+      @if ((!userTypes?.['delete'] || userTypes?.['delete']?.indexOf(userType) > -1) && tableConfigurations?.actionIcons?.delete && (row | showButton: 'delete')) {
+        <ng-container *ngxPermissionsOnly="permissions?.delete">
+          <ea-icon-button icon="trash" [size]="30" [iconSize]="14" label="Delete" (pressed)="showDelete[row?.id] = true"/>
+        </ng-container>
+      }
+      @if (tableConfigurations?.actionIcons?.cancel) {
+        <ea-button size="xs" variant="soft" tone="rose" icon="close" (pressed)="showDelete[row?.id] = true">Cancel</ea-button>
+      }
+      @for (btn of customActions; track btn) {
+        @if (row | showCustomButton: btn.id) {
+          <span class="badged">
+            <ea-icon-button [icon]="btn.icon || 'chevronRight'" [size]="30" [iconSize]="14" [label]="btn?.label"
+                            (pressed)="submitCustomButtom(btn, row, 'first')"/>
+            @if (btn?.badgeKey && row[btn.badgeKey]) { <span class="count">{{ row[btn.badgeKey] }}</span> }
+          </span>
+        }
+      }
+      @if (actionButtons.length != 0 && (actionButtons | showOtherButtons: row)) {
+        <span [matMenuTriggerFor]="menuItem">
+          <ea-icon-button icon="more" [size]="30" [iconSize]="14" [label]="'More actions' | concat | translate"/>
+        </span>
+        <mat-menu #menuItem="matMenu">
+          @for (btn of actionButtons; track btn) {
+            @if (!userTypes?.[btn?.id] || userTypes?.[btn?.id]?.indexOf(userType) > -1) {
+              <ng-container *ngxPermissionsOnly="permissions[btn.id]">
+                @if (row | showButton: btn.id) {
+                  <button (click)="submitCustomButtom(btn, row, 'first')" [title]="btn.title" mat-menu-item>
+                    @if (btn.image) {
+                      <img [alt]="btn.title" [src]="btn.image" class="menu-img"/>
+                    } @else if (btn.icon) {
+                      <ea-icon [name]="btn.icon" [size]="15" color="var(--text-3)" [stroke]="2.2"/>
+                    }
+                    <span>{{ btn.label | concat | translate }}</span>
+                  </button>
+                }
+              </ng-container>
+            }
+          }
+        </mat-menu>
+      }
+      <!-- Confirmation for custom buttons that ask first -->
+      @for (btn of actionButtons; track btn) {
+        @if (tableConfigurations.loading && tableConfigurations.loading[btn.id + row.id]) {
+          <ea-loader [label]="btn.loading_message" class="inline-loader"/>
+        } @else if (showButtonConfirm[btn.id + row?.id]) {
+          <span class="ask">{{ btn.confirm_message }}</span>
+          <ea-button size="xs" (pressed)="submitCustomButtom(btn, row, 'last')">Yes</ea-button>
+          <ea-button size="xs" variant="secondary" (pressed)="showButtonConfirm = {}">No</ea-button>
+        }
+      }
+    }
+  </div>
+</ng-template>

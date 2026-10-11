@@ -1,0 +1,158 @@
+// Kit field box (components/forms/field.js) as global classes, for templates that need a native
+// <input>/<textarea> or a Material control (mask, datepicker, chips, mat-select) inside the box.
+//
+//   <label class="ea-field">
+//     <span class="ea-field-label">Name<span class="req"> *</span></span>
+//     <span class="ea-field-box" [class.error]="…"><input class="ea-field-text" …/></span>
+//     <span class="ea-field-note error">…</span>
+//   </label>
+
+.ea-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  position: relative;
+}
+
+.ea-field-label {
+  font-size: var(--fs-col);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--ls-col);
+  color: var(--text-4);
+  text-transform: uppercase;
+
+  .req { color: var(--rose); }
+}
+
+.ea-field-box {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 15px;
+  min-height: 44px;
+  border-radius: var(--r-nav);
+  background: var(--glass-2);
+  border: 1px solid var(--glass-border);
+  transition: border-color .15s, box-shadow .15s;
+  color: var(--text-1);
+
+  &:focus-within {
+    border-color: color-mix(in oklab, var(--accent) 45%, transparent);
+    box-shadow: var(--ring-focus);
+  }
+
+  &.error {
+    border-color: color-mix(in oklab, var(--rose) 55%, transparent);
+
+    &:focus-within { box-shadow: 0 0 0 3px color-mix(in oklab, var(--rose) 14%, transparent); }
+  }
+
+  &.disabled, &:has(:disabled) { opacity: .5; }
+  &.area { align-items: stretch; }
+  &.wrap { flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+
+  .mat-datepicker-toggle, .mat-mdc-icon-button {
+    width: 28px; height: 28px; padding: 2px; margin: -6px -6px -6px 0;
+    color: var(--text-3);
+  }
+
+  .mat-mdc-select { flex: 1; min-width: 0; }
+  .mat-mdc-select-value { color: var(--text-1); font: 600 var(--fs-body) var(--font); }
+  .mat-mdc-select-placeholder { color: var(--text-4); }
+}
+
+.ea-field-text {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 0;
+  font: 600 var(--fs-body) var(--font);
+  color: var(--text-1);
+
+  &[readonly] { cursor: default; }
+}
+
+textarea.ea-field-text {
+  resize: vertical;
+  line-height: 1.5;
+  font-weight: var(--fw-body);
+}
+
+.ea-field-prefix,
+.ea-field-suffix {
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-strong);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.ea-field-note {
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-body);
+  color: var(--text-3);
+  line-height: 1.4;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+
+  &.error { color: var(--rose); }
+}
+
+// Grid used by the dynamic form engine and filter panels.
+.ea-form-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px 14px;
+
+  > * { grid-column: span 12; }
+  > .col-span-6 { grid-column: span 12; }
+
+  @media (min-width: 768px) {
+    > .md\:col-span-6, > .col-md-6 { grid-column: span 6; }
+    > .md\:col-span-4, > .col-md-4 { grid-column: span 4; }
+    > .md\:col-span-3 { grid-column: span 3; }
+    > .md\:col-span-8 { grid-column: span 8; }
+    > .col-span-6 { grid-column: span 6; }
+  }
+}
+
+.ea-form-heading {
+  font-size: var(--fs-kicker);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--ls-kicker);
+  color: var(--text-4);
+  text-transform: uppercase;
+  padding-top: 6px;
+}
+
+// Option card group (radio / chip fields inside the dynamic form).
+.ea-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ea-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  background: var(--glass-2);
+  border: 1px solid var(--glass-border);
+  font: 700 var(--fs-sm) var(--font);
+  color: var(--text-2);
+  transition: background .15s, border-color .15s;
+
+  &.on {
+    color: var(--text-1);
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
+    border-color: color-mix(in oklab, var(--accent) 34%, transparent);
+  }
+
+  &.disabled { opacity: .45; cursor: not-allowed; }
+}

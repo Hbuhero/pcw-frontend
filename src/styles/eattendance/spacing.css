@@ -1,0 +1,29 @@
+:root {
+  /* radii */
+  --r-card: 22px;     /* glass panels, drawer menu, attention banner */
+  --r-tile: 20px;     /* KPI tiles */
+  --r-inner: 18px;    /* nested hero block, dropdown panels */
+  --r-panel: 16px;    /* small stat panels */
+  --r-stat: 15px;     /* drawer stat */
+  --r-nav: 14px;      /* sidebar module, role option, field, attention icon */
+  --r-logo: 13px;
+  --r-subnav: 11px;   /* sub-nav, legend row, menu option */
+  --r-icon: 10px;     /* feed icon tile */
+  --r-swatch: 3px;
+  --r-pill: 999px;    /* buttons, chips, crumbs, search, avatars */
+
+  /* layout */
+  --sidebar-w: 256px;
+  --drawer-w: 520px;
+  --role-menu-w: 640px;
+  --search-w: 210px;
+  --app-min-w: 1320px;
+  --pad-page: 22px 26px 40px;
+  --pad-topbar: 13px 26px;
+  --pad-card: 20px;
+  --pad-card-x: 22px;
+  --pad-row: 12px 22px;    /* league row; data rows 13px 22px; config rows 15px 22px */
+  --pad-head: 11px 22px;   /* table header band */
+  --gap-grid: 14px;
+  --gap-section: 16px;
+}

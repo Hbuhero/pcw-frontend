@@ -1,0 +1,28 @@
+<ea-modal-header kicker="DOCUMENT" [title]="title | titlecase" (close)="closeThisModal(true)"/>
+
+<div class="body">
+  @switch (fileType) {
+    @case ('PDF') {
+      <app-pdf-viewer class="doc" [base64Src]="base64" [url]="url" [filenameForDownload]="title | titlecase"></app-pdf-viewer>
+    }
+    @case ('VIDEO') {
+      <video class="media" controls [src]="previewSrc">Your browser cannot play this video.</video>
+    }
+    @case ('AUDIO') {
+      <audio class="audio" controls [src]="previewSrc"></audio>
+    }
+    @case ('IMAGE') {
+      <img class="media" [src]="previewSrc" [alt]="title"/>
+    }
+    @case ('CSV') {
+      <app-exel-viewer [base64]="base64"></app-exel-viewer>
+    }
+    @case ('EXCEL') {
+      <app-exel-viewer [base64]="base64"></app-exel-viewer>
+    }
+    @default {
+      <ea-no-data icon="file" kicker="NO PREVIEW" [title]="'Preview not available for this file type' | concat | translate"
+                  body="Download the file to open it on your device."/>
+    }
+  }
+</div>

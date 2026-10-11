@@ -1,0 +1,134 @@
+<div class="hybrid">
+  @if (loadingState) {
+    <div class="loading"><ea-loader [label]="null"/></div>
+  }
+  <mat-table
+    id="table-content"
+    [dataSource]="listData"
+    matSort
+    (matSortChange)="sortChange($event)"
+    class="mat-table"
+    >
+    @for (tableData of objectKeys(columnHeader); track tableData; let i = $index) {
+      @if (i == 0) {
+        <!-- SN Column -->
+        <ng-container matColumnDef="{{ tableData }}">
+          <mat-header-cell *matHeaderCellDef mat-sort-header>
+            {{ columnHeader[tableData] }}
+          </mat-header-cell>
+          <mat-cell *matCellDef="let element; let i = index">
+            {{ getSN(i) }}
+          </mat-cell>
+        </ng-container>
+        <!-- end of SN Column -->
+      }
+      @if (!actionColumn) {
+        @if (i > 0) {
+          <ng-container matColumnDef="{{ tableData }}">
+            <mat-header-cell *matHeaderCellDef mat-sort-header
+              >{{ columnHeader[tableData] }}
+            </mat-header-cell>
+            <mat-cell *matCellDef="let element">
+              <span [innerHTML]="element[tableData]"></span>
+            </mat-cell>
+          </ng-container>
+        }
+      }
+      @if (actionColumn) {
+        @if (i > 0 && i < objectKeys(columnHeader).length - 1) {
+          <ng-container matColumnDef="{{ tableData }}">
+            <mat-header-cell *matHeaderCellDef mat-sort-header
+              >{{ columnHeader[tableData] }}
+            </mat-header-cell>
+            <mat-cell *matCellDef="let element">
+              <span [innerHTML]="element[tableData]"> </span
+              ></mat-cell>
+            </ng-container>
+          }
+          @if (i == objectKeys(columnHeader).length - 1) {
+            <ng-container matColumnDef="{{ tableData }}" class="action-col">
+              <mat-header-cell *matHeaderCellDef mat-sort-header
+                >{{ columnHeader[tableData] }}
+              </mat-header-cell>
+              <mat-cell *matCellDef="let row">
+                <span class="column-action">
+                  <div>
+                    <ng-container
+                      [ngTemplateOutlet]="actions"
+                      [ngTemplateOutletContext]="{ data: row }"
+                      >
+                    </ng-container>
+                  </div>
+                  <div class="px-1 action-icons">
+                    @if (hasCheckBoxColumn) {
+                      <span (click)="$event.stopPropagation()">
+                        <ea-checkbox [ngModel]="selection.isSelected(row)" (changed)="selection.toggle(row)"/>
+                      </span>
+                    }
+                  </div>
+                </span>
+              </mat-cell>
+            </ng-container>
+          }
+        }
+      }
+
+      <!-- Table Configurations -->
+      <mat-header-row
+        *matHeaderRowDef="objectKeys(columnHeader)"
+      ></mat-header-row>
+      <mat-row
+        class="mat-row"
+        *matRowDef="let row; columns: objectKeys(columnHeader)"
+      ></mat-row>
+      <!-- end of Table Configurations -->
+
+      <!-- Loading Data Message -->
+      @if (listData == null) {
+        <mat-footer-row
+          *matFooterRowDef="['loading']"
+        ></mat-footer-row>
+        <ng-container matColumnDef="loading">
+          <mat-footer-cell *matFooterCellDef colspan="8">Loading records…</mat-footer-cell>
+        </ng-container>
+      }
+      <!-- end of Loading Data Message -->
+    </mat-table>
+
+    @if (filteredData?.length === 0 && !loadingState) {
+      <ea-empty-data title="Nothing to show yet" body="Records appear here as soon as they are captured."/>
+    }
+  @if (isPageable) {
+    <div class="pager">
+      <span class="page">Page {{ pageParam?.number }}</span>
+      <ea-icon-button icon="chevronLeft" [size]="30" [iconSize]="13" label="Previous page" [disabled]="!pageParam?.hasPreviousPage"
+                      (pressed)="handlePage('prevPage')"/>
+      <ea-icon-button icon="chevronRight" [size]="30" [iconSize]="13" label="Next page" [disabled]="!pageParam?.hasNextPage"
+                      (pressed)="handlePage('nextPage')"/>
+      @if (hasReportDownload) {
+        <ea-segmented [options]="formatOptions()" [value]="selectedFormat" (valueChange)="selectedFormat = $any($event)"/>
+        <ea-button size="sm" variant="ghost" icon="download" (pressed)="downloadReport()">Export</ea-button>
+      }
+    </div>
+  }
+</div>
+
+<table id="excel-table" class="hidden">
+  <tr>
+    @for (tableData of objectKeys(columnHeader); track tableData; let i = $index) {
+      <th>
+        {{ columnHeader[tableData] }}
+      </th>
+    }
+  </tr>
+  @for (data of filteredData; track data; let i = $index) {
+    <tr>
+      <td>{{ getSN(i) }}</td>
+      @for (column of objectKeys(columnHeader); track column; let columnIndex = $index) {
+        @if (columnIndex !== 0) {
+          <td>{{ data[column] }}</td>
+        }
+      }
+    </tr>
+  }
+</table>

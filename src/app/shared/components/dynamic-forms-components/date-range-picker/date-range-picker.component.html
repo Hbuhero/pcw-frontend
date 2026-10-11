@@ -1,0 +1,20 @@
+<div class="ea-field">
+  <span class="ea-field-label">{{ field?.label || 'Date range' }}</span>
+  <span class="ea-field-box">
+    <mat-date-range-input class="range" [formGroup]="group" [rangePicker]="picker">
+      <input matStartDate [formControlName]="field?.startDateKey || 'start'" [placeholder]="field?.startDateLabel || 'First day'">
+      <input matEndDate [formControlName]="field?.endDateKey || 'end'" [placeholder]="field?.endDateLabel || 'Last day'">
+    </mat-date-range-input>
+    <mat-datepicker-toggle [for]="picker">
+      <ea-icon matDatepickerToggleIcon name="cal" [size]="15" color="var(--text-3)" [stroke]="2.2"/>
+    </mat-datepicker-toggle>
+    <mat-date-range-picker #picker></mat-date-range-picker>
+  </span>
+  @if (group.get(field?.startDateKey || 'start')?.hasError('matStartDateInvalid')) {
+    <span class="ea-field-note error">The first day is not a valid date.</span>
+  }
+  @if (group.get(field?.endDateKey || 'end')?.hasError('matEndDateInvalid')) {
+    <span class="ea-field-note error">The last day is not a valid date.</span>
+  }
+  @if (field?.hint) { <span class="ea-field-note">{{ field.hint }}</span> }
+</div>

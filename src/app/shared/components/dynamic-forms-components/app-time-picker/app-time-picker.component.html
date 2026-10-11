@@ -1,0 +1,33 @@
+<div class="tp">
+  <div class="cols">
+    <div class="col">
+      <div class="kicker">HOUR</div>
+      <ul class="list no-select" [class.disable-scroll-animation]="!enableAnimation" #hoursList>
+        <cdk-virtual-scroll-viewport #hoursViewPort [itemSize]="unitHeight" class="viewport">
+          <li class="unit" *cdkVirtualFor="let hour of hours" [class.active]="selectedHour === hour" [attr.id]="hour"
+              (click)="setHours(hour)">{{ hour }}</li>
+        </cdk-virtual-scroll-viewport>
+      </ul>
+    </div>
+    <div class="col">
+      <div class="kicker">MINUTE</div>
+      <ul class="list no-select" [class.disable-scroll-animation]="!enableAnimation" #minutesList>
+        <cdk-virtual-scroll-viewport #minutesViewPort [itemSize]="unitHeight" class="viewport">
+          <li class="unit" *cdkVirtualFor="let minute of minutes" [class.active]="selectedMinute === minute"
+              (click)="setMinutes(minute)">{{ minute }}</li>
+        </cdk-virtual-scroll-viewport>
+      </ul>
+    </div>
+  </div>
+  @if (manualInput) {
+    <div class="readout">
+      <input type="number" readonly hours [max]="maxHours" [min]="minHours" (focus)="hoursInput.select()" #hoursInput [value]="selectedHour">
+      <span>:</span>
+      <input type="number" readonly minutes [max]="maxMinutes" [min]="minMinutes" (focus)="minutesInput.select()" #minutesInput [value]="selectedMinute">
+    </div>
+  }
+  <div class="actions">
+    <ea-button size="md" [block]="true" [disabled]="isDisable" (pressed)="pickedTimeBtnClicked()">{{ pickTimeText }}</ea-button>
+    <ea-icon-button icon="close" [size]="38" [iconSize]="14" label="Clear time" (pressed)="resetDateInput()"/>
+  </div>
+</div>

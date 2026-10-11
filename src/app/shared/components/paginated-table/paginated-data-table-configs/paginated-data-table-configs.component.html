@@ -1,0 +1,21 @@
+<ea-button variant="ghost" size="sm" icon="sliders" [matMenuTriggerFor]="settingsMenu">Table settings</ea-button>
+<mat-menu #settingsMenu="matMenu" class="ea-wide-menu">
+  <div class="panel" (click)="keepOpen($event)" (keydown)="$event.stopPropagation()">
+    <div class="group">
+      <div class="kicker">DENSITY</div>
+      <ea-segmented [options]="densities" [value]="density" (valueChange)="densityChange({value: $event})"/>
+    </div>
+    <div class="group">
+      <div class="kicker">VIEW</div>
+      <ea-segmented [options]="views" [value]="viewMode" (valueChange)="viewModeChange({value: $event})"/>
+    </div>
+    <div class="group">
+      <div class="kicker">VISIBLE COLUMNS</div>
+      <div class="cols">
+        @for (col of tableColumns; track col) {
+          <ea-checkbox [label]="col.label" [ngModel]="isColumnVisible(col?.name)" (changed)="onChange(col.name, {checked: $event})"/>
+        }
+      </div>
+    </div>
+  </div>
+</mat-menu>

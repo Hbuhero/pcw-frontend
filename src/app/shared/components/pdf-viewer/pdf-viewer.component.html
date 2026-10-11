@@ -1,0 +1,21 @@
+@defer (on idle) {
+  <app-pdf-viewer-core
+    [fullscreenDiv]="fullscreenDiv"
+    [height]="height"
+    [filenameForDownload]="filenameForDownload"
+    [showBookmarkButton]="showBookmarkButton"
+    [showDownloadButton]="showDownloadButton"
+    [showFindButton]="showFindButton"
+    [showHandToolButton]="showHandToolButton"
+    [showOpenFileButton]="showOpenFileButton"
+    [textLayer]="textLayer"
+    [zoom]="zoom"
+    [base64Src]="base64Src"
+    [url]="url"
+    [useIframe]="useIframe">
+  </app-pdf-viewer-core>
+} @loading {
+  <div class="pdf-viewer-loading">Loading PDF viewer…</div>
+} @placeholder {
+  <div class="pdf-viewer-loading">Loading PDF viewer…</div>
+}

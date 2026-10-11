@@ -1,0 +1,33 @@
+@if (field) {
+  @if (field.inputType == 'hidden') {
+    <input #inputValue type="hidden">
+  } @else {
+    <label class="ea-field" [formGroup]="group">
+      @if (field.label) {
+        <span class="ea-field-label">{{ field.label }}@if (field | fieldRequired: group) {<span class="req"> *</span>}</span>
+      }
+      <span class="ea-field-box" [class.error]="!!(field | fieldError: group)">
+        @if (field?.icon) { <ea-icon [name]="field.icon" [size]="14" color="var(--text-4)" [stroke]="2.2"/> }
+        <input class="ea-field-text"
+               type="text"
+               inputmode="numeric"
+               appClickOutside
+               [ngModel]="value | numberPipe"
+               [readonly]="field.readonly"
+               [formControlName]="field.key || null"
+               (input)="fieldChange($event, 'change')"
+               [placeholder]="field.placeholder || '0'"
+               name="inputField">
+        @if (field.inputPrefix) { <span class="ea-field-suffix">{{ field.inputPrefix }}</span> }
+      </span>
+      @if ((field | fieldError: group) || field.hint || field.showCounter) {
+        <span class="ea-field-note" [class.error]="!!(field | fieldError: group)">
+          <span>{{ (field | fieldError: group) || field.hint }}</span>
+          @if (field.showCounter && field.key) {
+            <span>{{ group?.get(field.key)?.value?.length || 0 }} / {{ field.maxLength }}</span>
+          }
+        </span>
+      }
+    </label>
+  }
+}

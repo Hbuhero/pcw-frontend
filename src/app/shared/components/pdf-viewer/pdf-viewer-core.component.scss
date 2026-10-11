@@ -1,0 +1,24 @@
+.full-height {
+  height: 75vh !important;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-inner);
+  background: var(--glass-2);
+}
+
+.no-file {
+  font-weight: 600;
+  text-align: center;
+  color: var(--text-3);
+}
+
+// ngx-extended-pdf-viewer chrome on the kit glass.
+:host ::ng-deep {
+  #toolbarContainer, #toolbarViewer, .toolbar, #sidebarContainer, #secondaryToolbar, .findbar, .doorHanger {
+    background: var(--drawer) !important;
+    border-color: var(--rule) !important;
+    color: var(--text-1) !important;
+  }
+  #viewerContainer { background: var(--glass-2) !important; }
+  .toolbarButton, .secondaryToolbarButton { color: var(--text-2) !important; }
+  .toolbarField { background: var(--glass-2) !important; border: 1px solid var(--glass-border) !important; color: var(--text-1) !important; border-radius: var(--r-subnav) !important; }
+}

@@ -1,0 +1,14 @@
+<ea-modal-header kicker="PHOTO" [title]="title" (close)="closeModal()"/>
+<div class="body">
+  <image-cropper
+    [imageChangedEvent]="imageChangedEvent"
+    [maintainAspectRatio]="true"
+    [aspectRatio]="data?.aspectRatioX / data?.aspectRatioY"
+    format="png"
+    (imageCropped)="imageCropped($event)"
+    (imageLoaded)="imageLoaded($event)"
+    (cropperReady)="cropperReady()"
+    (loadImageFailed)="loadImageFailed()"
+  ></image-cropper>
+</div>
+<ea-save-area saveText="Use this crop" saveIcon="check" cancelText="Cancel" (save)="cropImage()" (cancel)="closeModal()"/>

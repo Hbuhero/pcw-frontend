@@ -1,0 +1,8 @@
+// Layout variables shared with Angular Material overrides. Values come from the kit tokens.
+:root {
+  --sidebar-width: var(--sidebar-w);
+  --mat-toolbar-standard-height: 60px;
+  --mat-toolbar-mobile-height: 56px;
+  --border-radius: var(--r-nav);
+  --input-radius: var(--r-nav);
+}

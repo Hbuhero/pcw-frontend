@@ -1,0 +1,73 @@
+// Third-party widgets restyled to the kit field box (components/forms/field.js).
+
+// Quill / ngx-editor rich text.
+.ql-toolbar.ql-snow,
+.NgxEditor__MenuBar {
+  border: 1px solid var(--glass-border) !important;
+  border-bottom: none !important;
+  border-radius: var(--r-nav) var(--r-nav) 0 0;
+  background: var(--glass) !important;
+  color: var(--text-2);
+}
+
+.ql-container.ql-snow,
+.NgxEditor {
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 0 0 var(--r-nav) var(--r-nav) !important;
+  background: var(--glass-2) !important;
+  color: var(--text-1) !important;
+  font-family: var(--font) !important;
+  font-size: var(--fs-body);
+}
+
+.ql-snow .ql-stroke { stroke: var(--text-2) !important; }
+.ql-snow .ql-fill { fill: var(--text-2) !important; }
+.ql-snow .ql-picker { color: var(--text-2) !important; }
+.ql-snow .ql-picker-options {
+  background: var(--drawer) !important;
+  border-color: var(--glass-border) !important;
+  border-radius: var(--r-subnav);
+}
+.ql-editor.ql-blank::before { color: var(--text-4) !important; font-style: normal !important; }
+
+// intl-tel-input.
+.iti { width: 100%; }
+.iti__country-list {
+  z-index: 1060 !important;
+  background: var(--drawer) !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: var(--r-inner);
+  box-shadow: var(--shadow-pop) !important;
+  backdrop-filter: blur(var(--blur-menu));
+  color: var(--text-2);
+}
+.iti__country.iti__highlight { background: color-mix(in oklab, var(--accent) 13%, transparent) !important; }
+.iti__dial-code { color: var(--text-3) !important; }
+.iti input[type='tel'] {
+  width: 100%;
+  padding: 11px 15px 11px 52px;
+  border-radius: var(--r-nav);
+  background: var(--glass-2);
+  border: 1px solid var(--glass-border);
+  color: var(--text-1);
+  font: 600 var(--fs-body) var(--font);
+  outline: none;
+}
+.iti input[type='tel']:focus {
+  border-color: color-mix(in oklab, var(--accent) 45%, transparent);
+  box-shadow: var(--ring-focus);
+}
+
+// Maps: geofences use the accent; controls sit on glass.
+.leaflet-container,
+.mapboxgl-map {
+  border-radius: var(--r-inner);
+  font-family: var(--font) !important;
+}
+.leaflet-bar a,
+.mapboxgl-ctrl-group {
+  background: var(--drawer) !important;
+  color: var(--text-1) !important;
+  border-color: var(--glass-border) !important;
+}
+.leaflet-bottom { display: none !important; }

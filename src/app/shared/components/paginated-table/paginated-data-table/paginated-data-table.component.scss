@@ -1,0 +1,138 @@
+// Kit DataTable look (components/data/DataTable.jsx) around the paginated Material table.
+:host { display: block; }
+
+.table-shell {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--blur-card));
+  -webkit-backdrop-filter: blur(var(--blur-card));
+  box-shadow: var(--shadow-inset-hi);
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+
+.loader { padding: 0 22px 12px; }
+
+.scroller {
+  overflow-x: auto;
+  border-top: 1px solid var(--rule);
+}
+
+.row { cursor: pointer; }
+
+.num-col {
+  width: 56px;
+  color: var(--text-4) !important;
+  font-weight: 800 !important;
+  font-size: var(--fs-xs) !important;
+}
+
+.check-col { width: 48px; }
+.act-col { text-align: right; }
+
+.th { display: inline-flex; align-items: center; gap: 6px; }
+
+.cell { display: block; max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.sub {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-body);
+  color: var(--text-3);
+}
+
+.media {
+  width: 72px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: var(--r-icon);
+  display: block;
+}
+
+.video { position: relative; overflow: hidden; }
+.video video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.video-ctl {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--scrim); opacity: 0; transition: opacity .15s;
+}
+.video:hover .video-ctl { opacity: 1; }
+.video-ctl button { background: none; border: 0; padding: 2px; cursor: pointer; color: var(--text-1); }
+
+.swatch { display: inline-block; width: 22px; height: 14px; border-radius: var(--r-swatch); border: 1px solid var(--glass-border); }
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ask { font-size: var(--fs-ui); font-weight: 700; color: var(--text-2); }
+.inline-loader { min-width: 120px; }
+.menu-img { height: 18px; }
+
+.badged { position: relative; display: inline-flex; }
+.count {
+  position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--r-pill);
+  display: flex; align-items: center; justify-content: center; font-size: 9.5px; font-weight: 800;
+  color: var(--rose); background: color-mix(in oklab, var(--rose) 20%, transparent);
+}
+
+// Row states set by consumers.
+td.active { background: color-mix(in oklab, var(--accent) 8%, transparent); }
+td.success { background: color-mix(in oklab, var(--green) 6%, transparent); }
+
+// Density from table settings.
+.table-comfortable ::ng-deep .mat-mdc-cell { padding-top: 16px; padding-bottom: 16px; }
+.table-compact ::ng-deep .mat-mdc-cell { padding-top: 8px; padding-bottom: 8px; }
+
+// Card view.
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--gap-grid);
+  padding: 16px 22px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--r-inner);
+  background: var(--glass-2);
+  border: 1px solid var(--glass-border);
+  cursor: pointer;
+  transition: background .15s;
+
+  &:hover { background: var(--glass-hi); }
+}
+
+.card-head { display: flex; align-items: center; justify-content: space-between; }
+
+.badge {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--text-4);
+}
+
+.card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+
+.field .k {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-col);
+  font-weight: 700;
+  letter-spacing: var(--ls-col);
+  text-transform: uppercase;
+  color: var(--text-4);
+}
+
+.field .v { margin-top: 4px; font-size: var(--fs-body); font-weight: 600; min-width: 0; }
+
+.card-actions { border-top: 1px solid var(--rule); padding-top: 10px; }
+
+mat-paginator { border-top: 1px solid var(--rule); }

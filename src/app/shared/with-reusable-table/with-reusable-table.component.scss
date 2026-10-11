@@ -1,0 +1,28 @@
+.wrap {
+  background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--r-card); overflow: hidden;
+  backdrop-filter: blur(var(--blur-card)); -webkit-backdrop-filter: blur(var(--blur-card)); box-shadow: var(--shadow-inset-hi);
+}
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 18px 22px 12px; flex-wrap: wrap; }
+.title { font-size: var(--fs-card-title); font-weight: 700; }
+.sub { font-size: var(--fs-xs); font-weight: 500; color: var(--text-3); margin-top: 3px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 22px 14px; flex-wrap: wrap; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tab {
+  display: flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: var(--r-pill); cursor: pointer;
+  background: var(--glass-2); border: 1px solid var(--glass-border); font: 700 var(--fs-sm) var(--font); color: var(--text-2);
+}
+.tab.on {
+  color: var(--text-1); background: color-mix(in oklab, var(--accent) 14%, transparent);
+  border-color: color-mix(in oklab, var(--accent) 34%, transparent);
+}
+.count { font-size: var(--fs-meta); font-weight: 800; color: var(--accent); }
+.size { display: flex; align-items: center; gap: 10px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); }
+.head { display: flex; gap: 14px; padding: 11px 22px; background: var(--glass-2); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.th { flex: 1; min-width: 0; font-size: var(--fs-col); font-weight: 700; letter-spacing: var(--ls-col); color: var(--text-4); text-transform: uppercase; }
+.tr { display: flex; align-items: center; gap: 14px; padding: 13px 22px; border-bottom: 1px solid var(--rule); }
+.tr:hover { background: var(--glass-hi); }
+.td { flex: 1; min-width: 0; display: flex; align-items: center; }
+.right { justify-content: flex-end; text-align: right; }
+.name { font-size: var(--fs-body); font-weight: 700; }
+.meta { font-size: var(--fs-meta); font-weight: 500; color: var(--text-3); margin-top: 2px; }
+.text { font-size: var(--fs-body); font-weight: 600; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -1,0 +1,39 @@
+<div class="ea-field">
+  @if (field?.label) { <span class="ea-field-label">{{ field.label }}@if (field?.required) {<span class="req"> *</span>}</span> }
+  <span class="ea-field-box" [class.disabled]="disabled">
+    <mat-select class="country"
+                gInfiniteScroll
+                [value]="selectedCountry"
+                (infiniteScroll)="getNextPage()"
+                placeholder="Code"
+                panelClass="ea-select-panel">
+      <mat-option class="search-option">
+        <app-select-search [formControl]="searchCtrl"
+                           [disableScrollToActiveOnOptionsChanged]="true"
+                           [noEntriesFoundLabel]="noEntriesFoundLabel"
+                           [searching]="searching"
+                           [hideClearSearchButton]="true">
+        </app-select-search>
+      </mat-option>
+      <mat-option value="" class="clear-option">Clear selection</mat-option>
+      @for (item of options | disableDuplicate:field.duplicateCheckKey | search: (field.filterKey || ''): filterVal; track item) {
+        <mat-option (click)="onCountrySelect(item, focusable)" [value]="item" [disabled]="item.disabled" [class.danger]="item.danger">
+          {{ item.name | dynamicPipes: (field.dynamicPipes || []) }}
+        </mat-option>
+      }
+    </mat-select>
+    <span class="sep"></span>
+    <input type="tel"
+           class="ea-field-text"
+           autocomplete="off"
+           (blur)="onTouched()"
+           (keypress)="onInputKeyPress($event)"
+           (keyup)="onInputKeyPress($event)"
+           [(ngModel)]="phoneNumber"
+           (ngModelChange)="onPhoneNumberChange()"
+           [disabled]="disabled"
+           [placeholder]="field.placeholder || '7XX XXX XXX'"
+           #focusable>
+  </span>
+  @if (field?.hint) { <span class="ea-field-note">{{ field.hint }}</span> }
+</div>

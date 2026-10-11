@@ -1,0 +1,9 @@
+.picker { display: flex; flex-direction: column; max-height: 86vh; color: var(--text-1); }
+.search { display: flex; gap: 10px; align-items: center; padding: 14px 24px; border-bottom: 1px solid var(--rule); }
+.body { flex: 1; overflow: auto; min-height: 120px; }
+.loading { padding: 24px; }
+.th { display: inline-flex; align-items: center; gap: 6px; }
+.thumb { height: 44px; width: 44px; object-fit: cover; border-radius: var(--r-icon); }
+.clickable { cursor: pointer; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 24px; border-top: 1px solid var(--rule); }
+.actions { display: flex; gap: 8px; }

@@ -1,0 +1,33 @@
+// SCSS aliases for the eAttendance CSS tokens (src/styles/eattendance/colors.css).
+// They resolve at runtime, so Sass colour functions cannot be applied to them;
+// build tints with tint() instead.
+
+@function tint($color, $percent) {
+  @return color-mix(in oklab, #{$color} #{$percent}, transparent);
+}
+
+$accent: var(--accent);
+$accent-on: var(--accent-on);
+$green: var(--green);
+$amber: var(--amber);
+$rose: var(--rose);
+$violet: var(--violet);
+
+$text-1: var(--text-1);
+$text-2: var(--text-2);
+$text-3: var(--text-3);
+$text-4: var(--text-4);
+
+$glass: var(--glass);
+$glass-2: var(--glass-2);
+$glass-border: var(--glass-border);
+$glass-hi: var(--glass-hi);
+$drawer: var(--drawer);
+$rule: var(--rule);
+$track: var(--track);
+
+// Legacy names kept so older partials still compile; they now point at kit roles.
+$primary: $accent;
+$secondary: $accent;
+$warning: $rose;
+$gray: $text-3;

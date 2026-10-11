@@ -1,0 +1,39 @@
+<div class="ea-field">
+  @if (field?.label) {
+    <span class="ea-field-label">{{ field?.label | concat | translate }}@if (field?.required) {<span class="req"> *</span>}</span>
+  }
+  <div #dropZone class="drop-zone" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)"
+       (click)="inputFile.click()" role="button" tabindex="0" (keydown.enter)="inputFile.click()">
+    <input #inputFile type="file" [accept]="accept" [multiple]="field?.multiple" hidden (change)="onFileSelected($event)"/>
+    <div class="ico"><ea-icon name="upload" [size]="18" color="var(--accent)" [stroke]="2.2"/></div>
+    <div class="dz-title">{{ 'Drop files here or browse' | concat | translate }}</div>
+    @if (!!field?.acceptType?.length) {
+      <div class="dz-sub">{{ field.acceptType.join(' · ') }}</div>
+    }
+  </div>
+  @if (field?.hint) { <span class="ea-field-note">{{ field.hint }}</span> }
+</div>
+
+@if (uploadedMedia?.length > 0) {
+  <div class="files">
+    @for (media of uploadedMedia; track media; let i = $index) {
+      <div class="file">
+        <div class="preview">
+          @if (media?.isImage) {
+            <img [src]="media?.filePath" [alt]="media?.fileName" class="thumb"/>
+          } @else {
+            <ea-icon [name]="media?.isPdf ? 'file' : startsWithCheck(media?.fileType, '/video') ? 'image' : 'file'" [size]="16"
+                     [color]="media?.isPdf ? 'var(--rose)' : (includeCheck(media?.fileType, 'excel') || includeCheck(media?.fileType, 'csv') || endsWithCheck(media?.fileName, '.xlsx') || endsWithCheck(media?.fileName, '.xls')) ? 'var(--green)' : 'var(--accent)'"
+                     [stroke]="2.2"/>
+          }
+        </div>
+        <div class="meta">
+          <div class="name">{{ media?.fileName }}</div>
+          <ea-progress-bar [value]="media?.fileProgress || 0" color="var(--accent)" [label]="false" [minWidth]="40"/>
+        </div>
+        <ea-icon-button icon="eye" [size]="30" [iconSize]="14" label="Open file" (pressed)="openFile(media)"/>
+        <ea-icon-button icon="trash" [size]="30" [iconSize]="14" label="Remove file" (pressed)="removeFile(i)"/>
+      </div>
+    }
+  </div>
+}

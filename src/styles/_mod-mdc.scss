@@ -1,0 +1,240 @@
+// Structural Material overrides that tokens cannot express: glass fills, blur on overlay
+// panels, and density tweaks. Colour and radius values are kit CSS variables only.
+
+// Form fields: sunken glass fill with the 3px accent focus ring (components/forms/field.js).
+.mat-mdc-form-field {
+  .mdc-text-field--outlined {
+    background: var(--glass-2);
+    border-radius: var(--r-nav);
+    transition: box-shadow .15s;
+  }
+
+  &.mat-focused .mdc-text-field--outlined {
+    box-shadow: var(--ring-focus);
+  }
+
+  &.mat-form-field-invalid .mdc-text-field--outlined {
+    box-shadow: none;
+  }
+
+  .mat-mdc-form-field-hint,
+  .mat-mdc-form-field-error {
+    font-size: var(--fs-meta);
+    font-weight: var(--fw-body);
+  }
+
+  .mat-mdc-form-field-hint {
+    color: var(--text-3);
+  }
+
+  .mat-mdc-form-field-error {
+    color: var(--rose);
+  }
+
+  .mat-mdc-form-field-icon-prefix,
+  .mat-mdc-form-field-icon-suffix {
+    color: var(--text-4);
+  }
+}
+
+.mdc-notched-outline__notch {
+  border-right: none !important;
+}
+
+// Overlay panels: opaque drawer fill + menu blur, 11px rows.
+.mat-mdc-select-panel,
+.mat-mdc-autocomplete-panel,
+.mat-mdc-menu-panel,
+.mat-datepicker-content {
+  backdrop-filter: blur(var(--blur-menu));
+  -webkit-backdrop-filter: blur(var(--blur-menu));
+  border: 1px solid var(--glass-border);
+  padding: 6px !important;
+}
+
+.mat-mdc-option,
+.mat-mdc-menu-item {
+  border-radius: var(--r-subnav);
+  min-height: 38px !important;
+}
+
+.cdk-overlay-pane .mat-mdc-select-panel,
+.cdk-overlay-pane .mat-mdc-autocomplete-panel {
+  border-radius: var(--r-inner) !important;
+}
+
+// Dialogs: drawer fill + 30px blur, rising entry.
+.mat-mdc-dialog-surface {
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--blur-drawer));
+  -webkit-backdrop-filter: blur(var(--blur-drawer));
+  color: var(--text-1);
+}
+
+.cdk-overlay-backdrop.cdk-overlay-dark-backdrop {
+  background: var(--scrim);
+}
+
+div.mat-mdc-dialog-panel {
+  overflow-y: auto;
+}
+
+// Side panels opened through MatDialog with panelClass 'ea-drawer-panel'.
+.ea-drawer-panel {
+  position: fixed !important;
+  top: 0;
+  right: 0;
+  height: 100vh;
+  max-height: 100vh !important;
+
+  .mat-mdc-dialog-surface {
+    border-radius: 0;
+    border-width: 0 0 0 1px;
+    animation: slideIn var(--dur-drawer) var(--ease-out);
+  }
+}
+
+// Snack-bar: glass pill with a status dot.
+.mat-mdc-snack-bar-container .mdc-snackbar__surface {
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--blur-menu));
+  -webkit-backdrop-filter: blur(var(--blur-menu));
+  box-shadow: var(--shadow-pop) !important;
+}
+
+.mat-mdc-snack-bar-container .mdc-snackbar__label::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--r-pill);
+  margin-right: 10px;
+  vertical-align: middle;
+  background: var(--accent);
+}
+
+.ea-snack-ok .mdc-snackbar__label::before { background: var(--green); }
+.ea-snack-warn .mdc-snackbar__label::before { background: var(--amber); }
+.ea-snack-bad .mdc-snackbar__label::before { background: var(--rose); }
+
+// Tooltip: drawer fill, 11.5px 600.
+.mat-mdc-tooltip .mdc-tooltip__surface {
+  border: 1px solid var(--glass-border);
+}
+
+// Paginator: glass pills.
+.mat-mdc-paginator {
+  .mat-mdc-icon-button {
+    background: var(--glass-2);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-pill);
+    margin-left: 6px;
+  }
+}
+
+// Tabs used as in-page view switches look like the Segmented control.
+.mat-mdc-tab-group.ea-segmented {
+  .mat-mdc-tab-header {
+    border: 1px solid var(--glass-border);
+    background: var(--glass-2);
+    border-radius: var(--r-pill);
+    padding: 4px;
+    display: inline-flex;
+  }
+
+  .mdc-tab-indicator {
+    display: none;
+  }
+
+  .mat-mdc-tab {
+    border-radius: var(--r-pill);
+    height: 30px;
+    min-width: 0;
+    padding: 0 13px;
+
+    &.mdc-tab--active {
+      background: var(--accent);
+
+      .mdc-tab__text-label {
+        color: var(--accent-on) !important;
+      }
+    }
+  }
+}
+
+// Expansion panels sit on glass.
+.mat-expansion-panel {
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-inset-hi) !important;
+}
+
+// Stepper headers use kicker type.
+.mat-step-label {
+  font-size: var(--fs-kicker);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--ls-kicker);
+  text-transform: uppercase;
+}
+
+// ngx-loading-bar: 3px accent.
+.ngx-loading-bar .ngx-bar {
+  background: var(--accent) !important;
+}
+
+// Material tables take the kit DataTable look (components/data/DataTable.jsx).
+.mat-mdc-table {
+  background: transparent !important;
+  width: 100%;
+
+  .mat-mdc-header-row {
+    background: var(--glass-2);
+    height: auto;
+  }
+
+  .mat-mdc-header-cell {
+    padding: 11px 14px;
+    font-size: var(--fs-col);
+    font-weight: var(--fw-strong);
+    letter-spacing: var(--ls-col);
+    text-transform: uppercase;
+    color: var(--text-4);
+    border-bottom: 1px solid var(--rule);
+
+    &:first-of-type { padding-left: 22px; }
+    &:last-of-type { padding-right: 22px; }
+  }
+
+  .mat-mdc-row {
+    height: auto;
+    transition: background .15s;
+
+    &:hover { background: var(--glass-hi); }
+    &.highlighted, &.selected { background: color-mix(in oklab, var(--accent) 8%, transparent); }
+  }
+
+  .mat-mdc-cell {
+    padding: 13px 14px;
+    font-size: var(--fs-body);
+    font-weight: var(--fw-ui);
+    color: var(--text-1);
+    border-bottom: 1px solid var(--rule);
+
+    &:first-of-type { padding-left: 22px; }
+    &:last-of-type { padding-right: 22px; }
+    &.error { background: color-mix(in oklab, var(--rose) 6%, transparent); }
+  }
+
+  .mat-sort-header-arrow { color: var(--text-3); }
+}
+
+.mat-mdc-dialog-container .mat-mdc-dialog-title {
+  font: 800 var(--fs-drawer-title) var(--font);
+  letter-spacing: -.4px;
+  color: var(--text-1);
+}
+
+.mat-mdc-dialog-actions {
+  border-top: 1px solid var(--rule);
+  padding: 16px 24px !important;
+  gap: 10px;
+}

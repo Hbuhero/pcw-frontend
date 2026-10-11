@@ -1,0 +1,15 @@
+* { box-sizing: border-box; }
+html { background: #06121f; }
+html, body { margin: 0; min-height: 100%; }
+body { font-family: var(--font); color: var(--text-1); background: var(--page); -webkit-font-smoothing: antialiased; }
+* { scrollbar-width: none; }
+::-webkit-scrollbar { display: none; }
+input, textarea, button, select { font-family: inherit; }
+input::placeholder, textarea::placeholder { color: var(--text-4); }
+a { color: var(--link); }
+a:hover { color: var(--link-hover); }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes riseIn { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes eaLoader { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+@keyframes eaSpin { to { transform: rotate(360deg); } }

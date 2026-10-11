@@ -1,0 +1,156 @@
+$mat-menu-side-padding: 16px !default;
+$clear-button-width: 40px;
+$multiple-check-width: 33px;
+$mat-option-height: 3em;
+$mat-select-search-clear-x: 4px;
+$mat-select-search-spinner-x: 16px;
+$mat-select-search-toggle-all-checkbox-x: 16px;
+
+.mat-select-search-hidden {
+  visibility: hidden;
+}
+.mat-select-search-inner {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  z-index: 100;
+  font-size: inherit;
+  box-shadow: none;
+  border-radius: var(--r-subnav) var(--r-subnav) 0 0;
+
+  -webkit-transform: translate3d(0,0,0);
+
+  &.mat-select-search-inner-multiple {
+    width: 100%;
+    &.mat-select-search-inner-toggle-all {
+      display: flex;
+      align-items: center;
+    }
+  }
+
+  .mat-input-element {
+    flex-basis: auto;
+    &:-ms-input-placeholder {
+      -ms-user-select: text;
+    }
+  }
+}
+
+::ng-deep .mat-select-search-panel {
+  /* allow absolute positioning relative to outer options container */
+  transform: none !important;
+  overflow-x: hidden;
+}
+
+.mat-select-search-input {
+  padding: 16px;
+  padding-right: $clear-button-width + $mat-select-search-clear-x;
+  box-sizing: border-box;
+  width: 100%;
+
+  :host-context([dir="rtl"]) & {
+    padding-right: 16px;
+    padding-left: $clear-button-width + $mat-select-search-clear-x;
+  }
+}
+.mat-select-search-no-entries-found {
+  padding: 16px;
+}
+.mat-select-search-clear {
+  position: absolute;
+  right: $mat-select-search-clear-x;
+  top: 5px;
+
+  :host-context([dir="rtl"]) & {
+    right: auto;
+    left: $mat-select-search-clear-x;
+  }
+}
+
+.mat-select-search-spinner {
+  position: absolute;
+  right: $mat-select-search-spinner-x;
+  top: calc(50% - 8px);
+
+  :host-context([dir="rtl"]) & {
+    right: auto;
+    left: $mat-select-search-spinner-x;
+  }
+}
+
+/** override styling when inside a mat-option */
+:host.mat-select-search-inside-mat-option {
+  .mat-select-search-input {
+    padding-top: 0px;
+    padding-bottom: 0px;
+    height: $mat-option-height;
+    line-height: $mat-option-height;
+  }
+  .mat-select-search-clear {
+    top: 3px;
+  }
+}
+
+::ng-deep .mat-option[aria-disabled=true].contains-mat-select-search {
+  /* let move mat-select-search at the top of the dropdown. As option is disabled, there will be no-ripple hence safe. */
+  position: static;
+  padding: 0;
+
+  .mat-option-pseudo-checkbox {
+    display: none;
+  }
+  &.mat-select-search-no-entries-found {
+    height: 2 * $mat-option-height;
+  }
+}
+
+.mat-select-search-toggle-all-checkbox {
+  padding-left: $mat-select-search-toggle-all-checkbox-x;
+  padding-bottom: 2px;
+
+  :host-context([dir="rtl"]) & {
+    padding-left: 0px;
+    padding-right: $mat-select-search-toggle-all-checkbox-x;
+  }
+}
+
+
+/* eAttendance skin: search row on the drawer glass, kit field text. */
+.mat-select-search-inner {
+  background: var(--drawer);
+  border-bottom-color: var(--rule);
+  border-radius: var(--r-subnav) var(--r-subnav) 0 0;
+}
+
+.mat-select-search-input {
+  border: none;
+  outline: none;
+  background: var(--glass-2);
+  border-radius: var(--r-subnav);
+  padding: 9px 40px 9px 12px;
+  font: 600 var(--fs-ui) var(--font);
+  color: var(--text-1);
+}
+
+.mat-select-search-no-entries-found {
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-ui);
+  color: var(--text-3);
+}
+
+.ea-spin {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--track);
+  border-top-color: var(--accent);
+  animation: eaSpin .8s linear infinite;
+}
+
+.mat-select-search-clear {
+  width: 26px; height: 26px; padding: 0; border-radius: var(--r-pill); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--glass); border: 1px solid var(--glass-border);
+}

@@ -1,0 +1,62 @@
+@if (!isLoading && showRequiredTitle) {
+  <div class="ea-field-note required-note">Fields marked <span class="req">*</span> are required.</div>
+}
+@if (showGeneralErrorMessage) {
+  <div class="general-error">{{ generalErrorMessage }}</div>
+}
+@if (previousDocuments.length) {
+  <div class="ea-form-heading">Previous attachments</div>
+  @if (fetchingAttachment) {
+    <ea-loader label="Fetching attachments…"/>
+  }
+  <div class="docs">
+    @for (document of previousDocuments || []; track document) {
+      <button type="button" class="doc" (click)="attachmentView.emit(document)"
+              [title]="document?.title ? document.title : 'View attached file'">
+        <ea-icon name="file" [size]="15" color="var(--accent)" [stroke]="2.2"/>
+        <span>{{ document?.title ? document.title : 'View attached file' }}</span>
+      </button>
+    }
+  </div>
+}
+
+@if (!form) {
+  <div class="skeleton" role="status" aria-label="Loading form">
+    <div class="animated-background bar wide"></div>
+    <div class="animated-background bar"></div>
+    <div class="animated-background bar"></div>
+  </div>
+}
+
+@if (form) {
+  <form (submit)="onSubmit($event)" [formGroup]="form" autocomplete="off" class="dynamic-form">
+    <div [@listAnimation]="(sortedFields || []).length" class="ea-form-grid">
+      @for (field of sortedFields || []; track field) {
+        @if (field?.headingTitle) {
+          <div [class]="field.rowClass || 'col-span-12'">
+            <div class="ea-form-heading">{{ field?.headingTitle }}</div>
+          </div>
+        } @else if (isVisible(field)) {
+          <div [class]="field.rowClass || 'col-span-12 md:col-span-6'" [class.spaced]="spaced">
+            <ng-container
+              (cancelForm)="cancelForm()"
+              (fieldValue)="fieldValue($event)"
+              [cancelText]="cancelText"
+              [confirmFirst]="confirmFirst"
+              [confirmMessage]="confirmMessage"
+              [field]="field"
+              [group]="form"
+              [hideSave]="hideSave"
+              [loadingMessage]="loadingMessage"
+              [loading]="loading"
+              [optionData]="(field.options ? (field.options | optionsObservable | async) : { loading: false, value: [] }) || undefined"
+              [saveText]="saveText"
+              [showCancel]="showCancel"
+              appDynamicField
+            ></ng-container>
+          </div>
+        }
+      }
+    </div>
+  </form>
+}

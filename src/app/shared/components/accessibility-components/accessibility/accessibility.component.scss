@@ -1,0 +1,59 @@
+// RoleSwitcher-style popover: drawer glass, two-column option tiles (REDESIGN_PLAN.md §2).
+.a11y {
+  width: 420px; max-width: 100%; padding: 10px; border-radius: var(--r-card);
+  background: var(--drawer); border: 1px solid var(--glass-border); color: var(--text-1);
+  backdrop-filter: blur(var(--blur-menu)); -webkit-backdrop-filter: blur(var(--blur-menu)); box-shadow: var(--shadow-pop);
+}
+.head { padding: 8px 12px 12px; }
+.kicker { font-size: var(--fs-col); font-weight: 700; letter-spacing: var(--ls-kicker); color: var(--text-4); }
+.title { font-size: var(--fs-card-title); font-weight: 700; margin-top: 4px; }
+.sub { font-size: var(--fs-meta); font-weight: 500; color: var(--text-3); margin-top: 2px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+
+.action {
+  ::ng-deep {
+    button {
+      position: relative; width: 100%; padding: 12px 10px; cursor: pointer; font-family: var(--font);
+      border-radius: var(--r-nav); background: var(--glass-2); border: 1px solid var(--glass-border); color: var(--text-2);
+      transition: background .15s, border-color .15s;
+
+      &:hover { background: var(--glass-hi); }
+
+      &.in-use {
+        color: var(--text-1);
+        background: color-mix(in oklab, var(--accent) 12%, transparent);
+        border-color: color-mix(in oklab, var(--accent) 28%, transparent);
+      }
+
+      &.disabled-button { display: none; }
+
+      .title { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+      .icon-state-wrap { display: flex; flex-direction: column; align-items: center; width: 100%; gap: 8px; }
+      .icon-state-wrap span { text-align: center; font-size: var(--fs-ui); font-weight: 700; }
+      .state-dots-wrap { display: flex; flex-direction: column; width: 100%; padding: 2px; align-items: stretch; text-align: start; }
+    }
+
+    .icon {
+      color: var(--text-2);
+      svg { width: 26px; height: 26px; }
+
+      &.active-check {
+        position: absolute; top: 6px; right: 6px; padding: 3px; border-radius: var(--r-pill);
+        background: var(--accent) !important;
+        svg { width: 11px; height: 11px; }
+      }
+
+      &.active { color: var(--accent); }
+      &.disabled svg { opacity: .5; }
+    }
+
+    .dots {
+      display: flex; height: 6px; width: 100%; margin-top: 4px; gap: 4px;
+      &.inactive { display: none; }
+      .dot {
+        flex: 1; height: 5px; border-radius: var(--r-pill); background: var(--track);
+        &.active { background: var(--accent); }
+      }
+    }
+  }
+}

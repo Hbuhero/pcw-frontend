@@ -1,0 +1,127 @@
+// Step dots in accent / --track, kicker-style labels (REDESIGN_PLAN.md §2).
+:host {
+  display: block;
+  font-family: var(--font);
+  color: var(--text-1);
+  padding: 20px 22px;
+  border-radius: var(--r-card);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--blur-card));
+  -webkit-backdrop-filter: blur(var(--blur-card));
+  box-shadow: var(--shadow-inset-hi);
+}
+
+.hv-steps-wrapper { position: relative; }
+
+.hv-track {
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  top: 15px;
+  height: 3px;
+  border-radius: var(--r-pill);
+  background: var(--track);
+  overflow: hidden;
+}
+
+.hv-progress {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent);
+  border-radius: var(--r-pill);
+  transition: width .6s var(--ease-out);
+}
+
+.hv-steps {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.hv-step {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.hv-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+
+  &:focus-visible { outline: none; }
+  &:focus-visible .hv-badge { box-shadow: var(--ring-focus); }
+}
+
+.hv-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-ui);
+  font-weight: 800;
+  background: var(--glass-2);
+  border: 1px solid var(--glass-border);
+  color: var(--text-3);
+  transition: background .2s, color .2s, border-color .2s;
+}
+
+.hv-step.is-active .hv-badge {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-on);
+  box-shadow: var(--shadow-accent);
+}
+
+.hv-step.is-complete .hv-badge {
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+  border-color: color-mix(in oklab, var(--accent) 36%, transparent);
+  color: var(--accent);
+}
+
+.hv-titles { display: flex; flex-direction: column; gap: 3px; }
+
+.hv-label {
+  font-size: var(--fs-kicker);
+  font-weight: 700;
+  letter-spacing: var(--ls-kicker);
+  text-transform: uppercase;
+  color: var(--text-4);
+}
+
+.hv-step.is-active .hv-label { color: var(--text-1); }
+.hv-step.is-complete .hv-label { color: var(--text-2); }
+
+.hv-sub {
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-body);
+  color: var(--text-3);
+}
+
+.hv-step.collapsed .hv-titles { display: none; }
+
+// Vertical orientation: dots on a left rail.
+.hv-stepper.vertical {
+  .hv-track { left: 15px; right: auto; top: 16px; bottom: 16px; width: 3px; height: auto; }
+  .hv-progress { width: 100% !important; }
+  .hv-steps { flex-direction: column; gap: 18px; }
+  .hv-step { align-items: flex-start; text-align: left; }
+  .hv-button { flex-direction: row; align-items: center; gap: 12px; }
+}

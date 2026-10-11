@@ -1,0 +1,16 @@
+:root {
+  --blur-card: 16px; --blur-menu: 28px; --blur-drawer: 30px;
+  --shadow-inset-hi: inset 0 1px 0 var(--glass-hi);
+  --shadow-accent: 0 10px 24px -12px color-mix(in oklab, var(--accent) 70%, transparent);
+  --shadow-pop: 0 30px 60px -26px rgba(0,0,0,.45);
+  --ring-focus: 0 0 0 3px color-mix(in oklab, var(--accent) 14%, transparent);
+
+  --ease-out: cubic-bezier(0.16,1,0.3,1);
+  --dur-pop: .18s;    /* menus, scrim */
+  --dur-drawer: .24s; /* drawer slide */
+  --dur-view: .25s;   /* page fade */
+
+  /* tint recipe: color-mix(in oklab, <tone> N%, transparent)
+     chip bg 14 / border 32 · active nav 13 / border 30 · open module 7 · banner bg 10 / border 34 / icon 18
+     icon tile 16 · row alert wash 6 · accent avatar 16 / border 36 */
+}

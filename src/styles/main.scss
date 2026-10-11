@@ -1,0 +1,89 @@
+// Project-wide helpers. Colour, radius and type all come from the kit tokens.
+
+.mat-mdc-form-field {
+  width: 100%;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+// Shimmer placeholder used while a panel loads.
+@keyframes eaShimmer {
+  from { background-position: -468px 0; }
+  to { background-position: 468px 0; }
+}
+
+.animated-background {
+  position: relative;
+  border-radius: var(--r-subnav);
+  background-size: 200% 100%;
+  background-image: linear-gradient(90deg, var(--track) 20%, var(--glass-hi) 50%, var(--track) 80%);
+  animation: eaShimmer 1s linear infinite forwards;
+}
+
+// Glass surface for places that still render plain markup.
+.ea-glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--blur-card));
+  -webkit-backdrop-filter: blur(var(--blur-card));
+  box-shadow: var(--shadow-inset-hi);
+  border-radius: var(--r-card);
+}
+
+.ea-kicker {
+  font-size: var(--fs-kicker);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--ls-kicker);
+  color: var(--text-4);
+  text-transform: uppercase;
+}
+
+.ea-ellipsis {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ea-view {
+  animation: fadeIn var(--dur-view) ease-out;
+}
+
+// Chart cards (shared/components/dashboards): glass panel, kicker title, export pop-over.
+.ea-chart-card {
+  display: flex; flex-direction: column; height: 100%; width: 100%; max-width: 100%; overflow: hidden;
+  background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--r-card);
+  backdrop-filter: blur(var(--blur-card)); -webkit-backdrop-filter: blur(var(--blur-card)); box-shadow: var(--shadow-inset-hi);
+}
+.ea-chart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 6px; }
+.ea-chart-title { font-size: var(--fs-kicker); font-weight: 700; letter-spacing: var(--ls-kicker); color: var(--text-3); text-transform: uppercase; }
+.ea-chart-menu { position: relative; flex-shrink: 0; }
+.ea-chart-pop {
+  position: absolute; right: 0; top: 38px; z-index: 50; width: 170px; padding: 6px; border-radius: var(--r-inner);
+  background: var(--drawer); border: 1px solid var(--glass-border); box-shadow: var(--shadow-pop);
+  backdrop-filter: blur(var(--blur-menu)); animation: riseIn var(--dur-pop) var(--ease-out);
+
+  button {
+    width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 11px; border: 0; border-radius: var(--r-subnav);
+    background: transparent; cursor: pointer; font: 600 var(--fs-sm) var(--font); color: var(--text-2); text-align: left;
+    &:hover { background: var(--glass-hi); color: var(--text-1); }
+  }
+}
+.ea-chart-body { flex: 1; padding: 8px 14px 14px; display: flex; flex-direction: column; min-height: 0; }
+.ea-chart-plot { display: flex; width: 100%; }
+
+// Status chip for HTML produced in TypeScript (table cell renderers). Same as ea-status-chip.
+.ea-chip {
+  --tone: var(--text-2);
+  display: inline-flex; align-items: center; padding: 4px 11px; border-radius: var(--r-pill); white-space: nowrap;
+  font-size: var(--fs-meta); font-weight: 700; color: var(--tone);
+  background: color-mix(in oklab, var(--tone) 14%, transparent);
+  border: 1px solid color-mix(in oklab, var(--tone) 32%, transparent);
+
+  &.green { --tone: var(--green); }
+  &.amber { --tone: var(--amber); }
+  &.rose { --tone: var(--rose); }
+  &.accent { --tone: var(--accent); }
+  &.violet { --tone: var(--violet); }
+}

@@ -1,0 +1,33 @@
+// eAttendance global styles. Tokens first; everything after them reads the CSS variables.
+@use 'styles/eattendance/colors';
+@use 'styles/eattendance/typography';
+@use 'styles/eattendance/spacing';
+@use 'styles/eattendance/effects';
+@use 'styles/eattendance/base';
+
+@use './styles/variables' as *;
+@use './styles/theme' as *;
+@use './styles/basic-animation' as *;
+@use './styles/main' as *;
+@use './styles/mod-mdc' as *;
+@use './styles/ea-fields' as *;
+@use './styles/vendors' as *;
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-size: var(--fs-body);
+  line-height: 1.45;
+}
+
+h1, h2, h3, h4, h5, h6, p {
+  margin: 0;
+}

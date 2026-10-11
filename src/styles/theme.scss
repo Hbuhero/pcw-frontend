@@ -1,0 +1,319 @@
+@use '@angular/material' as mat;
+
+// Angular Material, re-skinned to the eAttendance kit.
+// The M3 theme only provides structure; every system colour, radius and type role is then
+// overridden with a kit CSS variable, so Material follows <html data-theme="dark|light">.
+
+html {
+  color-scheme: dark;
+
+  @include mat.theme((
+    color: (theme-type: dark, primary: mat.$cyan-palette, tertiary: mat.$violet-palette),
+    typography: (plain-family: var(--font), brand-family: var(--font), bold-weight: 800, medium-weight: 700, regular-weight: 500),
+    density: -1,
+  ));
+
+  @include mat.theme-overrides((
+    primary: var(--accent),
+    on-primary: var(--accent-on),
+    primary-container: color-mix(in oklab, var(--accent) 14%, transparent),
+    on-primary-container: var(--text-1),
+    secondary: var(--accent),
+    on-secondary: var(--accent-on),
+    secondary-container: color-mix(in oklab, var(--accent) 13%, transparent),
+    on-secondary-container: var(--text-1),
+    tertiary: var(--violet),
+    on-tertiary: var(--on-tone),
+    error: var(--rose),
+    on-error: var(--on-tone),
+    background: var(--page-solid),
+    on-background: var(--text-1),
+    surface: var(--page-solid),
+    on-surface: var(--text-1),
+    on-surface-variant: var(--text-2),
+    surface-variant: var(--glass-2),
+    surface-container-lowest: var(--glass-2),
+    surface-container-low: var(--glass-2),
+    surface-container: var(--drawer),
+    surface-container-high: var(--drawer),
+    surface-container-highest: var(--glass),
+    inverse-surface: var(--drawer),
+    inverse-on-surface: var(--text-1),
+    inverse-primary: var(--accent),
+    outline: var(--glass-border),
+    outline-variant: var(--rule),
+    scrim: var(--scrim),
+    shadow: rgba(0, 0, 0, .45),
+    corner-extra-small: var(--r-subnav),
+    corner-small: var(--r-subnav),
+    corner-medium: var(--r-nav),
+    corner-large: var(--r-inner),
+    corner-extra-large: var(--r-card),
+    corner-full: var(--r-pill),
+  ));
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+}
+
+html {
+  // Form fields: 14px radius, sunken glass fill, accent focus.
+  @include mat.form-field-overrides((
+    outlined-container-shape: var(--r-nav),
+    outlined-outline-color: var(--glass-border),
+    outlined-hover-outline-color: color-mix(in oklab, var(--accent) 30%, transparent),
+    outlined-focus-outline-color: color-mix(in oklab, var(--accent) 45%, transparent),
+    outlined-focus-outline-width: 1px,
+    outlined-outline-width: 1px,
+    outlined-error-outline-color: color-mix(in oklab, var(--rose) 55%, transparent),
+    outlined-error-focus-outline-color: color-mix(in oklab, var(--rose) 55%, transparent),
+    outlined-error-hover-outline-color: color-mix(in oklab, var(--rose) 55%, transparent),
+    outlined-label-text-color: var(--text-3),
+    outlined-hover-label-text-color: var(--text-2),
+    outlined-focus-label-text-color: var(--accent),
+    outlined-error-label-text-color: var(--rose),
+    outlined-input-text-color: var(--text-1),
+    outlined-input-text-placeholder-color: var(--text-4),
+    outlined-caret-color: var(--accent),
+    outlined-label-text-weight: 600,
+    outlined-label-text-size: var(--fs-body),
+  ));
+
+  // Every button is a pill.
+  @include mat.button-overrides((
+    filled-container-shape: var(--r-pill),
+    filled-container-color: var(--accent),
+    filled-label-text-color: var(--accent-on),
+    filled-label-text-weight: 700,
+    protected-container-shape: var(--r-pill),
+    protected-container-color: var(--accent),
+    protected-label-text-color: var(--accent-on),
+    protected-label-text-weight: 700,
+    outlined-container-shape: var(--r-pill),
+    outlined-outline-color: var(--glass-border),
+    outlined-label-text-color: var(--text-1),
+    outlined-label-text-weight: 700,
+    text-container-shape: var(--r-pill),
+    text-label-text-color: var(--accent),
+    text-label-text-weight: 700,
+    tonal-container-shape: var(--r-pill),
+    tonal-container-color: var(--glass),
+    tonal-label-text-color: var(--text-1),
+    tonal-label-text-weight: 700,
+  ));
+
+  @include mat.icon-button-overrides((
+    icon-color: var(--text-2),
+  ));
+
+  @include mat.dialog-overrides((
+    container-color: var(--drawer),
+    container-shape: var(--r-card),
+    container-elevation-shadow: var(--shadow-pop),
+    subhead-color: var(--text-1),
+    supporting-text-color: var(--text-2),
+  ));
+
+  @include mat.menu-overrides((
+    container-color: var(--drawer),
+    container-shape: var(--r-inner),
+    container-elevation-shadow: var(--shadow-pop),
+    item-label-text-color: var(--text-2),
+    item-label-text-size: var(--fs-sm),
+    item-label-text-weight: 600,
+    item-icon-color: var(--text-3),
+    item-hover-state-layer-color: color-mix(in oklab, var(--accent) 60%, transparent),
+    divider-color: var(--rule),
+  ));
+
+  @include mat.select-overrides((
+    panel-background-color: var(--drawer),
+    enabled-trigger-text-color: var(--text-1),
+    placeholder-text-color: var(--text-4),
+    enabled-arrow-color: var(--text-3),
+    focused-arrow-color: var(--accent),
+    invalid-arrow-color: var(--rose),
+    container-elevation-shadow: var(--shadow-pop),
+    trigger-text-weight: 600,
+    trigger-text-size: var(--fs-body),
+  ));
+
+  @include mat.autocomplete-overrides((
+    background-color: var(--drawer),
+    container-shape: var(--r-inner),
+    container-elevation-shadow: var(--shadow-pop),
+  ));
+
+  @include mat.option-overrides((
+    label-text-color: var(--text-2),
+    selected-state-label-text-color: var(--text-1),
+    selected-state-layer-color: color-mix(in oklab, var(--accent) 13%, transparent),
+    hover-state-layer-color: var(--glass-hi),
+    label-text-size: var(--fs-sm),
+    label-text-weight: 600,
+  ));
+
+  @include mat.snack-bar-overrides((
+    container-color: var(--drawer),
+    container-shape: var(--r-pill),
+    supporting-text-color: var(--text-1),
+    supporting-text-weight: 700,
+    supporting-text-size: var(--fs-sm),
+    button-color: var(--accent),
+  ));
+
+  @include mat.tooltip-overrides((
+    container-color: var(--drawer),
+    container-shape: var(--r-subnav),
+    supporting-text-color: var(--text-1),
+    supporting-text-size: var(--fs-xs),
+    supporting-text-weight: 600,
+  ));
+
+  @include mat.card-overrides((
+    elevated-container-color: var(--glass),
+    elevated-container-shape: var(--r-card),
+    outlined-container-color: var(--glass),
+    outlined-container-shape: var(--r-card),
+    outlined-outline-color: var(--glass-border),
+    filled-container-color: var(--glass-2),
+    filled-container-shape: var(--r-card),
+    subtitle-text-color: var(--text-3),
+  ));
+
+  @include mat.progress-bar-overrides((
+    active-indicator-color: var(--accent),
+    track-color: var(--track),
+    track-height: 3px,
+    active-indicator-height: 3px,
+    track-shape: var(--r-pill),
+  ));
+
+  @include mat.progress-spinner-overrides((
+    active-indicator-color: var(--accent),
+  ));
+
+  @include mat.tabs-overrides((
+    active-indicator-color: var(--accent),
+    active-label-text-color: var(--text-1),
+    active-focus-label-text-color: var(--text-1),
+    active-hover-label-text-color: var(--text-1),
+    inactive-label-text-color: var(--text-3),
+    inactive-hover-label-text-color: var(--text-2),
+    divider-color: var(--rule),
+    label-text-weight: 700,
+    label-text-size: var(--fs-sm),
+  ));
+
+  @include mat.chips-overrides((
+    container-shape-radius: var(--r-pill),
+    outline-color: var(--glass-border),
+    label-text-color: var(--text-2),
+    label-text-weight: 700,
+    selected-label-text-color: var(--text-1),
+    elevated-selected-container-color: color-mix(in oklab, var(--accent) 14%, transparent),
+    selected-trailing-icon-color: var(--accent),
+    with-icon-selected-icon-color: var(--accent),
+  ));
+
+  @include mat.paginator-overrides((
+    container-background-color: transparent,
+    container-text-color: var(--text-3),
+    container-text-weight: 600,
+    enabled-icon-color: var(--text-2),
+    disabled-icon-color: var(--text-4),
+  ));
+
+  @include mat.table-overrides((
+    background-color: transparent,
+    header-headline-color: var(--text-4),
+    header-headline-size: var(--fs-col),
+    header-headline-weight: 700,
+    header-headline-tracking: var(--ls-col),
+    row-item-label-text-color: var(--text-1),
+    row-item-label-text-size: var(--fs-body),
+    row-item-label-text-weight: 600,
+    row-item-outline-color: var(--rule),
+  ));
+
+  @include mat.checkbox-overrides((
+    selected-icon-color: var(--accent),
+    selected-hover-icon-color: var(--accent),
+    selected-focus-icon-color: var(--accent),
+    selected-pressed-icon-color: var(--accent),
+    selected-checkmark-color: var(--accent-on),
+    unselected-icon-color: var(--glass-border),
+    unselected-hover-icon-color: var(--text-3),
+    label-text-color: var(--text-1),
+  ));
+
+  @include mat.radio-overrides((
+    selected-icon-color: var(--accent),
+    selected-hover-icon-color: var(--accent),
+    selected-focus-icon-color: var(--accent),
+    selected-pressed-icon-color: var(--accent),
+    unselected-icon-color: var(--text-4),
+    label-text-color: var(--text-1),
+  ));
+
+  @include mat.slide-toggle-overrides((
+    selected-track-color: var(--accent),
+    selected-hover-track-color: var(--accent),
+    selected-focus-track-color: var(--accent),
+    selected-handle-color: var(--accent-on),
+    unselected-track-color: var(--track),
+    unselected-handle-color: var(--text-3),
+  ));
+
+  @include mat.datepicker-overrides((
+    calendar-container-background-color: var(--drawer),
+    calendar-container-shape: var(--r-inner),
+    calendar-date-selected-state-background-color: var(--accent),
+    calendar-date-selected-state-text-color: var(--accent-on),
+    calendar-date-in-range-state-background-color: var(--track),
+    calendar-date-today-outline-color: color-mix(in oklab, var(--accent) 45%, transparent),
+    calendar-date-text-color: var(--text-1),
+    calendar-header-text-color: var(--text-4),
+    calendar-period-button-text-color: var(--text-1),
+    calendar-navigation-button-icon-color: var(--text-2),
+    toggle-icon-color: var(--text-3),
+    toggle-active-state-icon-color: var(--accent),
+  ));
+
+  @include mat.expansion-overrides((
+    container-background-color: var(--glass),
+    container-shape: var(--r-card),
+    header-text-color: var(--text-1),
+    header-indicator-color: var(--text-3),
+    container-text-color: var(--text-2),
+  ));
+
+  @include mat.stepper-overrides((
+    container-color: transparent,
+    header-selected-state-icon-background-color: var(--accent),
+    header-selected-state-icon-foreground-color: var(--accent-on),
+    header-done-state-icon-background-color: var(--accent),
+    header-done-state-icon-foreground-color: var(--accent-on),
+    header-icon-background-color: var(--track),
+    header-icon-foreground-color: var(--text-3),
+    header-label-text-color: var(--text-4),
+    header-selected-state-label-text-color: var(--text-1),
+    line-color: var(--rule),
+  ));
+
+  @include mat.divider-overrides((
+    color: var(--rule),
+  ));
+
+  @include mat.sidenav-overrides((
+    container-background-color: var(--glass-2),
+    content-background-color: transparent,
+    container-divider-color: var(--rule),
+  ));
+
+  @include mat.badge-overrides((
+    background-color: color-mix(in oklab, var(--rose) 20%, transparent),
+    text-color: var(--rose),
+  ));
+}
