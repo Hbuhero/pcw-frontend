@@ -1,0 +1,30 @@
+import gql from 'graphql-tag';
+import {REGISTER_DEFINITIONS} from '../../../pcw/data/registers';
+import {ReferenceApi} from '../../../pcw/reference/reference-api.model';
+import {StoreItemEntity} from '../store-item/store-item.model';
+import {EquipmentInput} from './equipment.model';
+import {Currency} from '../../../pcw/interfaces';
+
+/** Serialize the selected catalogue model for the backend's currency-code input. */
+function currencyCode(value: Currency | string | null | undefined): string | null {
+  return typeof value === 'string' ? value.trim() || null : value?.code || null;
+}
+
+/** Current backend operation names consumed by PcwApiService. */
+export const EQUIPMENT_API: ReferenceApi<EquipmentInput> = {
+  entity: StoreItemEntity.equipment,
+  definition: REGISTER_DEFINITIONS.equipment,
+  toInput: value => ({
+    code: String(value['code'] ?? '').trim(), name: String(value['name'] ?? '').trim(),
+    dailyRate: value['dailyRate']===null || value['dailyRate']===''?null:String(value['dailyRate'] ?? '').trim(),
+    currency: currencyCode(value['currency'] as Currency | string | null | undefined),
+    description: String(value['description'] ?? '').trim(),
+  }),
+};
+
+export const EQUIPMENT_AVAILABILITY_PAGE = gql`query EquipmentAvailabilityPage($from:DateTime!,$until:DateTime,$searchDto:SearchDataDto!,$filters:EquipmentFilterInput) {
+  getEquipmentAvailabilityPageable(from:$from,until:$until,searchDto:$searchDto,filters:$filters) {
+    status code message content {equipmentUid code name evaluatedAt availableForAssignment operationallyReady hired onHire hireRentalNumber currentRentalNumber currentUnavailabilityReason currentRentalItemUid currentHirePeriodUid}
+    page {number totalElements}
+  }
+}`;

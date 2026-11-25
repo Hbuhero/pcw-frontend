@@ -1,0 +1,13 @@
+:root {
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px;
+  --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
+  --radius-control: 8px; --radius-panel: 16px; --radius-dialog: 18px;
+  --sidebar-width: 240px; --header-height: 64px; --sidebar-w: var(--sidebar-width); --drawer-w: 480px; --role-menu-w: 480px; --search-w: 280px;
+  --app-min-w: 0; --pad-page: 32px; --pad-topbar: 16px 32px; --pad-card: 24px; --pad-card-x: 24px;
+  --pad-row: 14px 24px; --pad-head: 12px 24px; --gap-grid: 16px; --gap-section: 24px;
+  --r-card: var(--radius-panel); --r-tile: var(--radius-panel); --r-inner: var(--radius-panel);
+  --r-panel: var(--radius-panel); --r-stat: var(--radius-control); --r-nav: var(--radius-control);
+  --r-logo: var(--radius-control); --r-subnav: var(--radius-control); --r-icon: var(--radius-control); --r-swatch: 4px; --r-pill: var(--radius-control);
+}
+@media (max-width: 1199px) { :root { --pad-page: 24px; --pad-topbar: 16px 24px; } }
+@media (max-width: 767px) { :root { --header-height: 56px; --pad-page: 16px; --pad-topbar: 12px 16px; --pad-card: 16px; --pad-card-x: 16px; --fs-page-title: 24px; } }

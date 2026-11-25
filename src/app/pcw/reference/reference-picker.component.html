@@ -1,0 +1,8 @@
+<app-input [field]="searchField" [group]="searchForm"/>
+@if (loading()) { <p role="status" class="note">Loading {{ kind }} choices…</p> }
+@else {
+  <app-select [field]="selectField" [group]="choiceForm"/>
+  @if (!options().length && !error()) { <p class="note">No matching active records. Try a more specific search.</p> }
+}
+@if (notice()) { <p class="note" role="status">{{ notice() }}</p> }
+@if (error()) { <p class="error" role="alert">{{ error() }} <button mat-button type="button" (click)="load(searchForm.get('query')?.value || '')">Retry</button></p> }

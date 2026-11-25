@@ -1,0 +1,9 @@
+:root {
+  --font-ui: Figtree, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font: var(--font-ui); --fw-body: 400; --fw-ui: 500; --fw-strong: 600; --fw-heavy: 700;
+  --fs-page-title: 28px; --fs-headline: 18px; --fs-card-title: 16px; --fs-drawer-title: 18px;
+  --fs-body: 14px; --fs-ui: 14px; --fs-nav: 14px; --fs-sm: 14px; --fs-xs: 12px;
+  --fs-meta: 12px; --fs-micro: 12px; --fs-kicker: 12px; --fs-col: 12px; --fs-tag: 12px;
+  --fs-brand: 20px; --fs-banner: 16px; --fs-stat: 28px; --fs-kpi: 28px; --fs-donut: 28px; --fs-gauge: 28px; --fs-hero: 28px;
+  --ls-kicker: 0; --ls-col: 0; --ls-tag: 0; --ls-title: -.5px; --ls-kpi: 0;
+}

@@ -1,7 +1,7 @@
 import {ChangeDetectionStrategy, Component, computed, input, output} from '@angular/core';
 import {IconComponent} from '../core/icon.component';
 import {ButtonComponent} from '../actions/actions.components';
-import {onTone, Tone, toneColor} from '../tone';
+import {onTone, Tone, toneColor, toneSurface} from '../tone';
 
 /** Role-specific headline above the overview: tinted panel, icon tile, solid tone action pill. */
 @Component({
@@ -12,9 +12,14 @@ import {onTone, Tone, toneColor} from '../tone';
   host: {
     '[style.--tone]': 'c()',
     '[style.--on]': 'on()',
+    '[style.--soft-surface]':'surface()',
     '[class.strong]': 'strong()',
     '[class.clickable]': 'clickable()',
+    '[attr.role]': 'clickable() ? "button" : null',
+    '[attr.tabindex]': 'clickable() ? 0 : null',
     '(click)': 'clickable() && activate.emit()',
+    '(keydown.enter)': 'clickable() && activate.emit()',
+    '(keydown.space)': 'activateFromKeyboard($event)',
   },
   template: `
     <div class="ico"><ea-icon [name]="icon()" [size]="20" [color]="c()" [stroke]="2.2"/></div>
@@ -33,21 +38,21 @@ import {onTone, Tone, toneColor} from '../tone';
   styles: [`
     :host {
       display: flex; align-items: center; gap: 18px; padding: 18px 22px; border-radius: var(--r-card);
-      background: color-mix(in oklab, var(--tone) 10%, transparent);
-      border: 1.5px solid color-mix(in oklab, var(--tone) 34%, transparent);
+      background:var(--soft-surface);
+      border:1px solid var(--color-border);
     }
-    :host(.strong) { background: color-mix(in oklab, var(--tone) 11%, transparent); }
+    :host(.strong) { background:var(--soft-surface); }
     :host(.clickable) { cursor: pointer; }
     .ico {
       width: 42px; height: 42px; border-radius: var(--r-nav); flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
-      background: color-mix(in oklab, var(--tone) 18%, transparent);
+      background:var(--soft-surface);
     }
-    :host(.strong) .ico { background: color-mix(in oklab, var(--tone) 20%, transparent); }
+    :host(.strong) .ico { background:var(--soft-surface); }
     .body { flex: 1; min-width: 0; }
-    .kicker { font-size: 9.5px; font-weight: 700; letter-spacing: 1.1px; color: var(--tone); }
+    .kicker { font-size:12px; font-weight:500; color: var(--tone); }
     .title { font-size: 16px; font-weight: 700; margin-top: 4px; letter-spacing: -.2px; }
-    .text { font-size: 12.5px; font-weight: 500; color: var(--text-2); margin-top: 3px; }
+    .text { font-size:14px; font-weight:400; color: var(--text-2); margin-top: 3px; }
     .action {
       display: flex; align-items: center; gap: 7px; padding: 11px 18px; border-radius: var(--r-pill); flex-shrink: 0;
       background: var(--tone); color: var(--on); font-size: 12.5px; font-weight: 700;
@@ -55,15 +60,17 @@ import {onTone, Tone, toneColor} from '../tone';
   `],
 })
 export class AttentionBannerComponent {
+  activateFromKeyboard(event:Event):void { if(this.clickable()) { event.preventDefault(); this.activate.emit(); } }
   readonly tone = input<Tone | string>('rose');
   readonly kicker = input<string | null>(null);
   readonly title = input('');
   readonly body = input<string | null>(null);
   readonly action = input<string | null>(null);
   readonly icon = input('alert');
-  readonly clickable = input(true);
+  readonly clickable = input(false);
   readonly activate = output<void>();
   protected readonly c = computed(() => toneColor(this.tone()));
+  protected readonly surface=computed(()=>toneSurface(this.tone()));
   protected readonly on = computed(() => onTone(this.tone()));
   protected readonly strong = computed(() => this.tone() === 'amber' || this.tone() === 'violet');
 }
@@ -84,7 +91,7 @@ export class AttentionBannerComponent {
   styles: [`
     :host { padding: 60px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
     .title { font-size: 15px; font-weight: 700; }
-    .body { font-size: 12.5px; font-weight: 500; color: var(--text-3); max-width: 380px; line-height: 1.5; }
+    .body { font-size:14px; font-weight:400; color: var(--text-3); max-width: 380px; line-height: 1.5; }
     .cta { margin-top: 10px; }
   `],
 })
@@ -119,12 +126,12 @@ export class EmptyDataComponent {
     }
     .ico {
       width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
-      background: color-mix(in oklab, var(--accent) 14%, transparent);
-      border: 1px solid color-mix(in oklab, var(--accent) 30%, transparent);
+      background:var(--color-accent-soft);
+      border:1px solid var(--color-border);
     }
-    .kicker { font-size: 10px; font-weight: 700; letter-spacing: 1.1px; color: var(--text-4); margin-top: 18px; }
+    .kicker { font-size:12px; font-weight:500; color: var(--text-4); margin-top: 18px; }
     .title { font-size: 18px; font-weight: 700; letter-spacing: -.3px; margin-top: 6px; }
-    .body { font-size: 12.5px; font-weight: 500; color: var(--text-3); margin-top: 6px; max-width: 420px; line-height: 1.5; }
+    .body { font-size:14px; font-weight:400; color: var(--text-3); margin-top: 6px; max-width: 420px; line-height: 1.5; }
     .cta { margin-top: 20px; }
   `],
 })

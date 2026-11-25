@@ -1,0 +1,25 @@
+<div class="intro"><p>{{ spec.definition.intro }}</p></div>
+@if (access.loading()) { <p role="status" class="notice">Checking your access…</p> }
+@else if (!canView()) { <div class="state" role="alert">You do not have permission to view this register.</div> }
+@else {
+  <div class="scope"><span>Records available to your account.</span>
+    <mat-checkbox [checked]="includeInactive()" (change)="inactiveChanged($event.checked)">Include inactive</mat-checkbox>
+  </div>
+  <app-paginated-data-table [tableConfigurations]="table" [tableList]="displayRows()"
+    [externalPaging]="true" [externalPage]="page()" [externalTotal]="total()" [pageSize]="15" [pageSizeOptions]="[15]"
+    [loading]="loading()" [errorMessage]="error()" [emptyKind]="search() ? 'filtered' : 'initial'"
+    [searchPlaceholder]="'Search ' + spec.definition.title.toLowerCase()" [showTableSelect]="false" [showTableFilters]="false"
+    [primaryActionLabel]="canManage() ? 'Add ' + spec.definition.singular : ''" [showExportButton]="false"
+    (searchRequested)="searchChanged($event)" (pageRequested)="pageChanged($event)" (rowPreview)="open($event)"
+    (onPrimaryAction)="create()" (retry)="load()"/>
+  @if(editing()) {
+    <section class="editor" aria-labelledby="new-record-title">
+      <h2 id="new-record-title">Add {{ spec.definition.singular }}</h2>
+      @switch(spec.entity) {
+        @case('customer') { <pcw-customer-form [busy]="saving()" [error]="formError()" (save)="save($event)" (cancel)="close()"/> }
+        @case('equipment') { <pcw-equipment-catalogue-form [busy]="saving()" [error]="formError()" (save)="save($event)" (cancel)="close()"/> }
+        @case('operator') { <pcw-operator-form [busy]="saving()" [error]="formError()" (save)="save($event)" (cancel)="close()"/> }
+      }
+    </section>
+  }
+}

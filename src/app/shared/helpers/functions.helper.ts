@@ -49,7 +49,7 @@ export function generateYearList(): string[] {
 }
 
 export function mediaUrl(path: string) {
-  if (!path) return 'assets/brand/eattendance-glyph.svg';
+  if (!path) return 'assets/brand/pcw-icon.svg';
   if (path?.startsWith('http')) return path;
   return environment.MEDIA_URL + path;
 }
@@ -1018,5 +1018,4 @@ export function formatDateRange(startDate, endDate) {
 
   return `${startDay} ${startMonth} ${startYear} - ${endDay} ${endMonth} ${endYear}`;
 }
-
 

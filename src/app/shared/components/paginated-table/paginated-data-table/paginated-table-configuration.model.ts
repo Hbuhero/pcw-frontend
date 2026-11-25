@@ -29,7 +29,8 @@ export interface TableConfiguration {
 export interface TableColumn {
   name: string;
   label: string;
-  type?: 'svgIcon' | 'matIcon' | 'date' | 'dateTime' | 'image' | 'number' | 'color' | 'checkbox' | 'image/video' | 'video';
+  type?: 'svgIcon' | 'matIcon' | 'date' | 'dateTime' | 'image' | 'number' | 'status' | 'color' | 'checkbox' | 'image/video' | 'video';
+  statusTone?: (item: any) => 'green' | 'amber' | 'rose' | 'accent' | 'neutral';
   info?: string;
   link?: string;
   showFunction?: (item: any) => boolean;

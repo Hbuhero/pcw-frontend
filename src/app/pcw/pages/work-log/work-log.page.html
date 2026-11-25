@@ -1,0 +1,442 @@
+@if (view() !== 'sheet' && sheet() && eff()) {
+  <pcw-worksheet-export
+    [kind]="view() === 'invoice' ? 'invoice' : 'report'" [sheet]="sheet()!" [eff]="eff()!" [year]="year()" [month]="month()"
+    [withPrices]="reportPrices()" [invoiceSheet]="invoiceSheet()" [invoiceEff]="invoiceEff()" [invoicePeriod]="invoiceRange()"
+    (withPricesChange)="reportPrices.set($event)" (back)="backToSheet()" (print)="printFromPreview()"/>
+} @else {
+<div class="ws" [class.has-savebar]="unsaved() || saving()">
+
+  <!-- Heading: which client, which rental, which month -->
+  <header class="ws-head">
+    <div class="ws-identity">
+      <p class="kicker">Monthly work sheet</p>
+      <h2>Client: {{ sheet()?.customerName || '—' }}</h2>
+      @if (sheet(); as s) {
+        <div class="ws-meta">
+          <span class="chip" [class.chip-missing]="!s.customerTin">TIN {{ s.customerTin || 'not recorded' }}</span>
+          <span>{{ s.siteName }}</span>
+          <span class="ref">{{ s.reference }}</span>
+          @if (s.status !== 'ACTIVE') { <span class="chip chip-ended">{{ s.status === 'ENDED' ? 'Ended' : s.status }}</span> }
+        </div>
+      }
+    </div>
+    <div class="ws-pickers">
+      <ea-select class="rental-select" label="Rental" placeholder="Choose a rental"
+        [options]="rentalOptions()" [ngModel]="rentalUid()" (ngModelChange)="chooseRental($event)"/>
+      <div class="month-nav" role="group" aria-label="Month">
+        <button type="button" class="nav-btn" aria-label="Previous month" [disabled]="!canGoBack() || loading()" (click)="shiftMonth(-1)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <span class="month-label" aria-live="polite">{{ monthLabel() }}</span>
+        <button type="button" class="nav-btn" aria-label="Next month" [disabled]="loading()" (click)="shiftMonth(1)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+      </div>
+      @if (sheet()) {
+        <button type="button" class="rental-menu-btn" aria-haspopup="menu" [attr.aria-expanded]="!!rentalMenu()"
+          aria-label="Rental actions" title="Rental actions" (click)="toggleRentalMenu($event)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      }
+    </div>
+  </header>
+
+  @if (loadError()) {
+    <div class="ws-alert" role="alert"><span>{{ loadError() }}</span><ea-button variant="secondary" size="md" (pressed)="reload()">Retry</ea-button></div>
+  }
+  @if (notice()) { <div class="ws-notice" role="status">{{ notice() }}</div> }
+
+  @if (!sheet() && !loading() && !loadError()) {
+    <div class="ws-empty"><strong>No rental selected</strong><p>Choose a rental to open its monthly work sheet.</p></div>
+  }
+
+  @if (model(); as m) {
+    <!-- Totals -->
+    <section class="ws-totals" aria-label="Invoice totals">
+      <div class="total"><span>Subtotal (TZS)</span><strong>{{ money(m.subtotal) }}</strong></div>
+      <div class="total"><span>{{ vatLabel() }} (TZS)</span><strong>{{ money(m.vat) }}</strong></div>
+      <div class="total grand"><span>Grand total (TZS)</span><strong>{{ money(m.grand) }}</strong></div>
+    </section>
+
+    <!-- Toolbar: key on the left, actions on the right -->
+    <div class="ws-toolbar">
+      <button type="button" class="key-toggle" [attr.aria-expanded]="legendOpen()" aria-controls="ws-legend" (click)="legendOpen.set(!legendOpen())">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+        {{ legendOpen() ? 'Hide key' : 'How to mark days' }}
+      </button>
+      <div class="ws-actions">
+        @if (canEdit()) { <ea-button variant="ghost" size="md" (pressed)="clearMonth()">Clear month</ea-button> }
+        @if (canEdit() && sheet()?.status === 'ACTIVE') {
+          @if (canPrice()) { <ea-button variant="secondary" size="md" icon="plus" (pressed)="openMachine()">Add machine</ea-button> }
+          <ea-button variant="secondary" size="md" icon="plus" (pressed)="openTrip()">Log lowbed trip</ea-button>
+        }
+        <ea-button size="md" icon="download" (pressed)="openExport()">Export</ea-button>
+      </div>
+    </div>
+
+    @if (legendOpen()) {
+      <div id="ws-legend" class="ws-legend">
+        <p>Tap a day to mark it. Tap again to change.</p>
+        <ul>
+          <li><span class="sw sw-full">✓</span>Full day</li>
+          <li><span class="sw sw-half">½</span>Half day</li>
+          <li><span class="sw sw-broke">B</span>Breakdown (not billed)</li>
+          <li><span class="sw sw-hourly">h</span>Hourly work (daily rate ÷ 8 × hours)</li>
+          <li><span class="sw sw-empty"></span>Not worked</li>
+          <li><span class="sw sw-ext">2</span>Extra hours above 8</li>
+          <li><span class="sw sw-specific">2</span>Extra hours with a specific day charge</li>
+          <li><span class="sw sw-site">S</span>Site changed</li>
+          <li><span class="sw sw-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span>Day remark (on logged days)</li>
+          <li><span class="sw sw-trip">1</span>Lowbed trips</li>
+          <li><span class="sw ws-off"></span>Off hire (returned)</li>
+        </ul>
+        <p class="hint">Double-click an extra-hours cell, or press Alt+Enter in it, to set that day's hours and total charge.
+          Grid changes are kept until you press <strong>Save changes</strong>; anything entered in a dialog is saved straight away.</p>
+      </div>
+    }
+
+    <!-- The sheet -->
+    <div class="ws-scroll" role="region" aria-label="Work sheet for {{ monthLabel() }}" tabindex="0" [class.loading]="loading()" (scroll)="menu.set(null)">
+      <div class="ws-grid" [style.grid-template-columns]="gridColumns()" [style.min-width]="gridMinWidth()">
+
+        <!-- Row 1: rental lines -->
+        <div class="h1 sticky-left corner">Rental line</div>
+        @for (summary of m.summaries; track summary.line.itemUid) {
+          @let line = summary.line;
+          <div class="h1 group" [style.grid-column]="'span ' + summary.span">
+            <span class="group-name">{{ unitLabel(line) }}</span>
+            <div class="rate-row">
+              @if (canPrice() && sheet()?.status !== 'CANCELLED') {
+                <input type="number" min="0" step="1000" class="rate-input" [value]="rateFor(line) ?? ''" placeholder="No rate"
+                  [attr.aria-label]="'Daily rate in TZS for ' + line.name" (change)="setRate(line, $any($event.target).value)"/>
+              } @else {
+                <span class="rate-text">{{ rateFor(line) === null ? 'No rate' : 'TZS ' + money(rateFor(line)!) }}</span>
+              }
+              <span class="per">per day</span>
+            </div>
+            @if (canEdit() && sheet()?.status === 'ACTIVE') {
+              <div class="group-actions">
+                @if (summary.openOffHire) {
+                  <button type="button" class="mini solid" (click)="openBackOnHire(line)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg>Back on hire</button>
+                } @else {
+                  <button type="button" class="mini" (click)="openOffHire(line)" [attr.aria-label]="'Record that ' + line.name + ' was returned'">Off hire</button>
+                }
+              </div>
+            }
+            @for (off of offHires(line); track off.uid) {
+              <span class="off-chip">{{ offHireLabel(off) }}
+                @if (canEdit()) {
+                  <button type="button" [attr.aria-label]="'Delete the record: ' + offHireLabel(off) + ' for ' + line.name" (click)="deleteOffHire(line, off.uid, offHireLabel(off))">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+                }
+              </span>
+            }
+          </div>
+        }
+        <div class="h1 group" style="grid-column: span 2">
+          <span class="group-name">Lowbed</span>
+          <span class="per">Transport only. Priced per trip.</span>
+          @if (canEdit() && sheet()?.status === 'ACTIVE') {
+            <div class="group-actions"><button type="button" class="mini" (click)="openTrip()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Log trip</button></div>
+          }
+        </div>
+
+        <!-- Row 2: machines (sticky) -->
+        <div class="h2 sticky-left sticky-top corner">Date</div>
+        @for (column of m.columns; track column.key) {
+          <div class="h2 sticky-top" [class.group-start]="column.groupStart" [class.ext-head]="column.kind === 'ext'">
+            @switch (column.kind) {
+              @case ('unit') {
+                <span class="unit-code" [class.active]="column.unit!.active">{{ column.unit!.code }}</span>
+                <span class="unit-sub unit-name">{{ column.unit!.name }}</span>
+                <span class="unit-sub">{{ role(column.unit!, column.index) }} · {{ unitSite(column.line!, column.unit!) }}</span>
+                @if (column.unit!.returnedOn) { <span class="unit-sub">Returned {{ dayLabel(column.unit!.returnedOn) }}</span> }
+              }
+              @case ('ext') {
+                <span class="unit-code">EH</span>
+                <span class="unit-sub">{{ column.line!.extraHourRate === null ? '÷ 8' : 'TZS ' + rateText(column.line!.extraHourRate!) + '/h' }}</span>
+              }
+              @case ('trip') { <span class="unit-code">Trips</span><span class="unit-sub">Lowbed</span> }
+              @case ('tripRemark') { <span class="unit-code">Trip remarks</span><span class="unit-sub">Lowbed</span> }
+            }
+            @if (column.kind === 'unit' || column.kind === 'ext') {
+              @if (canEdit() && sheet()?.status === 'ACTIVE') {
+                <button type="button" class="col-menu" aria-haspopup="menu" [attr.aria-expanded]="menu()?.column?.key === column.key"
+                  [attr.aria-label]="'Actions for ' + (column.unit ? column.unit.code : 'extra hours of ' + column.line!.name)" (click)="openMenu(column, $event)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                </button>
+              }
+            }
+          </div>
+        }
+
+        <!-- Days -->
+        @for (row of m.rows; track row.date) {
+          <div class="date sticky-left" [class.sunday]="row.sunday">{{ row.label }}</div>
+          @for (cell of row.cells; track cell.key) {
+            <div class="cell" [class.group-start]="cell.column.groupStart" [class.sunday]="row.sunday"
+                 [class.ext-cell]="cell.kind === 'ext'" [class.specific]="cell.specific && !!cell.extHours">
+              @switch (cell.kind) {
+                @case ('before') { <div class="fill before" role="img" [attr.aria-label]="cell.aria"></div> }
+                @case ('ended') { <div class="fill before" role="img" [attr.aria-label]="cell.aria"></div> }
+                @case ('off') { <div class="fill ws-off" role="img" [attr.aria-label]="cell.aria">{{ cell.offText }}</div> }
+                @case ('extHourly') { <div class="fill hourly-block" role="img" [attr.aria-label]="cell.aria">Hourly</div> }
+                @case ('ext') {
+                  <input type="number" class="ext-input" min="0" max="16" step="0.5" inputmode="decimal" [value]="cell.extHours ?? ''"
+                    [class.has]="!!cell.extHours" [readOnly]="!canEdit()" [attr.aria-label]="cell.aria"
+                    [title]="cell.specific ? 'Specific total charge set for this day. Double-click to edit.' : 'Double-click to set this day\'s extra-hours price'"
+                    (change)="setExtraHours(cell, $any($event.target))" (dblclick)="openExtDay(cell)" (keydown)="extKey($event, cell)"/>
+                }
+                @case ('trip') {
+                  <button type="button" class="mark trip" [class.has]="cell.trips > 0" [disabled]="!canEdit() || sheet()?.status !== 'ACTIVE'"
+                    [attr.aria-label]="cell.aria" (click)="openTrip(cell.date)">
+                    @if (cell.trips) { <span class="trip-count">{{ cell.trips }} {{ cell.trips === 1 ? 'trip' : 'trips' }}</span> }
+                    @if (cell.tripPrices) { <span class="trip-price">{{ cell.tripPrices }}</span> }
+                  </button>
+                }
+                @case ('tripRemark') {
+                  @if (cell.remarks.length) { <ul class="remarks">@for (remark of cell.remarks; track $index) { <li>{{ remark }}</li> }</ul> }
+                }
+                @case ('mark') {
+                  @if (cell.mark === 'HOURLY') {
+                    <div class="hourly">
+                      <button type="button" class="mark h-btn" [disabled]="!canEdit()" title="Change day mark" [attr.aria-label]="'Change hourly day mark. ' + cell.aria" (click)="pick(cell)">h</button>
+                      <input type="number" min="0" max="8" step="0.5" inputmode="decimal" placeholder="hrs" [value]="cell.hours ?? ''" [readOnly]="!canEdit()"
+                        [attr.aria-label]="'Hours worked (0 to 8). ' + cell.aria" (change)="setHourly(cell, $any($event.target).value)"/>
+                    </div>
+                  } @else {
+                    <button type="button" class="mark" [class.full]="cell.mark === 'FULL'" [class.half]="cell.mark === 'HALF'" [class.broke]="cell.mark === 'BREAKDOWN'"
+                      [disabled]="!canEdit()" [attr.aria-label]="cell.aria" (click)="pick(cell)">
+                      {{ cell.mark === 'FULL' ? '✓' : cell.mark === 'HALF' ? '½' : cell.mark === 'BREAKDOWN' ? 'B' : '' }}
+                    </button>
+                  }
+                  @if (cell.siteMove) { <span class="site-badge" [title]="'Moved to ' + cell.siteMove">S</span> }
+                }
+              }
+              @if (cell.showNote && (canEdit() || cell.hasNote)) {
+                <button type="button" class="note" [class.has]="cell.hasNote" [disabled]="!canEdit()"
+                  [attr.aria-label]="(cell.hasNote ? 'Edit day remark' : 'Add day remark') + ' — ' + cell.aria" (click)="openRemark(cell)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
+              }
+            </div>
+          }
+        }
+
+        <!-- Totals -->
+        <div class="foot sticky-left corner top-rule">By machine</div>
+        @for (foot of m.feet; track $index) {
+          <div class="foot top-rule" [class.group-start]="m.columns[$index].groupStart">
+            <span class="num">{{ foot.primary }}</span>
+            @if (foot.secondary) { <span class="broke-note">{{ foot.secondary }}</span> }
+          </div>
+        }
+        <div class="foot sticky-left corner">Billed</div>
+        @for (summary of m.summaries; track summary.line.itemUid) {
+          <div class="foot group-start" [style.grid-column]="'span ' + summary.span">
+            @for (charge of summary.breakdown; track $index) {
+              <div class="charge"><span>{{ charge.label }}</span><strong>{{ charge.amount }}</strong></div>
+            }
+            @if (summary.offDays) { <span class="muted">{{ summary.offDays }} {{ summary.offDays === 1 ? 'day' : 'days' }} off hire this month</span> }
+          </div>
+        }
+        <div class="foot group-start" style="grid-column: span 2">
+          <div class="charge"><span>{{ m.transport.count }} {{ m.transport.count === 1 ? 'trip' : 'trips' }} × transport</span><strong>TZS {{ money(m.transport.amount) }}</strong></div>
+        </div>
+        <div class="foot sticky-left corner">Amount (TZS)</div>
+        @for (summary of m.summaries; track summary.line.itemUid) {
+          <div class="foot group-start amount" [style.grid-column]="'span ' + summary.span">{{ money(summary.amount) }}</div>
+        }
+        <div class="foot group-start amount" style="grid-column: span 2">{{ money(m.transport.amount) }}</div>
+      </div>
+    </div>
+
+    <p class="ws-rules">Each rental line bills one machine a day at its agreed rate. An hourly day bills the entered hours at one eighth of the daily rate per hour.
+      Extra hours above 8 bill at the daily rate divided by 8 per hour by default; a custom extra-hour price applies to the whole line, and a purple
+      extra-hours cell has a specific total charge for that date. The lowbed bills the sum of its trip prices. Breakdown and off-hire days stay on record and are never billed.</p>
+
+    <!-- Logs -->
+    <section class="ws-logs" aria-label="Logs">
+      <div class="log-card">
+        <h3>Lowbed trips</h3>
+        <div class="log-table trips">
+          <div class="log-head"><span>Date</span><span>Shipment / route</span><span class="right">Total (TZS)</span><span></span></div>
+          @for (trip of m.transport.trips; track trip.uid) {
+            <div class="log-row">
+              <span class="strong">{{ dayLabel(trip.tripDate) }}</span><span>{{ tripDescription(trip, true) }}</span>
+              <span class="right num">{{ money(trip.total) }}</span>
+              @if (canEdit()) {
+                <button type="button" class="icon-x" [attr.aria-label]="'Delete the trip on ' + dayLabel(trip.tripDate)" (click)="deleteTrip(trip.uid, trip.tripDate)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+              } @else { <span></span> }
+            </div>
+          } @empty { <p class="muted">No trips this month.</p> }
+          <div class="log-foot"><span></span><span>{{ m.transport.count }} {{ m.transport.count === 1 ? 'trip' : 'trips' }}</span><span class="right num">{{ money(m.transport.amount) }}</span><span></span></div>
+        </div>
+      </div>
+      <div class="log-card">
+        <h3>Day remarks</h3>
+        <div class="log-table remarks-log">
+          <div class="log-head"><span>Date</span><span>Rental line</span><span>Extra h</span><span>Remark</span></div>
+          @for (remark of m.remarkLog; track $index) {
+            <div class="log-row"><span class="strong">{{ remark.date }}</span><span>{{ remark.line }}</span><span class="num ext-ink">{{ remark.hours }}</span><span>{{ remark.text }}</span></div>
+          } @empty { <p class="muted">No remarks this month.</p> }
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- Save bar: visible while there is something to save -->
+  @if ((unsaved() || saving()) && !dialog()) {
+    <div class="ws-savebar" role="region" aria-label="Unsaved changes">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="savebar-text">{{ saving() ? 'Saving…' : unsaved() + (unsaved() === 1 ? ' unsaved change' : ' unsaved changes') }}</span>
+      <div class="savebar-actions">
+        <ea-button variant="secondary" size="md" [disabled]="saving()" (pressed)="discard()">Discard</ea-button>
+        <ea-button size="md" [busy]="saving()" (pressed)="save()">Save changes</ea-button>
+      </div>
+    </div>
+  }
+</div>
+}
+
+<!-- Column action menu -->
+@if (menu(); as open) {
+  <div class="menu-scrim" (click)="menu.set(null)"></div>
+  <div class="col-menu-panel" role="menu" aria-label="Equipment actions" [style.top.px]="open.top" [style.left.px]="open.left">
+    @for (action of menuActions(); track action.label) {
+      <button type="button" role="menuitem" [class.danger]="action.tone === 'danger'" (click)="runAction(action)">{{ action.label }}</button>
+    }
+  </div>
+}
+
+<!-- Hamburger: sheet shortcuts and the rental's own actions -->
+@if (rentalMenu(); as open) {
+  <div class="menu-scrim" (click)="rentalMenu.set(null)"></div>
+  <div class="col-menu-panel rental-menu-panel" role="menu" aria-label="Rental actions" [style.top.px]="open.top" [style.left.px]="open.left">
+    <p class="menu-heading">Work sheet</p>
+    @for (action of sheetMenuActions(); track action.label) {
+      <button type="button" role="menuitem" [class.danger]="action.tone === 'danger'" (click)="runAction(action)">{{ action.label }}</button>
+    }
+    @if (canViewRental() || rentalMenuActions().length) { <p class="menu-heading">Rental</p> }
+    @if (canViewRental()) { <a role="menuitem" [routerLink]="rentalLink()" (click)="rentalMenu.set(null)">Open rental details</a> }
+    @for (action of rentalMenuActions(); track action.label) {
+      <button type="button" role="menuitem" [class.danger]="action.tone === 'danger'" (click)="runAction(action)">{{ action.label }}</button>
+    }
+  </div>
+}
+<pcw-rental-actions [rental]="rental()" [showButtons]="false" (changed)="rentalChanged()"/>
+
+<!-- One dialog host; the body depends on the kind -->
+<ea-dialog [open]="!!dialog()" [width]="dialog()?.kind === 'trip' || dialog()?.kind === 'machine' ? 600 : 480"
+  [ariaLabel]="dialog()?.title || 'Dialog'" [dismissable]="!dialogBusy()" (close)="closeDialog()">
+  @if (dialog(); as d) {
+    <ea-modal-header [title]="d.title" [sub]="d.sub || null" (close)="closeDialog()"/>
+  }
+  @if (dialog(); as d) {
+    <form class="dlg-body" (ngSubmit)="confirmDialog()" novalidate>
+      <button type="submit" class="sr-submit" tabindex="-1" aria-hidden="true"></button>
+      @switch (d.kind) {
+        @case ('machine') {
+          <ea-select label="Equipment" [required]="true" [searchable]="true" placeholder="Choose equipment" [options]="equipmentOptions()"
+            [ngModel]="form.equipmentUid" name="equipment" (ngModelChange)="equipmentPicked($event)" (searchChange)="searchEquipment($event)"
+            hint="The code and name come from the equipment register."/>
+          <div class="dlg-row">
+            <ea-input label="Daily rate (TZS)" type="number" min="0" step="1000" [(ngModel)]="form.dailyRate" name="dailyRate" hint="Prefilled from the equipment's catalogue rate."/>
+            <ea-input label="Start date" type="date" [required]="true" [min]="minDate" [(ngModel)]="form.startDate" name="startDate"/>
+          </div>
+        }
+        @case ('replace') {
+          <ea-select label="Replacement machine" [required]="true" [searchable]="true" placeholder="Choose equipment" [options]="equipmentOptions()"
+            [ngModel]="form.equipmentUid" name="equipment" (ngModelChange)="equipmentPicked($event)" (searchChange)="searchEquipment($event)"/>
+          <ea-input label="Start date" type="date" [required]="true" [min]="minDate" [(ngModel)]="form.startDate" name="startDate"
+            hint="From this day the replacement is the working machine on the line."/>
+        }
+        @case ('offHire') {
+          <div class="dlg-row">
+            <ea-input label="Last day on site" type="date" [required]="true" [min]="minDate" [(ngModel)]="form.lastDay" name="lastDay"/>
+            <ea-input label="Back on site (optional)" type="date" [min]="minDate" [(ngModel)]="form.backDay" name="backDay"/>
+          </div>
+          <p class="dlg-note">Marks, extra hours, remarks and site moves on the off-hire days are cleared.</p>
+        }
+        @case ('backOnHire') {
+          <ea-input label="Back on site" type="date" [required]="true" [min]="minDate" [(ngModel)]="form.backDay" name="backDay"/>
+        }
+        @case ('trip') {
+          <div class="dlg-row">
+            <ea-input label="Trip date" type="date" [required]="true" [min]="minDate" [(ngModel)]="form.startDate" name="tripDate"/>
+            <ea-select label="Equipment being shipped" [required]="true" placeholder="Select rental equipment" [options]="tripEquipmentOptions()"
+              [(ngModel)]="form.equipmentUid" name="tripEquipment"/>
+          </div>
+          <div class="dlg-row">
+            <ea-input label="No. of trips" type="number" min="1" step="1" [required]="true" [(ngModel)]="form.tripCount" name="tripCount"/>
+            <ea-input label="Price per trip (TZS)" type="number" min="0" step="1000" [required]="true" [(ngModel)]="form.price" name="price"/>
+          </div>
+          <div class="dlg-row">
+            <ea-input label="From" placeholder="Origin site" [required]="true" [(ngModel)]="form.origin" name="origin"/>
+            <ea-input label="To" placeholder="Destination site" [required]="true" [(ngModel)]="form.destination" name="destination"/>
+          </div>
+          <p class="dlg-total">Trip total <strong>{{ tripTotal() }}</strong></p>
+        }
+        @case ('remark') {
+          <ea-textarea label="Remark" [rows]="4" [maxLength]="1000" placeholder="e.g. Worked at site B, operator changed" [(ngModel)]="form.text" name="text"
+            hint="Leave empty and save to remove the remark."/>
+        }
+        @case ('extRate') {
+          <ea-input label="Price per extra hour (TZS)" type="number" min="0" step="any" [placeholder]="'Use daily rate ÷ 8'" [(ngModel)]="form.rate" name="rate"/>
+        }
+        @case ('extDay') {
+          <div class="dlg-row">
+            <ea-input label="Extra hours" type="number" min="0.5" max="16" step="0.5" [required]="true" [(ngModel)]="form.hours" name="hours"/>
+            <ea-input label="Total extra-hours charge (TZS)" type="number" min="0" step="any" placeholder="Use hours × hourly price" [(ngModel)]="form.dayPrice" name="dayPrice"
+              hint="Charged once for the day, whatever the hours."/>
+          </div>
+        }
+        @case ('site') {
+          <div class="dlg-row">
+            <ea-input label="Move date" type="date" [required]="true" [min]="d.unit?.startDate || null" [(ngModel)]="form.startDate" name="moveDate"/>
+            <ea-select label="Site" [options]="siteOptions()" placeholder="Choose a site" [(ngModel)]="form.siteChoice" name="site"/>
+          </div>
+          @if (form.siteChoice === NEW_SITE) {
+            <ea-input label="New site name" placeholder="e.g. Quarry North" [required]="true" [(ngModel)]="form.newSite" name="newSite"/>
+          }
+        }
+        @case ('export') {
+          <ea-radio-group label="What to export" [columns]="2" [(ngModel)]="form.exportKind" name="exportKind"
+            [options]="[{value: 'report', label: 'Monthly report', note: 'The work sheet for ' + monthLabel()}, {value: 'invoice', label: 'Invoice', note: 'Billed lines and totals'}]"/>
+          @if (form.exportKind === 'report') {
+            <ea-checkbox label="Show prices on the report" [(ngModel)]="form.withPrices" name="withPrices"/>
+          } @else {
+            <ea-select label="Invoice period" [(ngModel)]="form.range" name="range" placeholder="Choose a period"
+              [options]="[{value: 'month', label: 'This month · ' + monthLabel()}, {value: 'rental', label: 'Whole rental'}, {value: 'custom', label: 'Custom days'}]"/>
+            @if (form.range === 'custom') {
+              <div class="dlg-row">
+                <ea-input label="From" type="date" [(ngModel)]="form.from" name="from"/>
+                <ea-input label="To" type="date" [(ngModel)]="form.to" name="to"/>
+              </div>
+            }
+          }
+        }
+        @case ('save') {
+          <p class="dlg-note">{{ unsaved() }} {{ unsaved() === 1 ? 'change' : 'changes' }} on the grid {{ unsaved() === 1 ? 'is' : 'are' }} not saved yet.</p>
+        }
+      }
+      @if (dialogError()) { <p class="dlg-error" role="alert">{{ dialogError() }}</p> }
+    </form>
+  }
+  @if (dialog(); as d) {
+    <div class="dlg-foot" footer>
+      <ea-button variant="secondary" size="md" [disabled]="dialogBusy()" (pressed)="closeDialog()">Cancel</ea-button>
+      @if (d.kind === 'save') {
+        <ea-button variant="secondary" size="md" [disabled]="dialogBusy()" (pressed)="saveThenContinue(false)">
+          {{ d.pending?.kind === 'rental' ? 'Discard and switch' : d.pending?.kind === 'print' ? 'Print without saving' : 'Export without saving' }}</ea-button>
+      }
+      <ea-button size="md" [busy]="dialogBusy()" (pressed)="confirmDialog()">
+        @switch (d.kind) {
+          @case ('machine') { Add machine } @case ('replace') { Add replacement } @case ('offHire') { Record return }
+          @case ('backOnHire') { Back on hire } @case ('trip') { Save trip } @case ('remark') { Save remark }
+          @case ('extRate') { Save hourly price } @case ('extDay') { Save day price } @case ('site') { Save site change }
+          @case ('export') { Open preview } @case ('save') { Save changes }
+        }
+      </ea-button>
+    </div>
+  }
+</ea-dialog>

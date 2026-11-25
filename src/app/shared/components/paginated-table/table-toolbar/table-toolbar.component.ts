@@ -15,10 +15,12 @@ export type ExportFormat = 'excel' | 'pdf' | 'word';
   selector: 'ea-table-toolbar',
   standalone: false,
   template: `
-    <div class="titles">
-      <div class="title">{{ tableTitle }}<ng-content select="[title]"/></div>
-      @if (subTitle) { <div class="sub">{{ subTitle }}</div> }
-    </div>
+    @if (tableTitle || subTitle) {
+      <div class="titles">
+        <div class="title">{{ tableTitle }}<ng-content select="[title]"/></div>
+        @if (subTitle) { <div class="sub">{{ subTitle }}</div> }
+      </div>
+    }
     <div class="tools">
       @if (showSearch) {
         <ea-search-field [placeholder]="searchPlaceholder" width="260px"

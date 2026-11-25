@@ -1,0 +1,28 @@
+@if(showButtons() && available().length){
+  <div class="actions">
+    @for(item of available();track item.action){<ea-button variant="secondary" (pressed)="open(item.action)">{{item.label}}</ea-button>}
+  </div>
+}
+<ea-dialog [open]="action()!==null" [width]="560" ariaLabel="Rental action" (close)="!busy() && action.set(null)">
+  <ea-modal-header [title]="action()==='EXTEND'?'Planned end date':action()==='CANCEL'?'Cancel rental':action()==='RELEASE'?'Release a machine':action()==='RETURN'?'Return a machine':'End rental'" (close)="!busy() && action.set(null)"/>
+  <div class="body">
+    @if(error()){<p class="error" role="alert">{{error()}}</p>}
+    @if(action()==='RELEASE'){
+      <ea-select label="Machine" [required]="true" [options]="releaseChoices()" [ngModel]="assignmentUid()" (ngModelChange)="assignmentUid.set($event || '')"/>
+      <p>The machine works its last day here and is free from the next day, e.g. to lend it to another rental. Log every day up to the last day first; a day with no work can be logged with no hours.</p>
+    }
+    @if(action()==='RETURN'){
+      <ea-select label="Rental item" [required]="true" [options]="returnChoices()" [ngModel]="assignmentUid()" (ngModelChange)="assignmentUid.set($event || '')"/>
+      <p>The item's own machine goes back on hire from this date until the rental ends, at the same agreed rate.</p>
+    }
+    @if(action()==='EXTEND'){
+      <ea-input label="Planned end date (optional)" type="date" [min]="rental()?.startDate || null" [ngModel]="date()" (ngModelChange)="date.set($event)"
+        hint="For reference only. The rental stays open and work can still be logged after this date. Leave empty to clear it."/>
+    } @else if(action()!=='CANCEL'){
+      <ea-input [label]="action()==='RETURN'?'Back on hire from':'Last day on hire'" type="date" [required]="true" [ngModel]="date()" (ngModelChange)="date.set($event)"/>
+    }
+    @if(action()==='END'){<p>Every machine on this rental is free from the next day. Work after this date must be voided first.</p>}
+    <ea-textarea label="Reason" [required]="action()!=='END'" [ngModel]="reason()" (ngModelChange)="reason.set($event)"/>
+    <div class="footer"><ea-button variant="secondary" [disabled]="busy()" (pressed)="action.set(null)">Close</ea-button><ea-button [disabled]="busy()" (pressed)="submit()">{{busy()?'Saving…':'Save'}}</ea-button></div>
+  </div>
+</ea-dialog>

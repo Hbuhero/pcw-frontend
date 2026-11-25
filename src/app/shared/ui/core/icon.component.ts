@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, computed, input} from '@angular/core';
 import {
-  Bell, Building2, Camera, Copy, Download, Eye, EyeOff, Filter, Fingerprint, Globe, Image as ImageIcon, Info, KeyRound,
+  Bell, Building2, CalendarDays, Camera, Copy, Download, Eye, EyeOff, Filter, Fingerprint, Globe, Home, Image as ImageIcon, Info, KeyRound, List, Wallet,
   Languages, LogOut, LucideAngularModule, LucideIconData, Mail, Map as MapIcon, Menu, MoreHorizontal, Pencil, Phone,
   Printer, RefreshCw, RotateCcw, Settings, Trash2, Type as TypeIcon, Upload, ZoomIn, ZoomOut,
 } from 'lucide-angular';
@@ -43,6 +43,7 @@ export const LUCIDE: Record<string, LucideIconData> = {
   languages: Languages, logout: LogOut, mail: Mail, map: MapIcon, menu: Menu, more: MoreHorizontal, edit: Pencil,
   phone: Phone, print: Printer, refresh: RefreshCw, undo: RotateCcw, settings: Settings, trash: Trash2,
   text: TypeIcon, upload: Upload, zoomIn: ZoomIn, zoomOut: ZoomOut,
+  home: Home, calendar: CalendarDays, wallet: Wallet, list: List,
 };
 
 /**

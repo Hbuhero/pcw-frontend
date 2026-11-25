@@ -12,7 +12,7 @@ import {ConfirmService} from '../shared/ui/overlays/overlays.components';
 type SnackKind = 'ok' | 'warn' | 'bad' | 'info';
 
 /**
- * Toasts and confirmations in the eAttendance style. Snack-bars are glass pills with a status
+ * Toasts and confirmations in the Portico Construction Works style. Snack-bars are glass pills with a status
  * dot (green ok / amber warning / rose failure); confirmations use the kit ConfirmationDialog.
  */
 @Injectable({

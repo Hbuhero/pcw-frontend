@@ -1,0 +1,162 @@
+<div class="register-header">
+  <div><p class="kicker">RENTAL AGREEMENTS / REGISTER</p>
+    <h2>Keep every hire in view</h2>
+    <p>Multi-equipment rentals, work follow-up and agreed periods in one place.</p></div>
+  <div class="header-actions">
+    @if (access.can('can_view_rentals')) {
+      <ea-button variant="secondary" (pressed)="exportCsv()">Export</ea-button>
+    }
+    @if (access.can('can_manage_rentals')) {
+      <ea-button icon="plus" (pressed)="beginCreate()">Create Rental</ea-button>
+    }
+  </div>
+</div>
+<div class="preview-label" role="note"><span class="preview-dot" aria-hidden="true"></span>Rental agreements, equipment assignments and physical returns.
+</div>
+
+<div class="metric-grid" aria-label="Rental summary">
+  <section class="metric-card"><span>Active rentals</span><strong>{{ metrics().active }}</strong><small>Current
+    agreements</small></section>
+  <section class="metric-card"><span>Equipment on rent</span><strong>{{ metrics().equipment }}</strong><small>Contracted
+    items on active rentals</small></section>
+  <section class="metric-card"><span>Ending in 7 days</span><strong>{{ metrics().ending }}</strong><small>Fixed rentals
+    · today through the next 7 days</small></section>
+  <section class="metric-card attention"><span>Work logs due</span><strong>{{ metrics().due }}</strong><small>Equipment
+    without today's log</small></section>
+</div>
+
+@if (metrics().due > 0 && access.can('can_view_workdays')) {
+  <div class="attention-strip" role="status"><span class="alert-icon" aria-hidden="true">!</span>
+    <div><strong>{{ metrics().due }} {{ metrics().due === 1 ? 'equipment log needs' : 'equipment logs need' }} attention
+      today</strong>
+      <p>Review the affected rentals before preparing charges.</p></div>
+    <a [routerLink]="prefix+'/work-logs'" [queryParams]="{date:repository.today,tab:'missing'}">Open Work Log <span
+      aria-hidden="true">→</span></a>
+  </div>
+}
+
+<section class="register-panel" aria-labelledby="rental-list-title">
+  <div class="panel-head">
+    <div><p class="kicker">AGREEMENTS</p>
+      <h3 id="rental-list-title">Rental register</h3></div>
+    <span>{{ repository.total() }} {{ repository.total() === 1 ? 'result' : 'results' }}</span></div>
+  <pcw-tabs label="Rental status" [options]="tabs" [active]="filters().tab" (activeChange)="setTab($event)"/>
+  <div class="filters">
+    <ea-search-field class="search" label="Search rentals" placeholder="Reference, customer or site"
+                     [ngModel]="filters().search" (ngModelChange)="setSearch($event)"/>
+    <ea-select label="Customer" [options]="customerOptions()" [ngModel]="filters().customer"
+               (ngModelChange)="setCustomer($event)"/>
+    <ea-input label="Period from" type="date" [ngModel]="filters().from" (ngModelChange)="setFrom($event)"/>
+    <ea-input label="Period to" type="date" [ngModel]="filters().to" (ngModelChange)="setTo($event)"/>
+    <button type="button" class="reset-button" [disabled]="!hasFilters()" (click)="reset()">Reset filters</button>
+  </div>
+  <p class="filter-explanation">Date filters find rentals whose agreed period overlaps the selected range. Open-ended
+    rentals have no end date.</p>
+  @if (notice()) {
+    <div class="notice" role="status">{{ notice() }}
+      <button type="button" aria-label="Dismiss notice" (click)="notice.set(null)">×</button>
+    </div>
+  }
+  @if (loading()) {
+    <div class="panel-state" role="status">Loading rentals…</div>
+  } @else if (loadError()) {
+    <div class="panel-state error" role="alert">{{ loadError() }}
+      <button type="button" (click)="refresh()">Retry</button>
+    </div>
+  } @else if (!pageRows().length) {
+    <div class="panel-state empty">
+      <strong>{{ hasFilters() ? 'No rentals match these filters' : 'No rentals yet' }}</strong>
+      <p>{{ hasFilters() ? 'Try another status, customer, period or search term.' : 'Create the first rental to see it here.' }}</p>
+      @if (hasFilters()) {
+        <button type="button" (click)="reset()">Clear filters</button>
+      } @else if (access.can('can_manage_rentals')) {
+        <button type="button" (click)="beginCreate()">Create Rental</button>
+      }
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+        <tr>
+          <th scope="col">Rental / type</th>
+          <th scope="col">Customer / site</th>
+          <th scope="col">Equipment</th>
+          <th scope="col">Period</th>
+          <th scope="col">Status</th>
+          <th scope="col">Work log</th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
+        </tr>
+        </thead>
+        <tbody>@for (row of pageRows(); track row.uid) {
+          <tr>
+            <td><strong>{{ row.reference }}</strong><small>Open-ended</small></td>
+            <td class="identity-cell"><strong>{{ row.customerName }}</strong><small>{{ row.siteName }}</small></td>
+            <td>
+              <strong>{{ equipmentSummary(row) }}</strong><small>{{ row.items.length }} {{ row.items.length === 1 ? 'item' : 'items' }}</small>
+            </td>
+            <td>
+              <strong>{{ date(row.startDate) }}</strong><small>{{ row.endDate ? 'planned end ' + date(row.endDate) : 'Ongoing' }}</small>
+            </td>
+            <td><span class="status" [class.complete]="(row.status==='COMPLETED' || row.status==='ENDED')"
+                      [class.cancelled]="row.status==='CANCELLED'">{{ row.status }}</span></td>
+            <td><span class="work-state" [class.due]="row.missingEquipmentLogs>0">{{ workState(row) }}</span></td>
+            <td class="actions-cell"><a class="view-link" [routerLink]="[prefix+'/rentals',row.uid]"
+                                        [queryParams]="urlParams()">View</a>
+              @if (row.status === 'ACTIVE' && access.can('can_view_workdays')) {
+                <a class="work-link" [routerLink]="[prefix+'/rentals',row.uid]" [queryParams]="detailParams('work-logs')">Work logs</a>
+              }
+              <details class="more">
+                <summary [attr.aria-label]="'More actions for '+row.reference">⋯</summary>
+                <div class="more-menu">
+                  <button type="button" (click)="copyReference(row.reference)">Copy reference</button>
+                  @if (row.status === 'ACTIVE' && access.can('can_manage_rentals')) {
+                    <a [routerLink]="[prefix+'/rentals',row.uid]" [queryParams]="detailParams('billing')">Review completion</a>
+                  }
+                </div>
+              </details>
+            </td>
+          </tr>
+        }</tbody>
+      </table>
+    </div>
+    <div class="mobile-list">@for (row of pageRows(); track row.uid) {
+      <article class="rental-card">
+        <div class="card-top">
+          <div><strong>{{ row.reference }}</strong><small>Open-ended</small></div>
+          <span class="status" [class.complete]="(row.status==='COMPLETED' || row.status==='ENDED')">{{ row.status }}</span></div>
+        <h4>{{ row.customerName }}</h4>
+        <p>{{ row.siteName }}</p>
+        <div class="card-facts"><span>{{ equipmentSummary(row) }}
+          · {{ row.items.length }} {{ row.items.length === 1 ? 'item' : 'items' }}</span>
+          <span>{{ date(row.startDate) }} → {{ row.endDate ? 'planned ' + date(row.endDate) : 'Ongoing' }}</span><span class="work-state"
+                                                                                [class.due]="row.missingEquipmentLogs>0">{{ workState(row) }}</span>
+        </div>
+        <div class="card-actions"><a [routerLink]="[prefix+'/rentals',row.uid]" [queryParams]="urlParams()">View rental
+          →</a>
+          @if (row.status === 'ACTIVE' && access.can('can_view_workdays')) {
+            <a [routerLink]="[prefix+'/rentals',row.uid]" [queryParams]="detailParams('work-logs')">Work logs</a>
+          }
+          @if (row.status === 'ACTIVE' && access.can('can_manage_rentals')) {
+            <a [routerLink]="[prefix+'/rentals',row.uid]" [queryParams]="detailParams('billing')">Review completion</a>
+          }
+        </div>
+      </article>
+    }</div>
+  }
+  <div class="table-footer"><span>Showing {{ repository.total() ? (currentPage() - 1) * 6 + 1 : 0 }}
+    –{{ Math.min(currentPage() * 6, repository.total()) }} of {{ repository.total() }} rentals</span>
+    <div class="pagination">
+      <button type="button" [disabled]="currentPage()<=1" (click)="setPage(currentPage()-1)" aria-label="Previous page">
+        ←
+      </button>
+      <span>Page {{ currentPage() }} of {{ pageCount() }}</span>
+      <button type="button" [disabled]="currentPage()>=pageCount()" (click)="setPage(currentPage()+1)"
+              aria-label="Next page">→
+      </button>
+    </div>
+  </div>
+</section>
+
+<pcw-rental-form [open]="createOpen()" [busy]="creating()" [error]="createError()" [customers]="repository.customers()"
+                 [equipment]="repository.equipment()"
+                 (cancel)="closeCreate()" (customerCreated)="addCustomer($event)" (submitted)="create($event)"/>

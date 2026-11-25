@@ -1,6 +1,5 @@
 .wrap {
   background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--r-card); overflow: hidden;
-  backdrop-filter: blur(var(--blur-card)); -webkit-backdrop-filter: blur(var(--blur-card)); box-shadow: var(--shadow-inset-hi);
 }
 .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 18px 22px 12px; flex-wrap: wrap; }
 .title { font-size: var(--fs-card-title); font-weight: 700; }

@@ -4,21 +4,23 @@
 .table-shell {
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(var(--blur-card));
-  -webkit-backdrop-filter: blur(var(--blur-card));
-  box-shadow: var(--shadow-inset-hi);
   border-radius: var(--r-card);
   overflow: hidden;
 }
 
 .loader { padding: 0 22px 12px; }
+.table-error { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 20px; color:var(--color-danger); background:var(--color-danger-soft); border-top:1px solid var(--color-border); font-size:14px; }
 
 .scroller {
   overflow-x: auto;
   border-top: 1px solid var(--rule);
 }
 
-.row { cursor: pointer; }
+.row.clickable { cursor: pointer; }
+.row:focus-visible { outline:2px solid var(--color-focus); outline-offset:-2px; }
+:host ::ng-deep .mat-mdc-header-row { height:44px; }
+:host ::ng-deep .mat-mdc-row { height:52px; }
+:host ::ng-deep .mat-mdc-cell { font-variant-numeric:tabular-nums; }
 
 .num-col {
   width: 56px;
@@ -91,10 +93,11 @@ td.success { background: color-mix(in oklab, var(--green) 6%, transparent); }
 // Card view.
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: var(--gap-grid);
   padding: 16px 22px;
 }
+.cards.mobile-only { display:none; }
 
 .card {
   display: flex;
@@ -104,7 +107,6 @@ td.success { background: color-mix(in oklab, var(--green) 6%, transparent); }
   border-radius: var(--r-inner);
   background: var(--glass-2);
   border: 1px solid var(--glass-border);
-  cursor: pointer;
   transition: background .15s;
 
   &:hover { background: var(--glass-hi); }
@@ -136,3 +138,12 @@ td.success { background: color-mix(in oklab, var(--green) 6%, transparent); }
 .card-actions { border-top: 1px solid var(--rule); padding-top: 10px; }
 
 mat-paginator { border-top: 1px solid var(--rule); }
+@media(max-width:767px) {
+  .scroller.mobile-cards table { display:none; }
+  .cards.mobile-only { display:grid; }
+  .cards { padding:12px; }
+}
+@media(max-width:480px) {
+  .card-grid { grid-template-columns:minmax(0,1fr); }
+  .table-error { align-items:flex-start; flex-direction:column; }
+}

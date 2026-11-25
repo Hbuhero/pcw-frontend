@@ -8,19 +8,7 @@
   scrollbar-width: none;
 }
 
-// Shimmer placeholder used while a panel loads.
-@keyframes eaShimmer {
-  from { background-position: -468px 0; }
-  to { background-position: 468px 0; }
-}
-
-.animated-background {
-  position: relative;
-  border-radius: var(--r-subnav);
-  background-size: 200% 100%;
-  background-image: linear-gradient(90deg, var(--track) 20%, var(--glass-hi) 50%, var(--track) 80%);
-  animation: eaShimmer 1s linear infinite forwards;
-}
+.animated-background { border-radius:4px; background:var(--color-border); }
 
 // Glass surface for places that still render plain markup.
 .ea-glass {

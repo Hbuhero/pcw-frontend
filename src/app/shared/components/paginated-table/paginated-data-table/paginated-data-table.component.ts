@@ -19,6 +19,7 @@ import {UntypedFormControl} from '@angular/forms';
 import {DataTableActionButton} from './action-button.model';
 import {MatPaginator} from '@angular/material/paginator';
 import {MatSort} from '@angular/material/sort';
+import {PageEvent} from '@angular/material/paginator';
 import {MatTableDataSource} from '@angular/material/table';
 import {merge, Observable, of, Subject, Subscription} from 'rxjs';
 import {catchError, first, map, mapTo, startWith, switchMap,} from 'rxjs/operators';
@@ -64,6 +65,17 @@ export class PaginatedDataTableComponent
   /** Table Inputs */
   @Input() tableList = [];
   @Input() query: any;
+  /** Render cards automatically at phone widths while keeping the selected desktop view. */
+  @Input() mobileCards = true;
+  /** Supplied rows are already one server page; the parent owns searching and paging. */
+  @Input() externalPaging = false;
+  @Input() externalTotal = 0;
+  @Input() externalPage = 1;
+  @Output() pageRequested = new EventEmitter<number>();
+  @Output() searchRequested = new EventEmitter<string>();
+  @Input() errorMessage: string | null = null;
+  @Input() emptyKind: 'initial' | 'filtered' | 'permission' = 'initial';
+  @Output() retry = new EventEmitter<void>();
   /** Trigger Server Request */
   @Input() resetTable = false;
   exportDataOnly = true;
@@ -407,9 +419,9 @@ export class PaginatedDataTableComponent
       this.dataSource = new MatTableDataSource(this.tableList);
       this.dataSource.sort = this.sort;
 
-      this.resultLength = this.tableList?.length;
-      this.dataSource.paginator = this.paginator;
-      this.paginator.pageIndex = 1;
+      this.resultLength = this.externalPaging ? this.externalTotal : this.tableList?.length;
+      this.dataSource.paginator = this.externalPaging ? null : this.paginator;
+      if (this.paginator && !this.externalPaging) this.paginator.pageIndex = 0;
     }
 
     if (this.resetTable) {
@@ -575,12 +587,18 @@ export class PaginatedDataTableComponent
   }
 
   newSearch(query) {
-    7;
     this.searchQuery = query;
+    if (this.externalPaging) { this.searchRequested.emit(query); return; }
     this.search();
   }
 
   search() {
+    if (!this.query) {
+      this.dataSource.filter = this.searchQuery.trim().toLowerCase();
+      this.resultLength = this.dataSource.filteredData.length;
+      if (this.paginator) this.paginator.firstPage();
+      return;
+    }
     setTimeout(async () => {
       let index: number | undefined;
       if (this.paginator) index = 1;
@@ -597,6 +615,11 @@ export class PaginatedDataTableComponent
   }
 
   ngAfterViewInit() {
+    if (!this.query) {
+      this.dataSource.sort = this.sort ?? null;
+      this.dataSource.paginator = this.externalPaging ? null : this.paginator ?? null;
+      return;
+    }
     setTimeout(() => {
       merge(
         this.sort ? this.sort.sortChange : null,
@@ -779,7 +802,7 @@ export class PaginatedDataTableComponent
     if (this.tableConfigurations.useFullObject) {
       this.rowPreview.emit(item);
     } else {
-      this.rowPreview.emit(item.id);
+      this.rowPreview.emit(item.id ?? item.uid);
     }
   }
 
@@ -821,7 +844,14 @@ export class PaginatedDataTableComponent
   }
 
   trackByFn(index: any, item: any) {
-    return item ? item.id : undefined;
+    return item ? (item.id ?? item.uid) : undefined;
+  }
+
+  cardRows(): any[] {
+    const rows = this.dataSource?.filteredData || [];
+    if (this.query || this.externalPaging || !this.paginator) return rows;
+    const start = this.paginator.pageIndex * this.paginator.pageSize;
+    return rows.slice(start, start + this.paginator.pageSize);
   }
 
   submitCustomButtom(button: DataTableActionButton, item: any, step: string) {
@@ -847,11 +877,18 @@ export class PaginatedDataTableComponent
 
   onRowClick(tableListItem) {
     if (this.tableConfigurations?.useRowClick) {
+      this.viewItemDetails(tableListItem);
     }
   }
 
-  onChangePage($event) {
-    // LoggingService.log($event);
+  onRowKeydown(event: Event, item: any): void {
+    if (event.target !== event.currentTarget) return;
+    event.preventDefault();
+    this.onRowClick(item);
+  }
+
+  onChangePage(event: PageEvent) {
+    if (this.externalPaging) this.pageRequested.emit(event.pageIndex + 1);
   }
 
   /** Maps each client filter form key to the row path it matches against. */

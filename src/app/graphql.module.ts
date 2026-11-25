@@ -12,7 +12,7 @@ import { split } from '@apollo/client/link/core';
 import { ApolloLink } from '@apollo/client/link/core';
 import { StorageService } from './services/storage.service';
 
-const uri = environment.SERVER_URL + '/graphql/';
+const uri = environment.SERVER_URL + '/graphql';
 const wsUrl = environment.SERVER_WS_URL
 
 @NgModule({

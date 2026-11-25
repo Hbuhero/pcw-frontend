@@ -55,11 +55,20 @@ export interface OpenDialog {
 }
 
 export interface AuthTokenModel {
+  success?: boolean;
+  code?: number;
+  message?: string;
   access_token: string;
-  access_expires_at: number;
-  refresh_token: string;
-  refresh_expires_at: number;
+  access_expires_at?: number;
+  refresh_token?: string;
+  refresh_expires_at?: number;
+  expires_in?: number;
   user?: any;
+  requirements?: {
+    mfa_enrolment_required: boolean;
+    password_change_required: boolean;
+    password_expires_at: string | null;
+  };
 }
 
 export interface ActionButton {
@@ -149,6 +158,7 @@ export interface EnvInterface {
   enableLogs: boolean;
   INDEXED_DB_VERSION: number;
   AUTH_SERVER_URL: string;
+  OAUTH_CLIENT_ID: string;
   SERVER_URL: string;
   SERVER_WS_URL: string;
   ALLOW_PERMISSIONS: boolean;

@@ -18,7 +18,7 @@ import {ChangeDetectionStrategy, Component, input} from '@angular/core';
       position: absolute; top: 0; bottom: 0; width: 40%; border-radius: var(--r-pill); background: var(--accent);
       animation: eaLoader 1.1s var(--ease-out) infinite;
     }
-    .label { font-size: 11.5px; font-weight: 600; color: var(--text-3); }
+    .label { font-size:12px; font-weight:400; color: var(--text-3); }
   `],
 })
 export class LoaderComponent {
@@ -41,7 +41,7 @@ export class LoaderComponent {
       box-shadow: var(--shadow-pop);
     }
     .spin-ring {
-      width: 16px; height: 16px; border-radius: var(--r-pill); border: 2px solid var(--track);
+      width: 16px; height:16px; border-radius:50%; border: 2px solid var(--track);
       border-top-color: var(--accent); animation: eaSpin .8s linear infinite;
     }
     .label { font-size: 12px; font-weight: 700; color: var(--text-2); }

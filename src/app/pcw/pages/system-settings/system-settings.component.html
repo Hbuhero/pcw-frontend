@@ -1,0 +1,18 @@
+<p class="intro">Manage the currencies and work categories used across your business.</p>
+<nav class="sections" aria-label="System settings sections">
+  @if (access.can('can_view_currencies')) {
+    <a routerLink="currencies" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <strong>Currencies</strong>
+      <span>Codes, symbols and precision</span>
+    </a>
+  }
+  @if (access.can('can_view_work_categories')) {
+    <a routerLink="work-categories" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <strong>Work categories</strong>
+      <span>Names and reference minutes</span>
+    </a>
+  }
+</nav>
+<section class="workspace" aria-label="Business settings register">
+  <router-outlet/>
+</section>

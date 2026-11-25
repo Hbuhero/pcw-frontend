@@ -1,0 +1,28 @@
+<ea-dialog [open]="open()" [width]="780" ariaLabel="Schedule maintenance" (close)="cancel.emit()">
+  <ea-modal-header kicker="FLEET / SERVICE PLANNING" [title]="editing()?'Revise maintenance':'Schedule maintenance'"
+    sub="Plan work against one physical machine. Rental work hours and prices stay separate." (close)="cancel.emit()"/>
+  <div class="body">
+    @if(contextLoading()){<p role="status">Loading equipment and linked incidents…</p>}
+    @if (serverError() || error()) { <div class="alert" role="alert">{{ serverError() || error() }}</div> }
+    <div class="section-heading"><span>01</span><div><h3>Physical equipment</h3><p>Select the machine being serviced, not an original rental billing item.</p></div></div>
+    <ea-select label="Equipment" (searchChange)="rentals.searchEquipment($event)" placeholder="Search equipment" [required]="true" [searchable]="true" [options]="equipmentOptions()"
+      [disabled]="!!editing()?.incidentUid && !access.can('can_view_breakdowns')"
+      [ngModel]="state().equipmentUid" (ngModelChange)="changeEquipment($event)"/>
+    @if (selectedEquipment(); as equipment) { <div class="equipment-context"><strong>{{ equipment.code }}</strong><span>{{ equipment.name }}</span>
+      @if (equipment.committedPeriods?.length) { <small>Review current rental commitments before starting maintenance. Starting the task records equipment downtime.</small> }</div> }
+    <div class="section-heading second"><span>02</span><div><h3>Task and due date</h3><p>Calendar-based scheduling only. No hour-meter is inferred from Work Log.</p></div></div>
+    <div class="fields"><ea-select label="Task type" [required]="true" [options]="typeOptions" [ngModel]="state().type" (ngModelChange)="change('type',$event)"/>
+      <ea-input label="Due date" type="date" [required]="true" [min]="editing()?null:maintenanceDate" [ngModel]="state().dueDate" (ngModelChange)="change('dueDate',$event)"/>
+      <ea-input class="wide" label="Title / work description" [required]="true" placeholder="e.g. Inspect hydraulic hose assembly"
+        [ngModel]="state().title" (ngModelChange)="change('title',$event)"/>
+      <ea-select label="Responsible person" [searchable]="true" (searchChange)="maintenance.searchAssignees($event)" [options]="assigneeOptions()" [ngModel]="state().assigneeUid" (ngModelChange)="change('assigneeUid',$event || '')"/>
+      @if (access.can('can_view_breakdowns')) { <ea-select label="Linked breakdown" [searchable]="true" (searchChange)="incidentSearch.set($event)" [options]="incidentOptions()" [ngModel]="state().incidentUid" (ngModelChange)="change('incidentUid',$event || '')"/> }
+      @else if (state().incidentUid) { <div class="restricted-link">An existing linked breakdown is retained. Viewing access is required to change it.</div> }
+      <ea-select label="Cost currency" [required]="true" [options]="currencyOptions()" [ngModel]="currencyCode()" (ngModelChange)="currencyCode.set($event)"/><ea-textarea class="wide" label="Scope / notes" [ngModel]="state().notes" (ngModelChange)="change('notes',$event)"/></div>
+    @if (selectedIncident(); as incident) { <div class="incident-note"><strong>{{ incident.title }} · {{ (incident.equipmentName || incident.equipmentCode) }}</strong>
+      <span>Physical repair: {{ incident.repairStatus.replace('_',' ') }} · Planned work: {{ incident.expectedComplete?'complete':'pending' }}</span>
+      <p>Scheduling or completing this task will not resolve the breakdown or end its replacement.</p></div> }
+    <div class="footer"><button type="button" class="secondary" (click)="cancel.emit()">Cancel</button>
+      <button type="button" class="primary" [disabled]="busy()" (click)="submit()">{{ busy()?'Saving…':editing()?'Save revision':'Schedule maintenance' }}</button></div>
+  </div>
+</ea-dialog>

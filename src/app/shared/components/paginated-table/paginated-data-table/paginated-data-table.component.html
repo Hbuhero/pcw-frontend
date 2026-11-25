@@ -28,11 +28,16 @@
   @if (loadingExportData) {
     <div class="loader"><ea-loader label="Preparing the export…"/></div>
   }
-  @if (tableLoading) {
+  @if (tableLoading || loading) {
     <div class="loader"><ea-loader [label]="loadingMessage || 'Loading records…'"/></div>
   }
+  @if (errorMessage) {
+    <div class="table-error" role="alert"><span>{{ errorMessage }}</span>
+      <ea-button variant="secondary" size="sm" (pressed)="retry.emit()">Retry</ea-button>
+    </div>
+  }
 
-  <div class="scroller" [ngClass]="density">
+  <div class="scroller" [ngClass]="density" [class.mobile-cards]="mobileCards" [attr.aria-busy]="tableLoading || loading">
     @if (useTemplateView) {
       @for (data of tableList; track data) {
         <ng-container [ngTemplateOutletContext]="{ $implicit: data, data: data }" [ngTemplateOutlet]="customView"/>
@@ -43,7 +48,7 @@
       <table [dataSource]="dataSource" [trackBy]="trackByFn" mat-table matSort>
         <!-- Row number -->
         <ng-container matColumnDef="position">
-          <th *matHeaderCellDef [class.uppercase]="uppercaseHeaders" mat-header-cell mat-sort-header class="num-col">No.</th>
+          <th *matHeaderCellDef [class.uppercase]="uppercaseHeaders" mat-header-cell mat-sort-header [disabled]="externalPaging" class="num-col">No.</th>
           <td *matCellDef="let element; let i = index" mat-cell class="num-col"
               [ngClass]="{active: tableConfigurations?.active[element?.id], error: element?.hasError, success: element?.hasSuccess}">
             {{ pad(i + 1) }}
@@ -68,7 +73,7 @@
                 <ea-checkbox [ngModel]="selection.hasValue() && selection.selected.length === tableList.length" (changed)="handleSelectAll()"/>
               </th>
             } @else {
-              <th *matHeaderCellDef [class.uppercase]="uppercaseHeaders" mat-header-cell mat-sort-header scope="col">
+              <th *matHeaderCellDef [class.uppercase]="uppercaseHeaders" mat-header-cell mat-sort-header [disabled]="externalPaging" scope="col">
                 <span class="th">
                   {{ column.label | concat | translate }}
                   @if (column?.info) {
@@ -101,12 +106,15 @@
         </ng-container>
 
         <tr *matHeaderRowDef="reCreatedVisibleColumns; sticky: true" mat-header-row></tr>
-        <tr (click)="onRowClick(row)" *matRowDef="let row; columns: reCreatedVisibleColumns" mat-row class="row"></tr>
+        <tr (click)="onRowClick(row)" (keydown.enter)="onRowKeydown($event,row)" (keydown.space)="onRowKeydown($event,row)"
+          [attr.tabindex]="tableConfigurations?.useRowClick ? 0 : null" [class.clickable]="tableConfigurations?.useRowClick"
+          *matRowDef="let row; columns: reCreatedVisibleColumns" mat-row class="row"></tr>
       </table>
-    } @else if (!useTemplateView) {
-      <div class="cards">
-        @for (data of dataSource?.data; track data; let idx = $index) {
-          <div class="card" (click)="onRowClick(data)">
+    }
+    @if (!useTemplateView && (selectedViewMode == 'card' || mobileCards)) {
+      <div class="cards" [class.mobile-only]="selectedViewMode == 'table'">
+        @for (data of cardRows(); track data; let idx = $index) {
+          <div class="card">
             <div class="card-head">
               <span class="badge">{{ pad(idx + 1) }}</span>
               @if (selectionMode) {
@@ -131,6 +139,9 @@
               }
             </div>
             <div class="card-actions" (click)="$event.stopPropagation()">
+              @if (tableConfigurations?.useRowClick) {
+                <ea-button size="sm" variant="secondary" (pressed)="onRowClick(data)">View details</ea-button>
+              }
               <ng-container [ngTemplateOutlet]="actionsTpl" [ngTemplateOutletContext]="{$implicit: data}"/>
             </div>
           </div>
@@ -138,14 +149,15 @@
       </div>
     }
 
-    @if (!dataSource?.data?.length && !tableLoading) {
-      <ea-empty-data [title]="tableConfigurations.empty_msg || 'Nothing to show yet'"
-                     [body]="searchQuery ? 'Nothing matches “' + searchQuery + '”. Clear the search to see every record in this scope.' : 'Records appear here as soon as they are captured.'"/>
+    @if (!dataSource?.filteredData?.length && !tableLoading && !loading && !errorMessage) {
+      <ea-empty-data [title]="emptyKind === 'permission' ? 'View access required' : (searchQuery || emptyKind === 'filtered' ? 'No matching records' : (tableConfigurations.empty_msg || 'Nothing to show yet'))"
+                     [body]="emptyKind === 'permission' ? 'Your account cannot view these records.' : (searchQuery || emptyKind === 'filtered' ? 'Change or clear the filters to see more records.' : 'Records appear here as soon as they are captured.')"/>
     }
   </div>
 
-  <mat-paginator (page)="onChangePage($event)" [length]="resultLength" [pageIndex]="paginator?.pageIndex"
-                 [pageSizeOptions]="pageSizeOptions" [pageSize]="paginator?.pageSize" showFirstLastButtons/>
+  <mat-paginator (page)="onChangePage($event)" [length]="externalPaging ? externalTotal : resultLength"
+                 [pageIndex]="externalPaging ? externalPage - 1 : (paginator?.pageIndex || 0)"
+                 [pageSizeOptions]="pageSizeOptions" [pageSize]="pageSize" showFirstLastButtons/>
 </div>
 
 <!-- One cell, rendered by type. Shared by the table and card views. -->
@@ -166,6 +178,9 @@
     }
     @case ('dateTime') {
       <span class="cell" [ngClass]="resolveClass(column?.stylingClass, element)">{{ element | tableKeyword: column.name | date: 'd MMM y, HH:mm' }}</span>
+    }
+    @case ('status') {
+      <ea-status-chip [tone]="column.statusTone ? column.statusTone(element) : 'neutral'">{{ element | tableKeyword: column.name }}</ea-status-chip>
     }
     @case ('image') {
       <img [alt]="column.label" [ngClass]="resolveClass(column?.stylingClass, element)" [src]="element | tableKeyword: column.name" class="media"/>

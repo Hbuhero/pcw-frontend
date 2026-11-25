@@ -1,9 +1,9 @@
 /**
- * eAttendance UI kit for Angular. One standalone component per kit component
- * (Claude Design project "eAttendance dashboard rebuild", components/), same inputs and measurements.
+ * Reusable Angular starter components. Adapt component styles and behavior to the Portico contract.
  * Import EA_UI into a standalone component, or individual components as needed.
  */
 import {IconComponent} from './core/icon.component';
+import {DecimalHoursFieldComponent, EntityPickerComponent} from './forms/phase-fields.components';
 import {
   AvatarComponent, GlassCardComponent, KickerComponent, ProgressBarComponent, SparklineComponent, StatusChipComponent,
 } from './core/core.components';
@@ -37,6 +37,7 @@ export * from './core/core.components';
 export * from './actions/actions.components';
 export * from './forms/field';
 export * from './forms/forms.components';
+export * from './forms/phase-fields.components';
 export * from './feedback/loader.component';
 export * from './feedback/feedback.components';
 export * from './data/charts.components';
@@ -49,7 +50,7 @@ export const EA_UI = [
   SparklineComponent,
   ButtonComponent, IconButtonComponent, BackButtonComponent, SaveAreaComponent, SystemButtonComponent, SegmentedComponent,
   InputComponent, SelectComponent, TextareaComponent, CheckboxComponent, RadioGroupComponent, ChipGroupComponent,
-  SearchFieldComponent,
+  SearchFieldComponent, DecimalHoursFieldComponent, EntityPickerComponent,
   AttentionBannerComponent, EmptyDataComponent, NoDataComponent, LoaderComponent, SpinnerComponent,
   KpiTileComponent, CounterCardComponent, GaugeComponent, SplitDonutComponent, ArrivalCurveComponent,
   DataTableComponent, LeagueTableComponent, ConfigListComponent, PermissionMatrixComponent, FeedListComponent,
@@ -58,3 +59,9 @@ export const EA_UI = [
   SidebarComponent, TopBarComponent, ScopeCrumbsComponent, RoleSwitcherComponent, ThemeToggleComponent,
   PageHeaderComponent,
 ] as const;
+
+export * from './core/presentation.components';
+export * from './core/workspace-layout.component';
+export * from './forms/validation-summary.component';
+export * from './navigation/tabs.component';
+export * from './data/work-item-accordion.component';

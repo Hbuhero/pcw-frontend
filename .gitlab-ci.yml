@@ -4,7 +4,7 @@ stages:
 pull:
   stage: pull
   script:
-   - cd /home/werisproject/.e-attendance/e-attendance-frontend
+   - cd "${PCW_FRONTEND_DIR:?Set PCW_FRONTEND_DIR to the deployed frontend checkout}"
    - git pull
   tags:
     - weris

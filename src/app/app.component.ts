@@ -20,7 +20,7 @@ import {Language} from "./store/entities/system-configurations/languages/languag
 })
 export class AppComponent implements OnInit, OnDestroy {
 
-  title = 'eAttendance';
+  title = 'Portico Construction Works';
   /** Instantiated at boot so the stored theme is applied to <html data-theme>. */
   readonly theme = inject(DarkModeService);
 

@@ -2,18 +2,18 @@ import {NgModule} from '@angular/core';
 import {RouterModule, Routes} from '@angular/router';
 import {BeforeLoginGuard} from './guards/before-login.guard';
 import {AfterLoginGuard} from './guards/after-login.guard';
-import {EA_SHELL_ROUTE} from './eattendance/ea.routes';
-import {LoginPage} from './eattendance/pages/login.page';
-import {NotFoundPage} from './eattendance/pages/status.pages';
+import {PCW_SHELL_ROUTE, PCW_DEVELOPMENT_ROUTE} from './pcw/pcw.routes';
+import {LoginPage} from './pcw/pages/login.page';
+import {NotFoundPage} from './pcw/pages/status.pages';
 
 const routes: Routes = [
-  {path: 'login', component: LoginPage, canActivate: [BeforeLoginGuard], title: 'Sign in · eAttendance'},
+  {path: 'login', component: LoginPage, canActivate: [BeforeLoginGuard], title: 'Sign in · Portico Construction Works'},
   // Old template addresses now land on the shell.
   {path: 'home', redirectTo: '', pathMatch: 'full'},
-  {path: 'overview', redirectTo: '', pathMatch: 'full'},
   {path: 'notifications', redirectTo: '', pathMatch: 'full'},
-  ...EA_SHELL_ROUTE.map(route => ({...route })),
-  {path: '**', component: NotFoundPage, title: 'Not found · eAttendance'},
+  ...PCW_DEVELOPMENT_ROUTE,
+  ...PCW_SHELL_ROUTE,
+  {path: '**', component: NotFoundPage, title: 'Not found · Portico Construction Works'},
 ];
 
 @NgModule({

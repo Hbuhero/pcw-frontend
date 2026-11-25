@@ -94,7 +94,7 @@ const PIPES = [
   FindFirstDefaultPipe, ExcludeFirstDefaultOrFirstPipe,
 ];
 
-/** Kept infrastructure, re-skinned to the eAttendance kit. Screens use shared/ui (EA_UI) directly. */
+/** Kept infrastructure, re-skinned to the Portico Construction Works kit. Screens use shared/ui (EA_UI) directly. */
 const declarations = [
   PaginatedDataTableComponent,
   RowActionsComponent,

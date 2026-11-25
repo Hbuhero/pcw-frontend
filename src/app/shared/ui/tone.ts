@@ -1,11 +1,11 @@
-/** Colour roles from the eAttendance kit (components/core/tone.js). Every value is a CSS variable. */
+/** Colour roles from the Portico Construction Works kit (components/core/tone.js). Every value is a CSS variable. */
 export type Tone = 'green' | 'amber' | 'rose' | 'accent' | 'violet' | 'neutral' | 'muted';
 
 export const TONES: Record<Tone, string> = {
   green: 'var(--green)',
   amber: 'var(--amber)',
   rose: 'var(--rose)',
-  accent: 'var(--accent)',
+  accent: 'var(--color-accent-ink)',
   violet: 'var(--violet)',
   neutral: 'var(--text-2)',
   muted: 'var(--text-3)',
@@ -19,6 +19,12 @@ export function toneColor(t?: Tone | string | null): string {
 /** Ink colour that sits on a solid tone fill. */
 export function onTone(t?: Tone | string | null): string {
   return t === 'amber' ? 'var(--on-amber)' : 'var(--on-tone)';
+}
+
+/** Approved soft surfaces, without inventing derived status colors. */
+export function toneSurface(t?: Tone | string | null): string {
+  return t === 'amber' ? 'var(--color-warning-soft)' : t === 'rose' ? 'var(--color-danger-soft)'
+    : t === 'green' ? 'var(--color-success-soft)' : t === 'accent' ? 'var(--color-accent-soft)' : 'var(--color-surface-subtle)';
 }
 
 /** Translucent tint of a colour: color-mix(in oklab, c N%, transparent). */

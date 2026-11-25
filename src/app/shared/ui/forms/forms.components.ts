@@ -1,410 +1,190 @@
-import {
-  ChangeDetectionStrategy, Component, computed, ElementRef, HostListener, inject, input, output, signal,
-} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, input, output} from '@angular/core';
 import {IconComponent} from '../core/icon.component';
-import {FIELD_STYLES, FieldValueAccessor, provideValueAccessor} from './field';
+import {FIELD_STYLES, FieldValueAccessor, fieldId, provideValueAccessor} from './field';
 import {nf, Tone, toneColor} from '../tone';
 
-/** Single-line field: uppercase label, glass box, optional leading icon and trailing suffix. */
 @Component({
-  selector: 'ea-input',
-  standalone: true,
-  imports: [IconComponent],
-  providers: [provideValueAccessor(() => InputComponent)],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'ea-input', standalone: true, imports: [IconComponent],
+  providers: [provideValueAccessor(() => InputComponent)], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <label class="wrap">
-      @if (label()) { <span class="label">{{ label() }}@if (required()) {<span class="req"> *</span>}</span> }
-      <div class="box" [class.focus]="focus()" [class.error]="!!error()" [class.disabled]="isDisabled()">
-        @if (icon()) { <ea-icon [name]="icon()!" [size]="14" color="var(--text-4)" [stroke]="2.2"/> }
-        <input class="text" [type]="type()" [value]="value() ?? ''" [placeholder]="placeholder()"
-               [disabled]="isDisabled()" [attr.maxlength]="maxLength()" [attr.autocomplete]="autocomplete()"
-               [attr.name]="name()" [required]="required()" [readOnly]="readonly()"
-               (input)="commit($any($event.target).value)" (focus)="focus.set(true)"
-               (blur)="focus.set(false); onTouched(); blurred.emit()"/>
-        @if (suffix()) { <span class="suffix">{{ suffix() }}</span> }
-        <ng-content select="[suffix]"/>
-      </div>
-      @if (error() || hint()) { <span class="note" [class.error]="!!error()">{{ error() || hint() }}</span> }
-    </label>
-  `,
-  styles: [FIELD_STYLES, `
-    .wrap { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-    .suffix { font-size: 12px; font-weight: 700; color: var(--text-3); }
-  `],
+    @if (label()) { <label class="label" [for]="controlId">{{ label() }}@if (required()) {<span class="req"> *</span>}</label> }
+    <div class="box" [class.error]="!!error()" [class.disabled]="isDisabled()" [class.readonly]="readonly()">
+      @if (icon()) { <ea-icon [name]="icon()!" [size]="18" color="var(--color-text-secondary)"/> }
+      <input class="text" [id]="controlId" [type]="type()" [value]="value() ?? ''" [placeholder]="placeholder()"
+        [disabled]="isDisabled()" [readOnly]="readonly()" [required]="required()" [attr.maxlength]="maxLength()"
+        [attr.name]="name()" [attr.autocomplete]="autocomplete()" [attr.min]="min()" [attr.max]="max()" [attr.step]="step()"
+        [attr.aria-invalid]="error() ? 'true' : null" [attr.aria-describedby]="error() || hint() ? controlId + '-note' : null"
+        (input)="commit($any($event.target).value)" (blur)="onTouched(); blurred.emit()"/>
+      @if (suffix()) { <span class="suffix">{{ suffix() }}</span> }
+      <ng-content select="[suffix]"/>
+    </div>
+    @if (error() || hint()) { <span class="note" [id]="controlId + '-note'" [class.error]="!!error()">{{ error() || hint() }}</span> }
+  `, styles: [FIELD_STYLES, '.suffix { color: var(--color-text-secondary); font-size: 14px; }'],
 })
 export class InputComponent extends FieldValueAccessor<string> {
-  readonly label = input<string | null>(null);
-  readonly placeholder = input('');
-  readonly type = input('text');
-  readonly hint = input<string | null>(null);
-  readonly error = input<string | null>(null);
-  readonly icon = input<string | null>(null);
-  readonly suffix = input<string | null>(null);
-  readonly required = input(false);
-  readonly disabled = input(false);
-  readonly readonly = input(false);
-  readonly maxLength = input<number | null>(null);
-  readonly name = input<string | null>(null);
-  readonly autocomplete = input<string | null>(null);
-  readonly blurred = output<void>();
-  protected readonly focus = signal(false);
-  protected readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
+  readonly controlId = fieldId();
+  readonly label = input<string | null>(null); readonly placeholder = input(''); readonly type = input('text');
+  readonly hint = input<string | null>(null); readonly error = input<string | null>(null);
+  readonly icon = input<string | null>(null); readonly suffix = input<string | null>(null);
+  readonly required = input(false); readonly disabled = input(false); readonly readonly = input(false);
+  readonly maxLength = input<number | null>(null); readonly name = input<string | null>(null); readonly autocomplete = input<string | null>(null);
+  readonly min = input<number | string | null>(null); readonly max = input<number | string | null>(null); readonly step = input<number | string | null>(null);
+  readonly blurred = output<void>(); protected readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
 }
 
-/** Multi-line field sharing the Input box. */
 @Component({
-  selector: 'ea-textarea',
-  standalone: true,
-  providers: [provideValueAccessor(() => TextareaComponent)],
+  selector: 'ea-textarea', standalone: true, providers: [provideValueAccessor(() => TextareaComponent)],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <label class="wrap">
-      @if (label()) { <span class="label">{{ label() }}@if (required()) {<span class="req"> *</span>}</span> }
-      <div class="box area" [class.focus]="focus()" [class.error]="!!error()" [class.disabled]="isDisabled()">
-        <textarea class="text" [rows]="rows()" [value]="value() ?? ''" [placeholder]="placeholder()"
-                  [disabled]="isDisabled()" [attr.maxlength]="maxLength()"
-                  (input)="commit($any($event.target).value)" (focus)="focus.set(true)"
-                  (blur)="focus.set(false); onTouched()"></textarea>
-      </div>
-      @if (error() || hint()) { <span class="note" [class.error]="!!error()">{{ error() || hint() }}</span> }
-    </label>
-  `,
-  styles: [FIELD_STYLES, `
-    .wrap { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-    .area { align-items: stretch; }
-    textarea.text { resize: vertical; line-height: 1.5; font-weight: 500; }
-  `],
+    @if (label()) { <label class="label" [for]="controlId">{{ label() }}@if (required()) {<span class="req"> *</span>}</label> }
+    <div class="box" [class.error]="!!error()" [class.disabled]="isDisabled()" [class.readonly]="readonly()">
+      <textarea class="text" [id]="controlId" [rows]="rows()" [value]="value() ?? ''" [placeholder]="placeholder()"
+        [disabled]="isDisabled()" [readOnly]="readonly()" [required]="required()" [attr.maxlength]="maxLength()"
+        [attr.aria-invalid]="error() ? 'true' : null" [attr.aria-describedby]="error() || hint() ? controlId + '-note' : null"
+        (input)="commit($any($event.target).value)" (blur)="onTouched()"></textarea>
+    </div>
+    @if (error() || hint()) { <span class="note" [id]="controlId + '-note'" [class.error]="!!error()">{{ error() || hint() }}</span> }
+  `, styles: [FIELD_STYLES, 'textarea { resize: vertical; }'],
 })
 export class TextareaComponent extends FieldValueAccessor<string> {
-  readonly label = input<string | null>(null);
-  readonly placeholder = input('');
-  readonly rows = input(4);
-  readonly hint = input<string | null>(null);
-  readonly error = input<string | null>(null);
-  readonly required = input(false);
-  readonly disabled = input(false);
-  readonly maxLength = input<number | null>(null);
-  protected readonly focus = signal(false);
+  readonly controlId = fieldId(); readonly label = input<string | null>(null); readonly placeholder = input(''); readonly rows = input(4);
+  readonly hint = input<string | null>(null); readonly error = input<string | null>(null);
+  readonly required = input(false); readonly disabled = input(false); readonly readonly = input(false); readonly maxLength = input<number | null>(null);
   protected readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
 }
 
-export interface SelectOption<T = unknown> {
-  value: T;
-  label: string;
-  note?: string;
-  disabled?: boolean;
-}
-
-/** Dropdown on the field box; drawer-glass panel with optional search and a tick on the chosen row. */
+export interface SelectOption<T = unknown> { value: T; label: string; note?: string; disabled?: boolean; }
 @Component({
-  selector: 'ea-select',
-  standalone: true,
-  imports: [IconComponent],
-  providers: [provideValueAccessor(() => SelectComponent)],
+  selector: 'ea-select', standalone: true, providers: [provideValueAccessor(() => SelectComponent)],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (label()) { <span class="label">{{ label() }}@if (required()) {<span class="req"> *</span>}</span> }
-    <div class="box trigger" tabindex="0" role="combobox" [attr.aria-expanded]="open()"
-         [class.focus]="open()" [class.error]="!!error()" [class.disabled]="isDisabled()"
-         (click)="toggle()" (keydown.enter)="toggle()" (keydown.space)="toggle(); $event.preventDefault()"
-         (keydown.escape)="open.set(false)">
-      <span class="current" [class.placeholder]="!selected()">{{ selected()?.label || placeholder() }}</span>
-      <ea-icon name="chevronDown" [size]="12" color="var(--text-3)" [stroke]="2.4" class="chev" [class.up]="open()"/>
-    </div>
-    @if (error() || hint()) { <span class="note" [class.error]="!!error()">{{ error() || hint() }}</span> }
-    @if (open()) {
-      <div class="panel" [style.top.px]="label() ? 72 : 52" role="listbox">
-        @if (searchable()) {
-          <div class="search">
-            <ea-icon name="search" [size]="13" color="var(--text-4)" [stroke]="2.2"/>
-            <input class="text" placeholder="Search" [value]="q()" (input)="q.set($any($event.target).value)" #s
-                   (click)="$event.stopPropagation()"/>
-          </div>
-        }
-        @for (o of list(); track $index) {
-          <div class="opt" role="option" [class.on]="o.value === value()" [class.off]="o.disabled"
-               [attr.aria-selected]="o.value === value()" (click)="pick(o)">
-            <div class="opt-body">
-              <div class="opt-label">{{ o.label }}</div>
-              @if (o.note) { <div class="opt-note">{{ o.note }}</div> }
-            </div>
-            @if (o.value === value()) { <ea-icon name="check" [size]="13" color="var(--accent)" [stroke]="2.6"/> }
-          </div>
-        }
-        @if (!list().length) { <div class="empty">No matches</div> }
+    @if (label()) { <label class="label" [for]="controlId">{{ label() }}@if (required()) {<span class="req"> *</span>}</label> }
+    @if (searchable()) {
+      <div class="box">
+        <input class="text" type="search" [disabled]="isDisabled() || readonly()" [value]="searchText"
+          [attr.aria-label]="'Search ' + (label() || 'options')" placeholder="Search code or name"
+          (input)="search($any($event.target).value)" (blur)="onTouched()"/>
       </div>
     }
-  `,
-  styles: [FIELD_STYLES, `
-    :host { position: relative; }
-    .trigger { cursor: pointer; outline: none; }
-    .box.disabled { cursor: not-allowed; }
-    .current { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .current.placeholder { color: var(--text-4); }
-    .chev { transition: transform .15s; }
-    .chev.up { transform: rotate(180deg); }
-    .panel {
-      position: absolute; left: 0; right: 0; z-index: 60; padding: 6px; border-radius: var(--r-inner);
-      background: var(--drawer); border: 1px solid var(--glass-border);
-      backdrop-filter: blur(var(--blur-menu)); -webkit-backdrop-filter: blur(var(--blur-menu));
-      box-shadow: var(--shadow-pop); animation: riseIn var(--dur-pop) var(--ease-out); max-height: 280px; overflow-y: auto;
-    }
-    .search {
-      display: flex; align-items: center; gap: 8px; padding: 8px 11px; margin: 0 0 4px; border-radius: var(--r-subnav);
-      background: var(--glass-2); border: 1px solid var(--glass-border);
-    }
-    .search .text { font-size: 12px; }
-    .opt { display: flex; align-items: center; gap: 8px; padding: 8px 11px; border-radius: var(--r-subnav); cursor: pointer; }
-    .opt:hover { background: var(--glass-hi); }
-    .opt.on { background: color-mix(in oklab, var(--accent) 13%, transparent); }
-    .opt.off { opacity: .45; cursor: not-allowed; }
-    .opt-body { flex: 1; min-width: 0; }
-    .opt-label { font-size: 12.5px; font-weight: 600; color: var(--text-2); }
-    .opt.on .opt-label { font-weight: 700; color: var(--text-1); }
-    .opt-note { font-size: 10.5px; font-weight: 500; color: var(--text-3); margin-top: 2px; }
-    .empty { padding: 12px 11px; font-size: 12px; font-weight: 600; color: var(--text-3); }
-  `],
+    <div class="box" [class.error]="!!error()" [class.disabled]="isDisabled() || readonly()">
+      <select class="text" [id]="controlId" [disabled]="isDisabled() || readonly()" [required]="required()"
+        [value]="selectedIndex()" [attr.aria-invalid]="error() ? 'true' : null"
+        [attr.aria-describedby]="error() || hint() ? controlId + '-note' : null"
+        [attr.aria-busy]="loading()" (change)="pickIndex($any($event.target).value)" (blur)="onTouched()">
+        <option value="" [selected]="selectedIndex() === ''">{{ placeholder() }}</option>
+        @for (option of options(); track option.value; let i = $index) {
+          @if (matches(option) || option.value === value()) {
+            <option [value]="i" [selected]="option.value === value()" [disabled]="!!option.disabled">{{ option.label }}{{ option.note ? ' · ' + option.note : '' }}</option>
+          }
+        }
+        @if (!loading() && !hasMatches()) { <option disabled>No matching choices</option> }
+      </select>
+    </div>
+    @if (loading()) { <span class="note" role="status">Updating choices…</span> }
+    @else if (!hasMatches()) { <span class="note" role="status">No choices match this search.</span> }
+    @if (error() || hint()) { <span class="note" [id]="controlId + '-note'" [class.error]="!!error()">{{ error() || hint() }}</span> }
+  `, styles: [FIELD_STYLES, 'select { cursor: pointer; } select:disabled { cursor: default; }'],
 })
 export class SelectComponent<T = unknown> extends FieldValueAccessor<T> {
-  readonly label = input<string | null>(null);
-  readonly options = input<SelectOption<T>[]>([]);
-  readonly placeholder = input('Select');
-  readonly searchable = input(false);
-  readonly hint = input<string | null>(null);
-  readonly error = input<string | null>(null);
-  readonly required = input(false);
-  readonly disabled = input(false);
-  readonly selectionChange = output<SelectOption<T>>();
-
-  protected readonly open = signal(false);
-  protected readonly q = signal('');
+  readonly controlId = fieldId(); readonly label = input<string | null>(null); readonly options = input<SelectOption<T>[]>([]);
+  readonly placeholder = input('Select'); readonly searchable = input(false); readonly loading = input(false);
+  readonly hint = input<string | null>(null); readonly error = input<string | null>(null);
+  readonly required = input(false); readonly disabled = input(false); readonly readonly = input(false);
+  readonly selectionChange = output<SelectOption<T>>(); readonly searchChange = output<string>();
+  protected searchText = '';
   protected readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
-  protected readonly selected = computed(() => this.options().find(o => o.value === this.value()));
-  protected readonly list = computed(() => {
-    const q = this.q().toLowerCase();
-    return this.options().filter(o => !q || o.label.toLowerCase().includes(q));
-  });
-  private readonly host = inject(ElementRef<HTMLElement>);
-
-  @HostListener('document:mousedown', ['$event'])
-  protected outside(e: MouseEvent): void {
-    if (this.open() && !this.host.nativeElement.contains(e.target as Node)) {
-      this.open.set(false);
-      this.onTouched();
-    }
-  }
-
-  protected toggle(): void {
-    if (!this.isDisabled()) this.open.update(o => !o);
-  }
-
-  protected pick(o: SelectOption<T>): void {
-    if (o.disabled) return;
-    this.commit(o.value);
-    this.selectionChange.emit(o);
-    this.open.set(false);
-    this.q.set('');
-    this.onTouched();
+  protected readonly selectedIndex = computed(() => { const i = this.options().findIndex(o => o.value === this.value()); return i < 0 ? '' : String(i); });
+  protected matches(option: SelectOption<T>): boolean { return (option.label + ' ' + (option.note || '')).toLowerCase().includes(this.searchText.toLowerCase()); }
+  protected hasMatches(): boolean { return this.options().some(option => this.matches(option)); }
+  protected search(text: string): void { this.searchText = text; this.searchChange.emit(text); }
+  protected pickIndex(index: string): void {
+    if (this.isDisabled() || this.readonly()) return;
+    if (index === '') { this.commit(null); this.onTouched(); return; }
+    const option = this.options()[Number(index)];
+    if (!option || option.disabled) return;
+    this.commit(option.value); this.selectionChange.emit(option); this.onTouched();
   }
 }
 
-/** 18px rounded box; accent fill with a tick when on. Optional sub-line. */
 @Component({
-  selector: 'ea-checkbox',
-  standalone: true,
-  imports: [IconComponent],
-  providers: [provideValueAccessor(() => CheckboxComponent)],
+  selector: 'ea-checkbox', standalone: true, providers: [provideValueAccessor(() => CheckboxComponent)],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {'[class.disabled]': 'isDisabled()', '(click)': 'toggle()'},
-  template: `
-    <div class="box" role="checkbox" tabindex="0" [attr.aria-checked]="!!value()" [class.on]="!!value()"
-         (keydown.space)="toggle(); $event.preventDefault()">
-      @if (value()) { <ea-icon name="check" [size]="12" color="var(--accent-on)" [stroke]="3"/> }
-    </div>
-    @if (label() || sub()) {
-      <div class="txt">
-        <div class="lbl">{{ label() }}<ng-content/></div>
-        @if (sub()) { <div class="sub">{{ sub() }}</div> }
-      </div>
-    }
-  `,
-  styles: [`
-    :host { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
-    :host(.disabled) { cursor: not-allowed; opacity: .5; }
-    .box {
-      width: 18px; height: 18px; border-radius: 6px; flex-shrink: 0; outline: none;
-      background: var(--glass-2); border: 1px solid var(--glass-border);
-      display: flex; align-items: center; justify-content: center; transition: background .15s;
-    }
-    .box:focus-visible { box-shadow: var(--ring-focus); }
-    .box.on { background: var(--accent); border-color: var(--accent); }
-    .txt { min-width: 0; }
-    .lbl { font-size: 13px; font-weight: 600; color: var(--text-1); line-height: 1.35; }
-    .sub { font-size: 11px; font-weight: 500; color: var(--text-3); margin-top: 2px; line-height: 1.4; }
-  `],
+  template: `<label><input type="checkbox" [checked]="!!value()" [disabled]="isDisabled() || readonly()"
+    (change)="toggle()" (blur)="onTouched()"/><span>{{ label() }}<ng-content/>@if (sub()) {<small>{{ sub() }}</small>}</span></label>`,
+  styles: [`:host { display: block; } label { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+    input { width: 20px; height: 20px; accent-color: var(--color-accent); flex-shrink: 0; }
+    span { font: 400 14px/22px var(--font-ui); } small { display: block; color: var(--color-text-secondary); font-size: 12px; }`],
 })
 export class CheckboxComponent extends FieldValueAccessor<boolean> {
-  readonly label = input<string | null>(null);
-  readonly sub = input<string | null>(null);
-  readonly disabled = input(false);
-  readonly changed = output<boolean>();
-  protected readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
-
-  protected toggle(): void {
-    if (this.isDisabled()) return;
-    const next = !this.value();
-    this.commit(next);
-    this.changed.emit(next);
-    this.onTouched();
-  }
+  readonly label = input<string | null>(null); readonly sub = input<string | null>(null); readonly disabled = input(false); readonly readonly = input(false);
+  readonly changed = output<boolean>(); protected readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
+  protected toggle(): void { if (this.isDisabled() || this.readonly()) return; const next = !this.value(); this.commit(next); this.changed.emit(next); this.onTouched(); }
 }
 
-export interface ChoiceOption<T = unknown> {
-  value: T;
-  label: string;
-  note?: string;
-  count?: number | null;
-  tone?: Tone | string;
-}
-
-/** Option cards in a grid; the chosen one is accent-tinted with a filled dot. */
+export interface ChoiceOption<T = unknown> { value: T; label: string; note?: string; count?: number | null; tone?: Tone | string; disabled?: boolean; }
 @Component({
-  selector: 'ea-radio-group',
-  standalone: true,
-  providers: [provideValueAccessor(() => RadioGroupComponent)],
+  selector: 'ea-radio-group', standalone: true, providers: [provideValueAccessor(() => RadioGroupComponent)],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @if (label()) { <span class="label">{{ label() }}</span> }
-    <div role="radiogroup" class="grid" [style.grid-template-columns]="'repeat(' + columns() + ', minmax(0,1fr))'">
-      @for (o of options(); track $index) {
-        <div class="opt" role="radio" tabindex="0" [attr.aria-checked]="o.value === value()" [class.on]="o.value === value()"
-             (click)="pick(o.value)" (keydown.space)="pick(o.value); $event.preventDefault()">
-          <div class="dot"><div class="in"></div></div>
-          <div class="body">
-            <div class="lbl">{{ o.label }}</div>
-            @if (o.note) { <div class="note">{{ o.note }}</div> }
-          </div>
-        </div>
+  template: `<fieldset [disabled]="disabled() || cvaDisabled() || readonly()">
+    @if (label()) {<legend>{{ label() }}</legend>}
+    <div class="choices" [style.--columns]="columns()">
+      @for (option of options(); track option.value) {
+        <label [class.on]="value() === option.value"><input type="radio" [name]="groupName" [checked]="value() === option.value"
+          [disabled]="!!option.disabled" (change)="pick(option.value)" (blur)="onTouched()"/>
+          <span>{{ option.label }}@if (option.note) {<small>{{ option.note }}</small>}</span></label>
       }
     </div>
-  `,
-  styles: [`
-    :host { display: flex; flex-direction: column; gap: 7px; }
-    .label { font-size: 9.5px; font-weight: 700; letter-spacing: 1px; color: var(--text-4); text-transform: uppercase; }
-    .grid { display: grid; gap: 6px; }
-    .opt {
-      display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: var(--r-nav); cursor: pointer;
-      background: var(--glass-2); border: 1px solid var(--glass-border); outline: none;
-    }
-    .opt:focus-visible { box-shadow: var(--ring-focus); }
-    .opt.on {
-      background: color-mix(in oklab, var(--accent) 12%, transparent);
-      border-color: color-mix(in oklab, var(--accent) 28%, transparent);
-    }
-    .dot {
-      width: 16px; height: 16px; border-radius: var(--r-pill); margin-top: 1px; flex-shrink: 0;
-      border: 1.5px solid var(--text-4); display: flex; align-items: center; justify-content: center;
-    }
-    .opt.on .dot { border-color: var(--accent); }
-    .in { width: 8px; height: 8px; border-radius: var(--r-pill); background: transparent; }
-    .opt.on .in { background: var(--accent); }
-    .body { min-width: 0; }
-    .lbl { font-size: 12.5px; font-weight: 700; }
-    .note { font-size: 10.5px; font-weight: 500; color: var(--text-3); margin-top: 2px; line-height: 1.4; }
-  `],
+    @if (error()) {<p class="error" role="alert">{{ error() }}</p>}
+  </fieldset>`,
+  styles: [`fieldset { margin: 0; padding: 0; border: 0; min-width: 0; } legend { font-weight: 500; margin-bottom: 8px; }
+    .choices { display: grid; grid-template-columns: repeat(var(--columns), minmax(0,1fr)); gap: 12px; }
+    label { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--color-border-control); border-radius: var(--radius-control); min-height: 44px; cursor: pointer; }
+    label.on { border-color: var(--color-focus); background: var(--color-accent-soft); } input { margin-top: 3px; accent-color: var(--color-focus); }
+    small { display: block; font-size: 12px; color: var(--color-text-secondary); margin-top: 4px; } .error { color: var(--color-danger); }
+    @media(max-width:767px) { .choices { grid-template-columns: 1fr; } }`],
 })
 export class RadioGroupComponent<T = unknown> extends FieldValueAccessor<T> {
-  readonly label = input<string | null>(null);
-  readonly options = input<ChoiceOption<T>[]>([]);
-  readonly columns = input(2);
-  protected pick(v: T): void {
+  readonly groupName = fieldId('pcw-choice'); readonly label = input<string | null>(null); readonly options = input<ChoiceOption<T>[]>([]);
+  readonly columns = input(2); readonly disabled = input(false); readonly readonly = input(false); readonly error = input<string | null>(null);
+  protected pick(value: T): void { if (this.disabled() || this.cvaDisabled() || this.readonly()) return; this.commit(value); this.onTouched(); }
+}
+
+@Component({
+  selector: 'ea-chip-group', standalone: true, providers: [provideValueAccessor(() => ChipGroupComponent)],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `@for (option of options(); track option.value) {
+    <button type="button" [class.on]="isOn(option.value)" [attr.aria-pressed]="isOn(option.value)" [disabled]="cvaDisabled() || option.disabled"
+      (click)="pick(option.value)">{{ option.label }}@if (option.count != null) {<span>{{ nf(option.count) }}</span>}</button>
+  }`,
+  styles: [`:host { display: flex; gap: 8px; flex-wrap: wrap; } button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-border-control);
+    background: var(--color-surface); border-radius: var(--radius-control); font: 500 14px var(--font-ui); color: var(--color-text); cursor: pointer; }
+    button.on { color: var(--color-accent-ink); border-color: var(--color-focus); background: var(--color-accent-soft); } span { margin-left: 8px; }`],
+})
+export class ChipGroupComponent<T = unknown> extends FieldValueAccessor<T | T[]> {
+  readonly options = input<ChoiceOption<T>[]>([]); readonly multiple = input(false); protected readonly nf = nf;
+  protected color(option: ChoiceOption<T>): string { return toneColor(option.tone); }
+  protected isOn(value: T): boolean { return this.multiple() ? ((this.value() as T[]) || []).includes(value) : this.value() === value; }
+  protected pick(value: T): void {
     if (this.cvaDisabled()) return;
-    this.commit(v);
+    if (!this.multiple()) this.commit(value);
+    else { const current = (this.value() as T[]) || []; this.commit(this.isOn(value) ? current.filter(v => v !== value) : [...current, value]); }
     this.onTouched();
   }
 }
 
-/** Filter pills with optional tone-coloured counts. Single or multiple selection. */
 @Component({
-  selector: 'ea-chip-group',
-  standalone: true,
-  providers: [provideValueAccessor(() => ChipGroupComponent)],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @for (o of options(); track $index) {
-      <button type="button" class="chip" [class.on]="isOn(o.value)" [style.--tone]="color(o)" (click)="pick(o.value)">
-        <span class="lbl">{{ o.label }}</span>
-        @if (o.count != null) { <span class="count">{{ nf(o.count) }}</span> }
-      </button>
-    }
-  `,
-  styles: [`
-    :host { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .chip {
-      display: flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: var(--r-pill); cursor: pointer;
-      background: var(--glass-2); border: 1px solid var(--glass-border); font-family: var(--font);
-      transition: background .15s, border-color .15s;
-    }
-    .chip.on {
-      background: color-mix(in oklab, var(--tone) 14%, transparent);
-      border-color: color-mix(in oklab, var(--tone) 34%, transparent);
-    }
-    .lbl { font-size: 12.5px; font-weight: 700; color: var(--text-2); }
-    .chip.on .lbl { color: var(--text-1); }
-    .count { font-size: 11px; font-weight: 800; color: var(--tone); }
-  `],
-})
-export class ChipGroupComponent<T = unknown> extends FieldValueAccessor<T | T[]> {
-  readonly options = input<ChoiceOption<T>[]>([]);
-  readonly multiple = input(false);
-  protected readonly nf = nf;
-
-  protected color(o: ChoiceOption<T>): string {
-    return o.tone ? toneColor(o.tone) : 'var(--text-1)';
-  }
-
-  protected isOn(v: T): boolean {
-    const cur = this.value();
-    return this.multiple() ? ((cur as T[]) || []).includes(v) : cur === v;
-  }
-
-  protected pick(v: T): void {
-    if (!this.multiple()) {
-      this.commit(v);
-      return;
-    }
-    const cur = (this.value() as T[]) || [];
-    this.commit(this.isOn(v) ? cur.filter(x => x !== v) : cur.concat([v]));
-  }
-}
-
-/** Top-bar search pill. */
-@Component({
-  selector: 'ea-search-field',
-  standalone: true,
-  imports: [IconComponent],
-  providers: [provideValueAccessor(() => SearchFieldComponent)],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {'[style.width]': 'width()'},
-  template: `
-    <ea-icon name="search" [size]="14" color="var(--text-4)" [stroke]="2.2"/>
-    <input [value]="value() ?? ''" [placeholder]="placeholder()" (input)="commit($any($event.target).value)"
-           (blur)="onTouched()" [attr.aria-label]="placeholder()"/>
-  `,
-  styles: [`
-    :host {
-      display: flex; align-items: center; gap: 8px; padding: 8px 13px; flex-shrink: 0;
-      border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--glass-border);
-    }
-    :host:focus-within { border-color: color-mix(in oklab, var(--accent) 45%, transparent); box-shadow: var(--ring-focus); }
-    input {
-      flex: 1; min-width: 0; border: none; outline: none; background: transparent; padding: 0;
-      font: 600 12px var(--font); color: var(--text-1);
-    }
-  `],
+  selector: 'ea-search-field', standalone: true, imports: [IconComponent], providers: [provideValueAccessor(() => SearchFieldComponent)],
+  changeDetection: ChangeDetectionStrategy.OnPush, host: {'[style.width]': 'width()'},
+  template: `@if(label()) { <label [for]="controlId">{{ label() }}</label> }
+    <div class="search-box"><ea-icon name="search" [size]="18" color="var(--color-text-secondary)"/>
+    <input [id]="controlId" type="search" [value]="value() ?? ''" [placeholder]="placeholder()" [disabled]="cvaDisabled()"
+      [attr.aria-label]="label() || placeholder()" (input)="commit($any($event.target).value); searched.emit($any($event.target).value)" (blur)="onTouched()"/></div>`,
+  styles: [`:host { display:flex; flex-direction:column; gap:8px; max-width:100%; } label { font:500 14px/20px var(--font-ui); }
+    .search-box { display:flex; align-items:center; gap:8px; min-height:44px; padding:8px 12px; border:1px solid var(--color-border-control); border-radius:8px; background:white; }
+    .search-box:focus-within { box-shadow:var(--ring-focus); } input:focus-visible { outline:none; }
+    input { width:100%; min-width:0; border:0; outline:0; font:400 16px/24px var(--font-ui); background:transparent; color:var(--color-text); }`],
 })
 export class SearchFieldComponent extends FieldValueAccessor<string> {
-  readonly placeholder = input('Search');
-  readonly width = input<string>('210px');
+  readonly controlId=fieldId('pcw-search');
+  readonly placeholder = input('Search'); readonly label = input<string | null>(null); readonly width = input('280px'); readonly searched = output<string>();
 }

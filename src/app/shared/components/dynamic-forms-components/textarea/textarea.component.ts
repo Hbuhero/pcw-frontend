@@ -13,7 +13,8 @@ import {FieldConfig} from '../field.interface';
       }
           <span class="ea-field-box area" [class.error]="!!(field | fieldError: group)">
             <textarea class="ea-field-text" [rows]="field?.rows || 4" [formControlName]="field.key || null"
-                      [placeholder]="field.placeholder || ''" [attr.maxlength]="field.maxLength || null"></textarea>
+                      [placeholder]="field.placeholder || ''" [readOnly]="field.readonly"
+                      [attr.maxlength]="field.maxLength || null"></textarea>
           </span>
       @if ((field | fieldError: group) || field.hint) {
         <span class="ea-field-note" [class.error]="!!(field | fieldError: group)">

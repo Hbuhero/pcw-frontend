@@ -133,7 +133,7 @@ export class SelectComponent implements OnInit, OnDestroy, OnChanges, AfterViewI
     this.checkRequiredFields(this.field, 'field');
     const key = this.field?.key;
     if (key) {
-      this.group.addControl(key, new UntypedFormControl('', []));
+      if (!this.group.contains(key)) this.group.addControl(key, new UntypedFormControl('', []));
       this.required = (this.group?.get(key)?.errors !== null && this.group?.get(key)?.errors?.['required']) || false;
     }
 

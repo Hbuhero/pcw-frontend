@@ -1,0 +1,107 @@
+<div class="ex-wrap">
+  <div class="ex-bar no-print">
+    <ea-button variant="secondary" size="md" icon="chevronLeft" (pressed)="back.emit()">Back to work sheet</ea-button>
+    <div class="ex-bar-right">
+      @if (kind() === 'report') {
+        <label class="ex-check"><input type="checkbox" [checked]="withPrices()" (change)="withPricesChange.emit($any($event.target).checked)"/>Show prices</label>
+      }
+      <span class="ex-hint">In the print window, choose Save as PDF.</span>
+      <ea-button size="md" icon="print" (pressed)="print.emit()">Print / Save as PDF</ea-button>
+    </div>
+  </div>
+
+  <article class="ex-sheet">
+    <header class="ex-head">
+      <div>
+        <span class="ex-kicker">{{ title() }}</span>
+        <h1>Client: {{ sheet().customerName }}</h1>
+        <span class="ex-small">TIN: {{ sheet().customerTin || '—' }} · {{ sheet().siteName }} · {{ sheet().reference }}</span>
+      </div>
+      <strong class="ex-period">{{ period() }}</strong>
+    </header>
+
+    @if (report(); as r) {
+      <div class="ex-key keep">
+        <strong>Key</strong>
+        <span>✓ Full day</span><span>½ Half day</span><span>B Breakdown</span><span>4h Hourly work</span><span>– Off hire</span><span>Blank Not worked</span>
+        <span><b class="t-ext">2</b> top right: extra hours</span><span><b class="t-rep">R1</b> bottom left: replacement</span>
+        <span><b class="t-site">S</b> top left: site move</span><span>Number: lowbed trips</span>
+        @if (withPrices()) { <span class="full">Extra hours use the daily rate ÷ 8 unless a custom hourly rate or a specific day total is set.</span> }
+      </div>
+
+      <div class="ex-table">
+        <div class="ex-row ex-th keep" [style.grid-template-columns]="reportGrid()">
+          <div class="c-date">Date</div>
+          @for (column of r.columns; track $index) { <div class="c-col"><span>{{ column.name }}</span><small>{{ column.code }}</small></div> }
+          <div class="c-col"><span>Lowbed</span><small>Trips</small></div>
+          <div class="c-col"><span>Trip remarks</span><small>Lowbed</small></div>
+        </div>
+        @for (row of r.rows; track $index) {
+          <div class="ex-row keep" [class.sunday]="row.sunday" [style.grid-template-columns]="reportGrid()">
+            <div class="c-date" [class.bold]="row.sunday">{{ row.label }}</div>
+            @for (cell of row.cells; track $index) {
+              <div [class]="'c-mark tone-' + cell.tone">
+                <span>{{ cell.mark }}</span>
+                @if (cell.ext) { <span class="t-ext corner-tr">{{ cell.ext }}</span> }
+                @if (cell.rep) { <span class="t-rep corner-bl">{{ cell.rep }}</span> }
+                @if (cell.site) { <span class="t-site corner-tl">S</span> }
+              </div>
+            }
+            <div class="c-mark tone-green">{{ row.trips }}</div>
+            <div class="c-remarks">@if (row.remarks.length) { <ul>@for (remark of row.remarks; track $index) { <li>{{ remark }}</li> }</ul> }</div>
+          </div>
+        }
+        <div class="ex-row ex-foot keep" [style.grid-template-columns]="reportGrid()">
+          <div class="c-date bold">Billed</div>
+          @for (billed of r.billed; track $index) { <div class="c-num">{{ billed }}</div> }
+          <div class="c-num">{{ r.tripsBilled }}</div><div class="c-blank"></div>
+        </div>
+        @if (withPrices()) {
+          <div class="ex-row ex-foot keep" [style.grid-template-columns]="reportGrid()">
+            <div class="c-date bold">Amount (TZS)</div>
+            @for (amount of r.amounts; track $index) { <div class="c-num">{{ amount }}</div> }
+            <div class="c-num">{{ r.tripsAmount }}</div><div class="c-blank"></div>
+          </div>
+        }
+      </div>
+
+      @if (withPrices()) {
+        <div class="ex-totals keep">
+          <div><span>Subtotal (TZS)</span><strong>{{ money(subtotal()) }}</strong></div>
+          <div><span>VAT {{ sheet().vatPercent }}% (TZS)</span><strong>{{ money(vat()) }}</strong></div>
+          <div class="grand"><span>Total (TZS)</span><strong>{{ money(subtotal() + vat()) }}</strong></div>
+        </div>
+      }
+
+      <section class="ex-events">
+        <h2 class="keep">Remarks, replacements, and site moves</h2>
+        <div class="ex-table">
+          <div class="ev-row ex-th keep"><span>Date</span><span>Equipment</span><span>Type</span><span>Note</span></div>
+          @for (day of r.eventDays; track day.date) {
+            @for (event of day.events; track $index; let first = $first) {
+              <div class="ev-row keep" [class.cont]="!first">
+                <span class="bold">{{ first ? day.date : '' }}</span><span>{{ event.equipment }}</span>
+                <span class="ev-type" [attr.data-type]="event.type">{{ event.type }}</span><span>{{ event.note }}</span>
+              </div>
+            }
+          } @empty { <div class="ev-empty">No remarks, replacements, or site moves this month.</div> }
+        </div>
+      </section>
+      <div class="ex-sign keep">Prepared by (name, signature, date)</div>
+    }
+
+    @if (bill(); as b) {
+      <div class="inv-table">
+        <div class="inv-row ex-th"><span>Rental line / service</span><span>Quantity</span><span class="right">Amount (TZS)</span></div>
+        @for (line of b.lines; track $index) {
+          <div class="inv-row keep"><span>{{ line.name }}</span><span>{{ line.quantity }}</span><span class="right num">{{ money(line.amount) }}</span></div>
+        }
+      </div>
+      <div class="ex-totals keep">
+        <div><span>Subtotal (TZS)</span><strong>{{ money(subtotal()) }}</strong></div>
+        <div><span>VAT {{ sheet().vatPercent }}% (TZS)</span><strong>{{ money(vat()) }}</strong></div>
+        <div class="grand"><span>Total due (TZS)</span><strong>{{ money(subtotal() + vat()) }}</strong></div>
+      </div>
+    }
+  </article>
+</div>

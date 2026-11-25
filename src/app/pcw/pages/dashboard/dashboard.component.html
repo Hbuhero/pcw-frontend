@@ -1,0 +1,156 @@
+<div class="dashboard-intro">
+  <div>
+    <p class="eyebrow">OPERATIONS / {{ today() }}</p>
+    <h2>Operations overview</h2>
+    <p>What needs attention today · {{ dateLabel() }} · Africa/Dar_es_Salaam</p>
+  </div>
+  <div class="header-actions">
+    <ea-button variant="secondary" (pressed)="refresh()">Refresh</ea-button>
+    @if(access.can('can_view_workdays')) { <a class="primary-action" [routerLink]="prefix() + '/work-logs'">Log Work <span aria-hidden="true">↗</span></a> }
+  </div>
+</div>
+
+<div class="metrics" aria-label="Operations summary">
+  @if(access.can('can_view_rentals')) {
+    <section class="metric">
+      <div class="metric-top"><span>Active rentals</span><span class="metric-mark" aria-hidden="true">01</span></div>
+      <strong>{{ panel('rentals').loading && activeTotal() === null ? '…' : activeTotal() ?? 'Unavailable' }}</strong>
+      <p>Current active rentals</p>
+      @if(panel('rentals').error) { <small role="alert">Could not load · <button type="button" (click)="refresh()">Retry</button></small> }
+      @else { <a [routerLink]="prefix() + '/rentals'" [queryParams]="{status:'ACTIVE'}">View active rentals <span aria-hidden="true">→</span></a> }
+    </section>
+  }
+  @if(access.can('can_view_workdays')) {
+    <section class="metric">
+      <div class="metric-top"><span>Equipment working</span><span class="metric-mark" aria-hidden="true">02</span></div>
+      <strong>{{serverSummary()?.workingEquipment ?? 'Unavailable'}}</strong>
+      <p>Distinct equipment with work recorded on {{ today() }}</p>
+      @if(panel('summary').error){<small role="alert">{{panel('summary').error}}</small>}
+    </section>
+    <section class="metric attention-metric">
+      <div class="metric-top"><span>Work logs due</span><span class="metric-mark" aria-hidden="true">03</span></div>
+      <strong>{{serverSummary()?.missingLogs ?? 'Unavailable'}}</strong>
+      <p>Expected logs for {{ today() }}</p>
+
+    </section>
+  }
+  @if(access.can('can_view_invoices')) {
+    <section class="metric">
+      <div class="metric-top"><span>Outstanding invoices</span><span class="metric-mark" aria-hidden="true">04</span></div>
+      <strong class="unavailable">Unavailable</strong>
+      <p>Authoritative TZS receivables</p>
+      <small>Awaiting the server invoice summary contract.</small>
+    </section>
+  }
+</div>
+
+<div class="dashboard-grid">
+  @if(access.can('can_view_workdays')) {
+    <section class="panel missing-panel" aria-labelledby="missing-title">
+      <div class="panel-heading"><div><p class="panel-kicker">TODAY / FOLLOW UP</p><h3 id="missing-title">Missing work logs</h3></div></div>
+      @if(panel('missing').loading){<p role="status">Loading missing logs…</p>}
+      @else if(panel('missing').error){<p role="alert">{{panel('missing').error}}</p>}
+      @else{@for(row of missingWork();track row.uid){<div class="alert-row"><span class="alert-dot" aria-hidden="true"></span><div><strong>{{row.actualEquipmentName}}</strong><p>{{row.rentalReference}}@if(row.actualEquipmentName!==row.itemEquipmentName){ · for {{row.itemEquipmentName}}}</p><a [routerLink]="prefix()+'/work-logs'" [queryParams]="{rental:row.rentalUid,item:row.itemUid,date:today(),log:1}">Log work →</a></div></div>}@empty{<p class="panel-state">No missing logs for this date.</p>}}
+      <a class="text-link" [routerLink]="prefix() + '/work-logs'">Open Work Log <span aria-hidden="true">→</span></a>
+    </section>
+  }
+
+  @if(access.can('can_view_breakdowns')) {
+    <section class="panel breakdown-panel" aria-labelledby="breakdown-title">
+      <div class="panel-heading"><div><p class="panel-kicker">NEEDS FOLLOW UP</p><h3 id="breakdown-title">Open breakdowns</h3></div>
+        @if(breakdownTotal() !== null) { <span class="count">{{ breakdownTotal() }}</span> }
+      </div>
+      @if(panel('breakdowns').loading) { <p class="panel-state" role="status">Loading breakdowns…</p> }
+      @else if(panel('breakdowns').error) { <p class="panel-state error" role="alert">{{ panel('breakdowns').error }} <button type="button" (click)="refresh()">Retry</button></p> }
+      @else {
+        @for(incident of breakdowns();track incident.uid) {
+          <div class="alert-row"><span class="alert-dot" aria-hidden="true"></span><div>
+            <strong>{{ incident.title || incident.equipmentName || 'Breakdown' }}</strong><small>{{ incident.equipmentName }}</small>
+            <p>{{ incident.description || 'Incident awaiting follow-up' }}</p>
+            <small>{{ incident.repairStatus || 'Open' }} · {{ formatDate(incident.occurredAt) }}</small>
+            @if(!preview) { <a [routerLink]="[prefix() + '/breakdowns',incident.uid]">View breakdown <span aria-hidden="true">→</span></a> }
+          </div></div>
+        } @empty { <p class="panel-state">No open breakdowns need follow-up.</p> }
+      }
+      <div class="panel-footer"><a [routerLink]="prefix() + '/breakdowns'">View all breakdowns <span aria-hidden="true">→</span></a>
+        @if(panel('breakdowns').updatedAt) { <small>Updated {{ formatDate(panel('breakdowns').updatedAt,{hour:'2-digit',minute:'2-digit'}) }}</small> }
+      </div>
+    </section>
+  }
+
+  @if(access.can('can_view_rentals')) {
+    <section class="panel rentals-panel" aria-labelledby="rentals-title">
+      <div class="panel-heading"><div><p class="panel-kicker">LIVE REGISTER</p><h3 id="rentals-title">Active rentals</h3></div>
+        <a [routerLink]="prefix() + '/rentals'" [queryParams]="{status:'ACTIVE'}">View all <span aria-hidden="true">→</span></a>
+      </div>
+      @if(panel('rentals').loading) { <p class="panel-state" role="status">Loading active rentals…</p> }
+      @else if(panel('rentals').error) { <p class="panel-state error" role="alert">{{ panel('rentals').error }} <button type="button" (click)="refresh()">Retry</button></p> }
+      @else {
+        @if(rentals().length) {
+          <div class="table-scroll"><table><thead><tr><th scope="col">Rental</th><th scope="col">Customer</th><th scope="col">Equipment items</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>@for(rental of rentals();track rental.uid) { <tr>
+              <td><strong>{{ rental.number }}</strong><small>Since {{ formatDate(rental.startDate) }}</small></td>
+              <td class="customer-cell">{{ rental.customerName || 'Unavailable' }}</td>
+              <td>{{ rental.items?.length ?? 'Unavailable' }}</td>
+              <td><span class="status-pill">{{ rental.status || 'Active' }}</span></td>
+              <td>@if(!preview) { <a [routerLink]="[prefix() + '/rentals',rental.uid]">View <span aria-hidden="true">→</span></a> }</td>
+            </tr> }</tbody></table></div>
+        } @else { <div class="panel-state"><strong>No active rentals</strong><p>New rentals will appear here when work is agreed.</p>
+          @if(access.can('can_manage_rentals')) { <a [routerLink]="prefix() + '/rentals'">Open rentals to create one <span aria-hidden="true">→</span></a> }
+        </div> }
+      }
+      @if(panel('rentals').updatedAt) { <p class="updated">Updated {{ formatDate(panel('rentals').updatedAt,{hour:'2-digit',minute:'2-digit'}) }} · Rental register</p> }
+    </section>
+  }
+
+  @if(access.can('can_view_workdays')) {
+    <section class="panel work-panel" aria-labelledby="work-title">
+      <div class="panel-heading"><div><p class="panel-kicker">RECORDED WORK</p><h3 id="work-title">Latest work logs</h3></div>
+        <a [routerLink]="prefix() + '/work-logs'">View Work Log <span aria-hidden="true">→</span></a>
+      </div>
+      @if(panel('work').loading){<p role="status">Loading work…</p>}
+      @else if(panel('work').error){<p role="alert">{{panel('work').error}}</p>}
+      @else{@for(row of recentWork();track row.uid){<div class="equipment-row"><div><strong>{{row.equipmentName}} · {{row.operatorName}}</strong><small>{{row.rentalReference}} · {{(row.normalMinutes+row.extensionMinutes)/60}} h</small></div><a [routerLink]="[prefix()+'/rentals',row.rentalUid]" [queryParams]="{view:'work-logs',log:row.uid}">View →</a></div>}@empty{<p class="panel-state">No work recorded for this date.</p>}}
+    </section>
+  }
+
+  @if(access.can('can_view_equipments')) {
+    <section class="panel availability-panel" aria-labelledby="availability-title">
+      <div class="panel-heading"><div><p class="panel-kicker">PHYSICAL FLEET / NOW</p><h3 id="availability-title">Equipment availability</h3></div>
+        <a [routerLink]="prefix() + '/equipment'">View fleet <span aria-hidden="true">→</span></a>
+      </div>
+      @if(panel('availability').loading) { <p class="panel-state" role="status">Loading equipment availability…</p> }
+      @else if(panel('availability').error) { <p class="panel-state error" role="alert">{{ panel('availability').error }} <button type="button" (click)="refresh()">Retry</button></p> }
+      @else {
+        @if(availabilityCounts();as counts) { <div class="availability-stats"><div><strong>{{ counts.available }}</strong><span>Available to assign</span></div>
+          <div><strong>{{ counts.allocated }}</strong><span>Physically held</span></div><div><strong>{{ counts.unavailable }}</strong><span>Not operationally ready</span></div></div> }
+        @else { <p class="panel-state">{{ fleetTotal() === 0 ? 'No equipment in the fleet yet.' : 'Fleet totals are unavailable; showing a limited preview.' }}</p> }
+        @for(equipment of availability().slice(0,4);track equipment.equipmentUid) {
+          <div class="equipment-row"><div><strong>{{ equipment.code || 'Unknown code' }}</strong><small>{{ equipment.name || 'Equipment' }}</small></div>
+            <span>{{ equipment.operationallyReady === false ? 'Not ready' : equipment.physicallyHeld ? 'Held on rental' : equipment.availableForAssignment ? 'Available' : 'Status unavailable' }}</span>
+          </div>
+        }
+      }
+      @if(panel('availability').updatedAt) { <p class="updated">Evaluated now · Updated {{ formatDate(panel('availability').updatedAt,{hour:'2-digit',minute:'2-digit'}) }} · Distinct physical equipment</p> }
+    </section>
+  }
+
+  <section class="panel activity-panel" aria-labelledby="activity-title">
+    <div class="panel-heading"><div><p class="panel-kicker">YOUR ACCOUNT</p><h3 id="activity-title">Recent activity</h3></div></div>
+    @if(panel('activity').loading) { <p class="panel-state" role="status">Loading activity…</p> }
+    @else if(panel('activity').error) { <p class="panel-state error" role="alert">{{ panel('activity').error }} <button type="button" (click)="refresh()">Retry</button></p> }
+    @else {
+      @for(event of activity();track event.uid) { <div class="activity-row"><span class="activity-mark" aria-hidden="true"></span><div>
+        <strong>{{ event.actorName || event.actorEmail || 'Your account' }}</strong>
+        <p>{{ event.action || 'Updated' }} · {{ event.objectRepr || event.modelName || 'Record' }}</p>
+        <small>{{ formatDate(event.createdAt,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) }}</small>
+        @if(activityLink(event);as link) { <a [routerLink]="link" [queryParams]="activityParams(event)">Open record <span aria-hidden="true">→</span></a> }
+      </div></div> } @empty { <p class="panel-state">No recent activity for your account.</p> }
+    }
+    @if(panel('activity').updatedAt) { <p class="updated">Updated {{ formatDate(panel('activity').updatedAt,{hour:'2-digit',minute:'2-digit'}) }}</p> }
+  </section>
+</div>
+
+@if(!access.loading() && !access.can('can_view_rentals') && !access.can('can_view_workdays') && !access.can('can_view_breakdowns') && !access.can('can_view_equipments')) {
+  <p class="no-access">No operational registers are available for this account. Ask an administrator to review your access.</p>
+}

@@ -1,0 +1,35 @@
+@if(maintenance.loading()){<p role="status">Loading maintenance tasks…</p>}
+@if(maintenance.error()){<p role="alert">{{maintenance.error()}} <button type="button" (click)="reload()">Retry</button></p>}
+@if (!canView()) { <section class="denied"><h2>Maintenance unavailable</h2><p>Maintenance viewing access is required.</p></section> }
+@else {
+  <header class="page-header"><div><p class="kicker">FLEET / SERVICE CONTROL</p><h2>Maintenance</h2><p>Plan and record work against the physical fleet, separate from customer working hours.</p></div>
+    @if (canManage()) { <ea-button icon="plus" (pressed)="openForm()">Schedule maintenance</ea-button> }</header>
+  <div class="preview-label">Maintenance workspace data · Calendar-based tasks only. No meter readings, inventory or availability commands are inferred.</div>
+  @if (notice()) { <div class="notice" role="status">{{ notice() }}<button type="button" aria-label="Dismiss notice" (click)="notice.set(null)">×</button></div> }
+  <div class="metrics"><section><span>Overdue</span><strong>{{ metrics().overdue }}</strong><small>Scheduled tasks past their local due date</small></section>
+    <section><span>Due soon</span><strong>{{ metrics().dueSoon }}</strong><small>Today through the next 7 days</small></section>
+    <section><span>In progress</span><strong>{{ metrics().inProgress }}</strong><small>Started, awaiting completion</small></section></div>
+  <section class="panel"><div class="panel-head"><div><p class="kicker">MAINTENANCE REGISTER</p><h3>Service tasks</h3></div><span>{{ maintenance.total() }} results</span></div>
+    <pcw-tabs label="Maintenance task state" [options]="tabs" [active]="tab()" (activeChange)="setTab($event)"/>
+    <div class="filters"><ea-search-field label="Search tasks" placeholder="Reference, machine or title" [ngModel]="search()" (ngModelChange)="setFilter('search',$event)"/>
+      <ea-select label="Equipment" [searchable]="true" [options]="equipmentOptions()" [ngModel]="equipment()" (ngModelChange)="setFilter('equipment',$event)"/>
+      <ea-select label="Task type" [options]="typeOptions" [ngModel]="type()" (ngModelChange)="setFilter('type',$event)"/>
+      <ea-input label="Due date" type="date" [ngModel]="dueDate()" (ngModelChange)="setFilter('dueDate',$event)"/>
+      <button type="button" class="reset" (click)="resetFilters()">Reset filters</button></div>
+    @if (visible().length) { <div class="table-wrap"><table><thead><tr><th>Task reference</th><th>Physical equipment</th><th>Work description</th><th>Due date</th><th>State</th><th>Responsible</th><th></th></tr></thead>
+      <tbody>@for (row of visible(); track row.uid) { <tr><td><strong>{{ row.reference }}</strong><small>{{ row.type.toLowerCase() }}</small></td>
+        <td><strong>{{ row.equipmentName }}</strong><small>{{ row.equipmentCode }}</small></td><td class="title-cell"><strong>{{ row.title }}</strong>
+          @if (row.incidentUid && access.can('can_view_breakdowns')) { <small>Linked to {{ row.incidentUid }}</small> }</td><td><strong>{{ shortDate(row.dueDate) }}</strong><small>Calendar trigger</small></td>
+        <td><span class="badge" [class.urgent]="status(row)==='Overdue'" [class.active]="row.status==='IN_PROGRESS'">{{ status(row) }}</span></td>
+        <td>{{ row.assigneeName || 'Unassigned' }}</td><td class="actions"><a [routerLink]="[prefix+'/maintenance',row.uid]">View →</a>
+          @if (row.status==='SCHEDULED' && canManage()) { <button type="button" (click)="start(row)">Start</button> }</td></tr> }</tbody></table></div>
+      <div class="mobile-list">@for (row of visible(); track row.uid) { <article><div><strong>{{ row.reference }}</strong><span class="badge" [class.urgent]="status(row)==='Overdue'" [class.active]="row.status==='IN_PROGRESS'">{{ status(row) }}</span></div>
+        <h4>{{ row.title }}</h4><p>{{ row.equipmentName }} · {{ row.equipmentCode }}</p><small>Due {{ shortDate(row.dueDate) }} · {{ row.assigneeName || 'Unassigned' }}</small>
+        <footer><a [routerLink]="[prefix+'/maintenance',row.uid]">View task →</a>@if (row.status==='SCHEDULED' && canManage()) { <button type="button" (click)="start(row)">Start</button> }</footer></article> }</div>
+    } @else { <div class="empty"><strong>No tasks match this view</strong><p>Choose another state or clear the filters.</p><button type="button" (click)="resetFilters()">Clear filters</button></div> }
+    <div class="pagination"><span>Showing {{ maintenance.total()?(currentPage()-1)*8+1:0 }}–{{ Math.min(currentPage()*8,maintenance.total()) }} of {{ maintenance.total() }}</span>
+      <div><button type="button" [disabled]="currentPage()<=1" (click)="page.set(currentPage()-1)">←</button><span>Page {{ currentPage() }} of {{ pageCount() }}</span>
+        <button type="button" [disabled]="currentPage()>=pageCount()" (click)="page.set(currentPage()+1)">→</button></div></div>
+  </section>
+  <pcw-maintenance-form [open]="formOpen()" [busy]="busy()" [serverError]="formError()" (cancel)="closeForm()" (submitted)="save($event)"/>
+}

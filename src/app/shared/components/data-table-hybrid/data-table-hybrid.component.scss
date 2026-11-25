@@ -1,7 +1,6 @@
 .hybrid {
   position: relative;
   background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--r-card); overflow: hidden;
-  backdrop-filter: blur(var(--blur-card)); -webkit-backdrop-filter: blur(var(--blur-card)); box-shadow: var(--shadow-inset-hi);
 }
 .loading { position: absolute; top: 0; left: 0; right: 0; z-index: 2; }
 .column-action { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }

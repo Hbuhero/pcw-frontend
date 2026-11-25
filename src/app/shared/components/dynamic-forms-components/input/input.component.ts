@@ -103,19 +103,15 @@ export class InputComponent implements OnInit, ControlValueAccessor, OnChanges {
     this.disabled = isDisabled;
   }
   ngOnInit() {
-    //
-    this.group.addControl(
-      this.field?.key || 'id',
-      new UntypedFormControl('', [])
-    );
+    // Reuse a caller's control and its validators instead of replacing it.
+    const key = this.field?.key || 'id';
+    if (!this.group.contains(key)) this.group.addControl(key, new UntypedFormControl('', []));
     //  this.rowClass = this.field.rowClass === 'large' ? 'col-md-12' : 'col-md-6';
   }
 
   ngOnChanges() {
 
-    if (this.field?.disabled) {
-      this.group.controls[this.field.key as string].disable();
-    }
+    if (this.field?.disabled) this.group.get(this.field.key as string)?.disable();
   }
 
   fieldChange(v: any = null) {

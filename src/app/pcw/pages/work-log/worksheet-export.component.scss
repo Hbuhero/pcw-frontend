@@ -1,0 +1,92 @@
+:host {
+  --ink: #1C1B19; --rule: #D6D2C6; --yellow: #F2B705; --paper: #FAF9F5;
+  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  display: block; color: var(--ink);
+}
+.ex-wrap { margin: 0 calc(var(--pad-page, 24px) * -0.5); padding: 16px 12px 48px; background: #E4E2DA; border-radius: 12px; }
+.ex-bar { max-width: 794px; margin: 0 auto 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.ex-bar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ex-check { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; min-height: 44px; }
+.ex-check input { width: 18px; height: 18px; accent-color: var(--ink); }
+.ex-hint { font-size: 13px; color: #4A473F; }
+
+.ex-sheet { max-width: 794px; margin: 0 auto; box-sizing: border-box; padding: 36px 32px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 12%); display: flex; flex-direction: column; gap: 16px; }
+.ex-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
+.ex-head > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ex-kicker { font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #5E5B54; }
+.ex-head h1 { margin: 0; font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.ex-small { font-size: 11px; }
+.ex-period { font-size: 16px; white-space: nowrap; }
+
+.ex-key { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper); font-size: 10px; color: #4A473F; }
+.ex-key strong { color: var(--ink); }
+.ex-key .full { flex-basis: 100%; }
+.t-ext { color: #1D3F73; font-family: var(--mono); font-weight: 700; }
+.t-rep { color: #7A4A00; font-weight: 700; }
+.t-site { color: #6B3D8A; font-weight: 700; }
+
+.ex-table { border: 1px solid var(--ink); }
+.ex-row { display: grid; border-top: 1px solid var(--rule); }
+.ex-row.sunday { background: #F3F1EC; }
+.ex-th { background: var(--yellow); border-top: 0; border-bottom: 1px solid var(--ink); font-size: 10px; font-weight: 700; }
+.ex-th > div { padding: 6px 4px; }
+.ex-th .c-col { border-left: 1px solid var(--ink); display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; text-align: center; }
+.ex-th .c-col small { font-size: 9px; font-weight: 500; }
+.c-date { padding: 3px 6px; min-height: 26px; display: flex; align-items: center; font-size: 10px; font-weight: 500; }
+.ex-th .c-date { align-items: flex-end; font-weight: 700; }
+.bold { font-weight: 700; }
+.c-mark { position: relative; min-width: 0; min-height: 26px; border-left: 1px solid var(--rule); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+.tone-green { color: #14532D; } .tone-red { color: #9A2A12; } .tone-muted { color: #8A8676; }
+.corner-tr { position: absolute; top: 1px; right: 3px; font-size: 10px; line-height: 1; }
+.corner-bl { position: absolute; bottom: 1px; left: 3px; font-size: 10px; line-height: 1; }
+.corner-tl { position: absolute; top: 1px; left: 3px; font-size: 10px; line-height: 1; }
+.c-remarks { min-width: 0; border-left: 1px solid var(--rule); }
+.c-remarks ul { margin: 0; padding: 4px 6px 4px 18px; font-size: 9px; line-height: 1.35; overflow-wrap: anywhere; }
+.ex-foot { border-top: 1px solid var(--ink); background: var(--paper); }
+.ex-foot + .ex-foot { border-top: 1px solid var(--rule); }
+.c-num { padding: 6px 4px; border-left: 1px solid var(--rule); text-align: center; font: 600 10px var(--mono); }
+.c-blank { border-left: 1px solid var(--rule); }
+
+.ex-totals { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 2px solid var(--ink); font-size: 12px; }
+.ex-totals > div { display: flex; justify-content: space-between; }
+.ex-totals .grand { font-size: 15px; }
+.ex-totals strong { font-family: var(--mono); }
+
+.ex-events h2 { margin: 8px 0 6px; font-size: 12px; font-weight: 700; }
+.ev-row { display: grid; grid-template-columns: 56px 150px 84px minmax(0, 1fr); border-top: 1px solid var(--rule); font-size: 10px; }
+.ev-row.ex-th { border-top: 0; }
+.ev-row.cont { border-top: 1px solid var(--rule); }
+.ev-row > span { padding: 5px 6px; min-width: 0; overflow-wrap: anywhere; }
+.ev-row > span + span { border-left: 1px solid var(--rule); }
+.ev-row.ex-th > span + span { border-left-color: var(--ink); }
+.ev-type { font-weight: 600; }
+.ev-type[data-type='Replacement'] { color: #7A4A00; } .ev-type[data-type='Site move'] { color: #6B3D8A; }
+.ev-type[data-type='Off hire'] { color: #4A473F; } .ev-type[data-type='Remark'] { color: #1D3F73; }
+.ev-empty { padding: 8px 6px; font-size: 10px; color: #5E5B54; border-top: 1px solid var(--rule); }
+.ex-sign { margin-top: 16px; padding-top: 4px; border-top: 1px solid var(--ink); font-size: 10px; }
+
+.inv-table { border: 1px solid var(--ink); }
+.inv-row { display: grid; grid-template-columns: minmax(0, 1fr) 140px 110px; border-top: 1px solid var(--rule); font-size: 11px; }
+.inv-row.ex-th { border-top: 0; }
+.inv-row > span { padding: 8px; min-width: 0; }
+.inv-row > span + span { border-left: 1px solid var(--rule); }
+.inv-row.ex-th > span + span { border-left-color: var(--ink); }
+.right { text-align: right; } .num { font-family: var(--mono); }
+
+// Small screens: the A4 page scrolls sideways instead of squeezing the columns.
+@media (max-width: 767px) {
+  .ex-wrap { margin: 0; padding: 12px 0 32px; border-radius: 0; background: transparent; }
+  .ex-sheet { overflow-x: auto; padding: 20px 14px; }
+  .ex-table, .inv-table, .ex-key, .ex-events, .ex-totals { min-width: 640px; }
+  .ex-head { min-width: 0; flex-wrap: wrap; }
+}
+
+@page { size: A4 portrait; margin: 10mm 10mm 16mm; }
+@media print {
+  .no-print { display: none !important; }
+  .ex-wrap { margin: 0; padding: 0; background: #fff; border-radius: 0; }
+  .ex-sheet { max-width: none; padding: 0; box-shadow: none; overflow: visible; }
+  .ex-table, .inv-table, .ex-key, .ex-events, .ex-totals { min-width: 0; }
+  .keep { break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

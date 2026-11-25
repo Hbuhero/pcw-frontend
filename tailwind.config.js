@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
-// Every value points at an eAttendance token (src/styles/eattendance/*.css), so utilities
-// follow the dark/light theme switch on <html data-theme>.
+// Every value points at an Portico Construction Works token (src/styles/pcw/*.css), so utilities
+// follow the Portico light-theme contract.
 const tone = (v) => `color-mix(in oklab, var(${v}) calc(<alpha-value> * 100%), transparent)`;
 
 module.exports = {
@@ -39,7 +39,7 @@ module.exports = {
     },
     extend: {
       fontFamily: {
-        sans: ['Google Sans', 'Google Sans Text', 'Manrope', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
         card: 'var(--r-card)',

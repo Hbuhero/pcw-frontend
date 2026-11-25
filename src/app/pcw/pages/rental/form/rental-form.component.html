@@ -1,0 +1,85 @@
+<ea-dialog class="create-rental-dialog" [open]="open()" [width]="1050" ariaLabel="Create rental" (close)="cancel.emit()">
+  <ea-modal-header kicker="NEW AGREEMENT" title="Create rental" sub="Set the site, period and equipment for one rental agreement." (close)="cancel.emit()"/>
+  <div class="form-layout">
+    <form id="create-rental-form" class="fields-column" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if(error()) { <div class="form-alert" role="alert">{{ error() }}</div> }
+      @if(attempted() && (form.invalid || selectionError())) { <div class="form-alert" role="alert">Review the highlighted fields and equipment before creating this rental.</div> }
+
+      <section class="form-section" aria-labelledby="customer-section">
+        <div class="section-heading"><span class="step">01</span><div><h3 id="customer-section">Customer & site</h3><p>Where the equipment will work and who is hiring it.</p></div></div>
+        <div class="field-grid">
+          <div class="field-wide customer-field"><ea-select label="Customer" (searchChange)="repository.searchCustomers($event)" placeholder="Select customer" formControlName="customerUid"
+            [options]="customerOptions()" [searchable]="true" [required]="true" [error]="fieldError('customerUid')"/>
+            <button class="inline-link" type="button" (click)="addingCustomer.set(!addingCustomer())">{{ addingCustomer() ? 'Close new customer' : '+ New customer' }}</button></div>
+          @if(addingCustomer()) { <div class="new-customer field-wide">
+            <div class="new-customer-head"><strong>New customer</strong><span>Saved to the customer register and selected automatically.</span></div>
+            <div class="field-grid"><ea-input label="Customer name" [required]="true" [ngModel]="customerName()" [ngModelOptions]="{standalone:true}"
+              (ngModelChange)="customerName.set($event)"/>
+              <ea-input label="Phone" [required]="true" [ngModel]="customerPhone()" [ngModelOptions]="{standalone:true}" (ngModelChange)="customerPhone.set($event)"/>
+              <ea-input class="field-wide" type="email" label="Email" [ngModel]="customerEmail()" [ngModelOptions]="{standalone:true}" (ngModelChange)="customerEmail.set($event)"/></div>
+            @if(customerError()) { <p class="field-message" role="alert">{{ customerError() }}</p> }
+            <button type="button" class="small-action" (click)="addCustomer()">Add customer</button>
+          </div> }
+          <ea-input label="Site name" placeholder="e.g. Nyerere Road interchange" formControlName="siteName" [required]="true" [error]="fieldError('siteName')"/>
+          <ea-input label="Location / address" placeholder="Town, region or site address" formControlName="siteAddress"/>
+        </div>
+      </section>
+
+      <section class="form-section" aria-labelledby="period-section">
+        <div class="section-heading"><span class="step">02</span><div><h3 id="period-section">Rental period</h3><p>Every rental is open-ended and runs until it is ended. A planned end date is optional and never stops work logs.</p></div></div>
+        <div class="field-grid period-dates"><ea-input type="date" label="Start date" formControlName="startDate" [required]="true" [error]="fieldError('startDate')"/>
+          <ea-input type="date" label="Planned end date (optional)" formControlName="endDate" [min]="startDate()" [error]="fieldError('endDate')"
+            hint="For reference only; work can still be logged after it."/>
+        </div>
+      </section>
+
+      <section class="form-section" aria-labelledby="equipment-section">
+        <div class="section-heading"><span class="step">03</span><div><h3 id="equipment-section">Equipment</h3><p>Add one or more distinct physical machines. Agreed rates are copied at creation.</p></div></div>
+        <div class="equipment-picker"><ea-select label="Add equipment" (searchChange)="repository.searchEquipment($event)" placeholder="Choose eligible equipment" [ngModel]="candidateUid()" [ngModelOptions]="{standalone:true}"
+            (ngModelChange)="candidateUid.set($event)" [options]="choices()" [searchable]="true"/>
+          <button type="button" class="small-action" [disabled]="!candidateUid()" (click)="addEquipment()">Add item</button></div>
+        @if(missingRate()){<ea-select label="Currency for equipment without a catalogue price" [required]="true" [options]="currencies()" [ngModel]="currencyCode()" [ngModelOptions]="{standalone:true}" (ngModelChange)="currencyCode.set($event)"/>}
+        @if(selectionError()) { <p class="field-message equipment-error" role="alert" tabindex="-1">{{ selectionError() }}</p> }
+        @if(selectedRows().length) { <div class="selected-equipment">
+          @for(row of selectedRows();track row.uid) { <div class="equipment-item" [class.invalid]="row.reason || row.rateChanged">
+            <span class="equipment-icon" aria-hidden="true">{{ row.equipment?.code?.slice(0,2) || 'EQ' }}</span>
+            <div class="equipment-identity"><strong>{{ row.equipment?.code || 'Unavailable' }} · {{ row.equipment?.name || 'Equipment' }}</strong>
+              <small>Full-day rate reference · {{ money(row.referenceDailyRate,row.equipment?.currency || currencyCode()) }}</small>
+              @if(row.reason) { <em>{{ row.reason }}</em> }
+              @if(row.rateChanged) { <em>Rate reference changed. Review before saving.</em>
+                <button type="button" class="inline-link" (click)="reviewRate(row.uid)">Use current rate</button> }
+            </div>
+            <button type="button" class="remove-button" [attr.aria-label]="'Remove ' + (row.equipment?.code || 'equipment')" (click)="removeEquipment(row.uid)">Remove</button>
+          </div> }
+        </div> } @else { <p class="empty-equipment">No equipment added yet. Choose a machine above to begin.</p> }
+      </section>
+
+      <section class="form-section" aria-labelledby="payment-section">
+        <div class="section-heading"><span class="step">04</span><div><h3 id="payment-section">Operator payment</h3><p>One method applies to the entire rental. Operators are attributed in Work Log.</p></div></div>
+        <div class="radio-grid" role="radiogroup" aria-label="Operator payment method">
+          <label class="choice-card" [class.selected]="form.controls.paymentMode.value==='THROUGH_COMPANY'"><input type="radio" formControlName="paymentMode" value="THROUGH_COMPANY"/>
+            <span><strong>Through company</strong><small>Company handles operator payment</small></span></label>
+          <label class="choice-card" [class.selected]="form.controls.paymentMode.value==='PAID_ON_SITE'"><input type="radio" formControlName="paymentMode" value="PAID_ON_SITE"/>
+            <span><strong>Paid on site</strong><small>Customer pays the operator directly</small></span></label>
+        </div>
+      </section>
+
+      <section class="form-section notes-section" aria-labelledby="notes-section"><div class="section-heading"><span class="step">05</span><div><h3 id="notes-section">Notes</h3><p>Optional access, contact or work instructions.</p></div></div>
+        <ea-textarea label="Rental notes" placeholder="Add instructions for the operations team" formControlName="notes" [rows]="3"/>
+      </section>
+    </form>
+
+    <aside class="summary-column" aria-labelledby="summary-title"><div class="summary-card"><p class="summary-kicker">AGREEMENT AT A GLANCE</p><h3 id="summary-title">Rental summary</h3>
+      <dl><div><dt>Customer</dt><dd>{{ customerLabel() }}</dd></div><div><dt>Site</dt><dd>{{ siteLabel() }}</dd></div>
+        <div><dt>Period</dt><dd>Open-ended</dd></div>
+        <div><dt>Start</dt><dd>{{ date(startDate()) }}</dd></div>
+        @if(endDate()) { <div><dt>Planned end</dt><dd>{{ date(endDate()) }}</dd></div> }
+        <div><dt>Equipment</dt><dd>{{ selected().length }} {{ selected().length===1?'item':'items' }}</dd></div>
+        <div><dt>Operator payment</dt><dd>{{ paymentLabel() }}</dd></div></dl>
+      <div class="reference-rate"><span>Reference full-day equipment total</span><strong>{{ missingRate() ? 'Some rates unavailable' : referenceTotal()===null ? (selected().length?'View individual currencies':'Add equipment') : money(referenceTotal()) }}</strong>
+        <p>This is a daily rate reference, not the rental or invoice total. Final charges depend on recorded work, category and extensions. Operator amounts are tracked separately.</p></div>
+    </div></aside>
+  </div>
+  <div footer class="dialog-footer"><p>Fields marked * are required.</p><div><button type="button" class="cancel-button" [disabled]="busy()" (click)="cancel.emit()">Cancel</button>
+    <button type="button" class="submit-button" [disabled]="busy()" (click)="submit()">{{ busy() ? 'Creating…' : 'Create rental' }}</button></div></div>
+</ea-dialog>

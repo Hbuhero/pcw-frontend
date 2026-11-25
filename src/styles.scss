@@ -1,10 +1,8 @@
-// eAttendance global styles. Tokens first; everything after them reads the CSS variables.
-@use 'styles/eattendance/colors';
-@use 'styles/eattendance/typography';
-@use 'styles/eattendance/spacing';
-@use 'styles/eattendance/effects';
-@use 'styles/eattendance/base';
-
+@use 'styles/pcw/colors';
+@use 'styles/pcw/typography';
+@use 'styles/pcw/spacing';
+@use 'styles/pcw/effects';
+@use 'styles/pcw/base';
 @use './styles/variables' as *;
 @use './styles/theme' as *;
 @use './styles/basic-animation' as *;
@@ -12,22 +10,17 @@
 @use './styles/mod-mdc' as *;
 @use './styles/ea-fields' as *;
 @use './styles/vendors' as *;
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+h1, h2, h3, h4, h5, h6, p { margin: 0; }
 
-html,
-body {
-  height: 100%;
-  overflow: hidden;
-}
-
-body {
-  font-size: var(--fs-body);
-  line-height: 1.45;
-}
-
-h1, h2, h3, h4, h5, h6, p {
-  margin: 0;
+// Printing the work sheet report/invoice: hide the app chrome so only the page prints.
+@media print {
+  body.ws-print { background: #fff !important; }
+  body.ws-print pcw-shell { display: block !important; min-height: 0 !important; background: #fff !important; }
+  body.ws-print pcw-shell .rail, body.ws-print pcw-shell ea-top-bar, body.ws-print pcw-shell .page-heading,
+  body.ws-print pcw-shell .preview-note, body.ws-print pcw-shell .access-error, body.ws-print pcw-shell .skip,
+  body.ws-print ngx-loading-bar, body.ws-print ea-confirm-host { display: none !important; }
+  body.ws-print pcw-shell main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
 }

@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "attendance-frontend": {
+    "pcw-frontend": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -27,10 +27,15 @@
           "options": {
             "outputPath": {
               "base": "dist",
-              "browser": "attendance-frontend"
+              "browser": "pcw-frontend"
             },
             "index": "src/index.html",
             "browser": "src/main.ts",
+            "optimization": {
+              "scripts": true,
+              "styles": true,
+              "fonts": {"inline": false}
+            },
             "polyfills": [
               "zone.js"
             ],
@@ -111,15 +116,18 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "poll": 1000
+          },
           "configurations": {
             "production": {
-              "buildTarget": "attendance-frontend:build:production"
+              "buildTarget": "pcw-frontend:build:production"
             },
             "development": {
-              "buildTarget": "attendance-frontend:build:development"
+              "buildTarget": "pcw-frontend:build:development"
             },
             "test": {
-              "buildTarget": "attendance-frontend:build:test"
+              "buildTarget": "pcw-frontend:build:test"
             }
           },
           "defaultConfiguration": "development"
@@ -127,7 +135,7 @@
         "extract-i18n": {
           "builder": "@angular/build:extract-i18n",
           "options": {
-            "buildTarget": "attendance-frontend:build"
+            "buildTarget": "pcw-frontend:build"
           }
         },
         "test": {
@@ -149,7 +157,6 @@
               }
             ],
             "styles": [
-              "node_modules/aos/dist/aos.css",
               "src/styles.scss",
               "./node_modules/mapbox-gl/dist/mapbox-gl.css"
             ],

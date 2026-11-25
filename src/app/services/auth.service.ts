@@ -1,7 +1,7 @@
 import {LoggingService} from './logging.service';
 import {environment} from '../../environments/environment';
 import {Injectable} from '@angular/core';
-import {HttpClient, HttpHeaders} from '@angular/common/http';
+import {HttpClient, HttpHeaders, HttpParams} from '@angular/common/http';
 import {NgxPermissionsService} from 'ngx-permissions';
 import {BehaviorSubject, firstValueFrom} from 'rxjs';
 import {NotificationService} from './notification.service';
@@ -56,13 +56,21 @@ export class AuthService {
 
   async login(formData: any): Promise<AuthTokenModel> {
     const headers = new HttpHeaders({
-      'Content-Type': 'application/json',
+      'Content-Type': 'application/x-www-form-urlencoded',
       Accept: 'application/json',
     });
+    let body = new HttpParams()
+      .set('grant_type', 'password')
+      .set('username', formData.username)
+      .set('password', formData.password)
+      .set('client_id', environment.OAUTH_CLIENT_ID);
+    if (formData.otp) {
+      body = body.set('otp', formData.otp);
+    }
 
     try {
       const tokenDetails = await firstValueFrom(
-        this.http.post<AuthTokenModel>(environment.AUTH_SERVER_URL + '/api/auth/login/', formData, {headers})
+        this.http.post<AuthTokenModel>(environment.AUTH_SERVER_URL + '/oauth2/access_token', body.toString(), {headers})
       );
       if (tokenDetails?.access_token) {
         this.persistAuthTokens(tokenDetails);
@@ -80,10 +88,15 @@ export class AuthService {
    */
   persistAuthTokens(details: AuthTokenModel): void {
     this.storageService.set('currentClient', details.access_token);
-    this.storageService.set('refreshToken', details.refresh_token);
-    this.storageService.set('expiry', details.access_expires_at);
-    this.storageService.set('refreshExpiry', details.refresh_expires_at);
-    this.storageService.set('userType', details?.user?.user_type);
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    const expiry = details.access_expires_at ?? nowSeconds + (details.expires_in ?? 3600);
+    const refreshToken = details.refresh_token ?? this.storageService.get('refreshToken');
+    this.storageService.set('refreshToken', refreshToken);
+    this.storageService.set('expiry', expiry);
+    this.storageService.remove('refreshExpiry');
+    if (details.user?.user_type) {
+      this.storageService.set('userType', details.user.user_type);
+    }
 
     this.monitorRefreshToken();
   }
@@ -99,13 +112,17 @@ export class AuthService {
     this.isRefreshing = true;
 
     const headers = new HttpHeaders({
-      'Content-Type': 'application/json',
+      'Content-Type': 'application/x-www-form-urlencoded',
       Accept: 'application/json',
     });
+    const body = new HttpParams()
+      .set('grant_type', 'refresh_token')
+      .set('refresh_token', refresh)
+      .set('client_id', environment.OAUTH_CLIENT_ID);
 
     try {
       const tokenDetails = await firstValueFrom(
-        this.http.post<AuthTokenModel>(environment.AUTH_SERVER_URL + '/api/auth/refresh/', {refresh_token: refresh}, {headers})
+        this.http.post<AuthTokenModel>(environment.AUTH_SERVER_URL + '/oauth2/access_token', body.toString(), {headers})
       );
 
       if (tokenDetails?.access_token) {
@@ -131,26 +148,17 @@ export class AuthService {
 
     const nowSeconds = Math.floor(Date.now() / 1000);
     const accessExpiry: number = this.storageService.get('expiry');
-    const refreshExpiry: number = this.storageService.get('refreshExpiry');
-
-    // Refresh token is already expired → the session can no longer be restored
-    if (refreshExpiry <= nowSeconds) {
-      this.handleExpiredSession();
-      return;
-    }
-
     // Access token expired, or expiring within the buffer window → refresh now
-    if (accessExpiry - nowSeconds <= this.ACCESS_REFRESH_BUFFER_SECONDS) {
+    if (!accessExpiry || accessExpiry - nowSeconds <= this.ACCESS_REFRESH_BUFFER_SECONDS) {
       if (!this.isRefreshing) {
         this.refreshToken();
       }
       return;
     }
 
-    // Otherwise schedule the next check for the sooner of the two expiries
+    // The backend decides refresh-token expiry; check again before the access token expires.
     const secondsUntilRefresh = accessExpiry - nowSeconds - this.ACCESS_REFRESH_BUFFER_SECONDS;
-    const secondsUntilRefreshExpiry = refreshExpiry - nowSeconds;
-    this.scheduleRefreshCheck(Math.min(secondsUntilRefresh, secondsUntilRefreshExpiry));
+    this.scheduleRefreshCheck(secondsUntilRefresh);
   }
 
   async logout(): Promise<void> {
@@ -165,16 +173,17 @@ export class AuthService {
       return;
     }
 
-    const body = {access_token: accessToken};
-
     const headers = new HttpHeaders({
-      'Content-Type': 'application/json',
+      'Content-Type': 'application/x-www-form-urlencoded',
       Accept: 'application/json',
     });
+    const body = new HttpParams()
+      .set('token', accessToken)
+      .set('client_id', environment.OAUTH_CLIENT_ID);
 
     try {
       await firstValueFrom(
-        this.http.post(environment.AUTH_SERVER_URL + '/api/auth/logout/', body, {headers})
+        this.http.post(environment.AUTH_SERVER_URL + '/oauth2/revoke_token', body.toString(), {headers})
       );
 
       this.notificationService.successSnackbar('You are signed out.');
@@ -289,7 +298,7 @@ export class AuthService {
 
       if (errorDescription === null) {
         message =
-          'Your account has no access to eAttendance. Ask your System Administrator to assign a role.';
+          'Your account has no access to Portico Construction Works. Ask your System Administrator to assign a role.';
       }
     }
     if (errorCode === 404) {

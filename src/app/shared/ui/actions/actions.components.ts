@@ -1,7 +1,6 @@
 import {ChangeDetectionStrategy, Component, computed, input, output, signal} from '@angular/core';
 import {IconComponent} from '../core/icon.component';
-import {onTone, Tone, toneColor} from '../tone';
-import {LoaderComponent} from '../feedback/loader.component';
+import {onTone, Tone, toneColor, toneSurface} from '../tone';
 
 const SIZES = {
   lg: {icon: 16},
@@ -29,48 +28,32 @@ export type ButtonSize = keyof typeof SIZES;
     '[class.glow]': 'glow()',
     '[style.--tone]': 'toneC()',
     '[style.--on]': 'onC()',
+    '[style.--soft-surface]':'softSurface()',
   },
   template: `
-    <button [type]="type()" [disabled]="disabled()" (click)="pressed.emit($event)">
+    <button [type]="type()" [disabled]="disabled() || busy()" [attr.aria-busy]="busy()" (click)="pressed.emit($event)">
+      @if (busy()) { <span class="spinner" aria-hidden="true"></span> }
       @if (icon()) { <ea-icon [name]="icon()!" [size]="iconSize()" [stroke]="2.6"/> }
       <ng-content/>
       @if (iconRight()) { <ea-icon [name]="iconRight()!" [size]="iconSize() - 2" [stroke]="2.6"/> }
     </button>
   `,
   styles: [`
-    :host { display: inline-flex; flex-shrink: 0; }
-    :host(.block) { display: flex; flex: 1; width: 100%; }
-    button {
-      display: inline-flex; align-items: center; justify-content: center; width: 100%;
-      border-radius: var(--r-pill); border: 1px solid transparent;
-      font: 700 13.5px/1.2 var(--font); white-space: nowrap; cursor: pointer;
-      transition: filter .15s, background .15s, transform .1s;
-    }
-    button:active:not(:disabled) { transform: scale(.98); }
-    button:disabled { opacity: .45; cursor: not-allowed; }
-    button:focus-visible { outline: none; box-shadow: var(--ring-focus); }
-
-    :host(.s-lg) button { padding: 13px 22px; font-size: 13.5px; gap: 8px; }
-    :host(.s-md) button { padding: 11px 18px; font-size: 12.5px; gap: 7px; }
-    :host(.s-sm) button { padding: 8px 15px; font-size: 12px; gap: 6px; }
-    :host(.s-xs) button { padding: 7px 15px; font-size: 12px; gap: 6px; }
-
-    :host(.v-primary) button { background: var(--accent); color: var(--accent-on); }
-    :host(.v-primary.glow) button { box-shadow: var(--shadow-accent); }
-    :host(.v-tone) button { background: var(--tone); color: var(--on); }
-    :host(.v-primary) button:hover:not(:disabled), :host(.v-tone) button:hover:not(:disabled) { filter: brightness(1.07); }
-
-    :host(.v-secondary) button { background: var(--glass); color: var(--text-1); border-color: var(--glass-border); }
-    :host(.v-secondary) button:hover:not(:disabled) { background: var(--glass-hi); }
-    :host(.v-ghost) button { background: var(--glass-2); color: var(--text-1); border-color: var(--glass-border); }
-    :host(.v-ghost) button:hover:not(:disabled) { background: var(--glass); }
-    :host(.v-soft) button {
-      background: color-mix(in oklab, var(--tone) 14%, transparent); color: var(--tone);
-      border-color: color-mix(in oklab, var(--tone) 32%, transparent);
-    }
-    :host(.v-soft) button:hover:not(:disabled) { background: color-mix(in oklab, var(--tone) 22%, transparent); }
-  `],
-})
+    :host { display:inline-flex; flex-shrink:0; } :host(.block) { display:flex; flex:1; width:100%; }
+    button { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; width:100%; padding:10px 32px; border-radius:8px; border:1px solid transparent; font:500 14px/20px var(--font); cursor:pointer; transition:background var(--duration-fast); }
+    button:disabled { opacity:.55; cursor:not-allowed; } button:focus-visible { outline:none; box-shadow:var(--ring-focus); }
+    :host(.v-primary) button { background:var(--color-accent); color:var(--color-on-accent); }
+    :host(.v-primary) button:hover:not(:disabled) { background:var(--color-accent-hover); }
+    :host(.v-primary) button:active:not(:disabled) { background:var(--color-accent-pressed); }
+    :host(.v-tone) button { background:var(--tone); color:var(--on); }
+    :host(.v-secondary) button { background:white; color:var(--color-text); border-color:var(--color-border-control); }
+    :host(.v-ghost) button { background:transparent; color:var(--color-accent-ink); }
+    :host(.v-secondary) button:hover:not(:disabled), :host(.v-ghost) button:hover:not(:disabled) { background:var(--color-surface-subtle); }
+    :host(.v-soft) button { background:var(--soft-surface); color:var(--tone); border-color:var(--color-border); }
+    .spinner { position:absolute; left:12px; width:16px; height:16px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin 1s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @media(prefers-reduced-motion:reduce) { .spinner { animation:none; } }
+  `],})
 export class ButtonComponent {
   readonly variant = input<ButtonVariant>('primary');
   readonly size = input<ButtonSize>('lg');
@@ -80,14 +63,16 @@ export class ButtonComponent {
   readonly block = input(false);
   readonly elevated = input<boolean | null>(null);
   readonly disabled = input(false);
+  readonly busy = input(false);
   readonly type = input<'button' | 'submit' | 'reset'>('button');
   /** Click on the inner button (never fires while disabled). */
   readonly pressed = output<MouseEvent>();
 
   protected readonly iconSize = computed(() => SIZES[this.size()]?.icon ?? 16);
-  protected readonly glow = computed(() => this.variant() === 'primary' && this.elevated() !== false && this.size() === 'lg' && !this.block());
+  protected readonly glow = computed(() => false);
   protected readonly toneC = computed(() => toneColor(this.tone() || 'accent'));
   protected readonly onC = computed(() => onTone(this.tone()));
+  protected readonly softSurface=computed(()=>toneSurface(this.tone() || 'accent'));
 }
 
 /** Round glass button holding one icon. */
@@ -105,7 +90,7 @@ export class ButtonComponent {
   styles: [`
     :host { display: inline-flex; flex-shrink: 0; }
     button {
-      display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; min-width:44px; min-height:44px;
       border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--glass-border);
       transition: background .15s;
     }
@@ -116,7 +101,7 @@ export class ButtonComponent {
 })
 export class IconButtonComponent {
   readonly icon = input.required<string>();
-  readonly size = input(34);
+  readonly size = input(44);
   readonly iconSize = input<number | null>(null);
   readonly stroke = input(2);
   readonly label = input('');
@@ -140,9 +125,9 @@ export class IconButtonComponent {
   styles: [`
     :host { display: inline-flex; }
     button {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px 6px 9px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; min-height:44px; cursor: pointer;
       border-radius: var(--r-pill); background: var(--glass-2); border: 1px solid var(--glass-border);
-      font: 700 12.5px var(--font); color: var(--text-2);
+      font: 500 14px var(--font); color: var(--text-2);
     }
     button:hover { background: var(--glass); }
   `],
@@ -159,21 +144,19 @@ export class BackButtonComponent {
 @Component({
   selector: 'ea-save-area',
   standalone: true,
-  imports: [ButtonComponent, LoaderComponent],
+  imports: [ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {'[class.bordered]': 'bordered()'},
   template: `
-    @if (saving()) {
-      <ea-loader [inline]="true" [label]="savingText()"/>
-    } @else if (asking()) {
+    @if (asking()) {
       <div class="question">{{ confirmText() }}</div>
       <ea-button size="md" [type]="type()" (pressed)="asking.set(false); save.emit()">Yes, continue</ea-button>
       <ea-button size="md" variant="secondary" (pressed)="asking.set(false)">No</ea-button>
     } @else {
-      <ea-button [block]="true" [icon]="saveIcon()" [disabled]="disabled()" [type]="confirmFirst() ? 'button' : type()"
+      <ea-button [block]="true" [icon]="saveIcon()" [disabled]="disabled()" [busy]="saving()" [type]="confirmFirst() ? 'button' : type()"
                  (pressed)="confirmFirst() ? asking.set(true) : save.emit()">{{ saveText() }}</ea-button>
       @if (showCancel()) {
-        <ea-button variant="secondary" class="cancel" (pressed)="cancel.emit()">{{ cancelText() }}</ea-button>
+        <ea-button variant="secondary" class="cancel" [disabled]="saving()" (pressed)="cancel.emit()">{{ cancelText() }}</ea-button>
       }
     }
   `,
@@ -181,7 +164,6 @@ export class BackButtonComponent {
     :host { flex-shrink: 0; padding: 16px 24px; display: flex; align-items: center; gap: 10px; min-height: 79px; }
     :host(.bordered) { border-top: 1px solid var(--rule); }
     .question { flex: 1; font-size: 12.5px; font-weight: 700; color: var(--text-2); }
-    .cancel ::ng-deep button { padding: 13px 20px; }
   `],
 })
 export class SaveAreaComponent {
@@ -241,7 +223,7 @@ export interface SegmentedOption<T = string> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @for (o of options(); track o.value) {
-      <button type="button" [class.on]="o.value === value()" (click)="valueChange.emit(o.value)">{{ o.label }}</button>
+      <button type="button" [class.on]="o.value === value()" [attr.aria-pressed]="o.value === value()" (click)="valueChange.emit(o.value)">{{ o.label }}</button>
     }
   `,
   styles: [`
@@ -250,8 +232,8 @@ export interface SegmentedOption<T = string> {
       border-radius: var(--r-pill); background: var(--glass-2); border: 1px solid var(--glass-border);
     }
     button {
-      padding: 6px 13px; border-radius: var(--r-pill); border: 0; background: transparent; cursor: pointer;
-      font: 700 11.5px var(--font); color: var(--text-3); white-space: nowrap; transition: background .15s, color .15s;
+      padding: 10px 16px; min-height:44px; border-radius: var(--r-pill); border: 0; background: transparent; cursor: pointer;
+      font: 500 14px var(--font); color: var(--text-3); white-space: nowrap; transition: background .15s, color .15s;
     }
     button.on { background: var(--accent); color: var(--accent-on); }
   `],

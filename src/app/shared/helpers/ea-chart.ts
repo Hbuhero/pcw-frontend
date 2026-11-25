@@ -1,5 +1,5 @@
 /**
- * ApexCharts styling from the eAttendance tokens (README › Charts, REDESIGN_PLAN.md §5):
+ * ApexCharts styling from the Portico Construction Works tokens (README › Charts, REDESIGN_PLAN.md §5):
  * font var(--font), grid --rule, axis labels --text-4 10px 700, series accent + status colours,
  * legends below the plot, tooltips on the current theme. Apex needs resolved colours, so tokens
  * are read from <html> at call time; call again after a theme switch.

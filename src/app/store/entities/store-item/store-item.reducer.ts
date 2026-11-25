@@ -2,6 +2,7 @@ import {createFeature, createReducer, on, Store} from '@ngrx/store';
 import {createEntityAdapter, EntityAdapter, EntityState} from '@ngrx/entity';
 import {StoreItem, StoreItemEntity} from './store-item.model';
 import {StoreItemActions} from './store-item.actions';
+import {AuthUserActions} from '../uaa/auth-user.actions';
 import * as _ from "lodash";
 
 export const storeItemsFeatureKey = 'storeItems';
@@ -121,8 +122,9 @@ export const reducer = createReducer(
     }
   ),
   on(StoreItemActions.clearStoreItems,
-    state => adapter.removeAll(state)
+    () => initialState
   ),
+  on(AuthUserActions.logout, () => initialState),
 );
 
 export const storeItemsFeature = createFeature({

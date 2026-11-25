@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, computed, input} from '@angular/core';
-import {band, rnd, Tone, toneColor} from '../tone';
+import {band, rnd, Tone, toneColor, toneSurface} from '../tone';
 
 /** Uppercase label above a title: 10px 700, +1.1px tracking, --text-4. */
 @Component({
@@ -20,13 +20,13 @@ export class KickerComponent {
   readonly spacing = input(1.1);
 }
 
-/** Frosted panel: glass fill, hairline border, 16px blur, inset highlight, 22 radius. */
+/** White contract panel; the legacy selector is retained for compatibility. */
 @Component({
   selector: 'ea-glass-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '[style.padding.px]': 'flush() ? 0 : padding()',
+    '[style.--card-padding.px]': 'padding()',
     '[style.border-radius.px]': 'radius()',
     '[class.flush]': 'flush()',
     '[class.clickable]': 'clickable()',
@@ -35,20 +35,19 @@ export class KickerComponent {
   styles: [`
     :host {
       display: block;
+      padding:var(--card-padding);
       background: var(--glass);
       border: 1px solid var(--glass-border);
-      backdrop-filter: blur(var(--blur-card));
-      -webkit-backdrop-filter: blur(var(--blur-card));
-      box-shadow: var(--shadow-inset-hi);
       min-width: 0;
     }
-    :host(.flush) { overflow: hidden; }
+    :host(.flush) { overflow:hidden; padding:0; }
+    @media(max-width:767px) { :host:not(.flush) { padding:min(var(--card-padding),16px); } }
     :host(.clickable) { cursor: pointer; }
   `],
 })
 export class GlassCardComponent {
-  readonly padding = input(20);
-  readonly radius = input(22);
+  readonly padding = input(24);
+  readonly radius = input(16);
   readonly flush = input(false);
   readonly clickable = input(false);
 }
@@ -69,7 +68,7 @@ export class GlassCardComponent {
   styles: [`
     :host {
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-      border-radius: var(--r-pill); font-weight: 700;
+      border-radius:50%; font-weight: 600;
     }
     :host(.v-person) { background: var(--avatar); border: 1px solid var(--glass-border); color: var(--avatar-fg); }
     :host(.v-accent) {
@@ -96,17 +95,17 @@ export class AvatarComponent {
   selector: 'ea-status-chip',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {'[style.--tone]': 'c()', '[class]': `'s-' + size()`},
+  host: {'[style.--tone]': 'c()', '[style.--status-surface]':'surface()', '[class]': `'s-' + size()`},
   template: `<ng-content/>`,
   styles: [`
     :host {
       display: inline-flex; align-items: center; flex-shrink: 0; white-space: nowrap;
-      padding: 4px 11px; border-radius: var(--r-pill); font-size: 11px; font-weight: 700;
+      padding:4px 8px; border-radius:4px; font-size:12px; line-height:16px; font-weight:500;
       color: var(--tone);
-      background: color-mix(in oklab, var(--tone) 14%, transparent);
-      border: 1px solid color-mix(in oklab, var(--tone) 32%, transparent);
+      background:var(--status-surface);
+      border:1px solid var(--color-border);
     }
-    :host(.s-sm) { padding: 4px 10px; font-size: 10.5px; }
+    :host(.s-sm) { padding: 4px 8px; font-size:12px; }
     :host(.s-lg) { padding: 5px 12px; }
   `],
 })
@@ -114,6 +113,7 @@ export class StatusChipComponent {
   readonly tone = input<Tone | string>('green');
   readonly size = input<'sm' | 'md' | 'lg'>('md');
   protected readonly c = computed(() => toneColor(this.tone()));
+  protected readonly surface=computed(()=>toneSurface(this.tone()));
 }
 
 /** 7px track with a banded fill and a bold percentage label. */

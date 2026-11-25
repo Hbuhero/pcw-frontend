@@ -1,0 +1,24 @@
+:root, [data-theme="light"], [data-theme="dark"] {
+  color-scheme: light;
+  --color-canvas: #F3F3F2; --color-surface: #FFFFFF; --color-surface-subtle: #F8F8F6;
+  --color-text: #080804; --color-text-secondary: #62665F; --color-text-muted: #72766F;
+  --color-border: #E3E3E3; --color-border-control: #A7ABA2;
+  --color-accent: #E4F468; --color-accent-hover: #D5E65A; --color-accent-pressed: #C5D64E;
+  --color-accent-soft: #F7FCD2; --color-accent-ink: #4E5C00; --color-on-accent: #080804;
+  --color-success: #36704A; --color-success-soft: #EDF6EE;
+  --color-warning: #865E0A; --color-warning-soft: #FFF6DB; --color-danger: #B93838; --color-danger-soft: #FFF0F0;
+  --color-disabled: #E8E9E5; --color-focus: #536300;
+  --overlay: rgb(8 8 4 / 52%);
+  /* Compatibility aliases for retained starter components. */
+  --page: var(--color-canvas); --page-solid: var(--color-canvas); --text-1: var(--color-text);
+  --text-2: var(--color-text-secondary); --text-3: var(--color-text-muted); --text-4: var(--color-text-muted);
+  --glass: var(--color-surface); --glass-2: var(--color-surface-subtle); --glass-border: var(--color-border); --glass-hi: var(--color-accent-soft);
+  --drawer: var(--color-surface); --scrim: var(--overlay); --rule: var(--color-border); --rule-dash: var(--color-border); --track: var(--color-surface-subtle);
+  --accent: var(--color-accent-ink); --accent-on: var(--color-on-accent); --green: var(--color-success);
+  --amber: var(--color-warning); --rose: var(--color-danger); --violet: var(--color-text-secondary);
+  --on-tone: #FFFFFF; --on-amber: #FFFFFF; --avatar: var(--color-surface-subtle); --avatar-fg: var(--color-text);
+  --surface-page: var(--color-canvas); --surface-card: var(--color-surface); --surface-sunken: var(--color-surface-subtle);
+  --surface-overlay: var(--color-surface); --border-card: var(--color-border); --status-ok: var(--color-success);
+  --status-warn: var(--color-warning); --status-bad: var(--color-danger); --status-info: var(--color-accent-ink); --status-admin: var(--color-text-secondary);
+  --link: var(--color-accent-ink); --link-hover: #374400; --brand-mark: url('/assets/brand/pcw-icon.svg'); --glass-shadow: none;
+}

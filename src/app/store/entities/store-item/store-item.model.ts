@@ -40,7 +40,7 @@ export interface StoreItemFiltering {
 }
 
 
-/** Keys of the generic paginated cache. One per eAttendance record type. */
+/** Keys of the generic paginated cache. One per Portico Construction Works record type. */
 export enum StoreItemEntity {
   pagination = 'pagination',
   language = 'language',
@@ -72,4 +72,20 @@ export enum StoreItemEntity {
   roleTemplate = 'roleTemplate',
   auditLog = 'auditLog',
   report = 'report',
+  customer = 'customer',
+  currency = 'currency',
+  equipment = 'equipment',
+  operator = 'operator',
+  dashboardRental = 'dashboardRental',
+  dashboardAvailability = 'dashboardAvailability',
+  dashboardBreakdown = 'dashboardBreakdown',
+  dashboardActivity = 'dashboardActivity',
+  rental = 'rental',
+  workLog = 'workLog',
+  workLogMissing = 'workLogMissing',
+  equipmentAssignment = 'equipmentAssignment',
+  dashboardWorkLog = 'dashboardWorkLog',
+  dashboardMissing = 'dashboardMissing',
+  workLogIncident = 'workLogIncident',
+  maintenance = 'maintenance',
 }

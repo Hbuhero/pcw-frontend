@@ -5,6 +5,7 @@ export const environment: EnvInterface = {
   enableLogs: false,
   INDEXED_DB_VERSION: 1,
   AUTH_SERVER_URL: 'https://gateway.attendance.example',
+  OAUTH_CLIENT_ID: 'yUyRtC6gb6JZwt3KpRDU6qg3lr5z63mTEACfXvHd',
   SERVER_URL: 'https://gateway.attendance.example',
   SERVER_WS_URL: 'wss://gateway.attendance.example/graphql_subscription',
   MEDIA_URL: 'https://gateway.attendance.example/api/uploads',

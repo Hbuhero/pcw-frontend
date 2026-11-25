@@ -1,3 +1,4 @@
+import {RouterLink} from '@angular/router';
 import {
   ChangeDetectionStrategy, Component, computed, ElementRef, HostListener, inject, input, output, signal,
 } from '@angular/core';
@@ -7,6 +8,7 @@ import {IconButtonComponent} from '../actions/actions.components';
 import {Tone, toneColor} from '../tone';
 
 export interface NavChild {
+  icon?:string;
   key: string;
   label: string;
   badge?: string | null;
@@ -32,140 +34,59 @@ export interface NavUser {
   initials: string;
 }
 
-/**
- * 256px glass-2 sidebar: brand block, modules with expandable sub-pages and tone badges,
- * signed-in user at the foot. A module with one page renders as a single row.
- */
+/** Dark, grouped navigation rail. Links remain real links on desktop and in the drawer. */
 @Component({
-  selector: 'ea-sidebar',
-  standalone: true,
-  imports: [IconComponent, AvatarComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="brand">
-      <div class="mark"></div>
-      <div class="words">
-        <div class="name">{{ title() }}</div>
-        <div class="line">{{ subtitle() }}</div>
-      </div>
-    </div>
-    <div class="mods">
-      @for (m of modules(); track m.key) {
-        @let kids = m.children || [];
-        @let single = !kids.length;
-        @let isActive = single ? active() === m.key : hasActive(kids);
-        @let isOpen = !single && (!!open()[m.key] || isActive);
-        <div class="mod">
-          <div class="row" [class.active]="isActive" [class.single]="single" role="button" tabindex="0"
-               (click)="click(m, single, isOpen, isActive)" (keydown.enter)="click(m, single, isOpen, isActive)">
-            <ea-icon [name]="m.icon" [size]="17" [color]="isActive ? 'var(--accent)' : 'var(--text-3)'" [stroke]="1.9"/>
-            <span class="label">{{ m.label }}</span>
-            @if (m.badge && !isOpen) {
-              <div class="badge" [style.--tone]="tc(m.badgeTone || 'rose')" [class.amber]="m.badgeTone === 'amber'">{{ m.badge }}</div>
+  selector:'ea-sidebar', standalone:true, imports:[RouterLink, IconComponent, AvatarComponent], changeDetection:ChangeDetectionStrategy.OnPush,
+  template:`
+    <a class="brand" [routerLink]="prefix() + '/dashboard'" (click)="select.emit('dashboard')">
+      <img src="/assets/brand/pcw-icon.svg" width="32" height="32" alt=""/>
+      <span><strong>{{ title() }}</strong><small>{{ subtitle() }}</small></span>
+    </a>
+    <nav aria-label="Main navigation">
+      @for (module of modules(); track module.key) {
+        <div class="group">
+          @if (module.children?.length) {
+            <h2>{{ module.label }}</h2>
+            @for (child of module.children; track child.key) {
+              <a [routerLink]="prefix() + '/' + (child.route || child.key)" [class.active]="active() === child.key"
+                [attr.aria-current]="active() === child.key ? 'page' : null" (click)="select.emit(child.key)">
+                <ea-icon [name]="child.icon || module.icon" [size]="18"/><span>{{ child.label }}</span>
+              </a>
             }
-            @if (!single) {
-              <ea-icon name="chevronDown" [size]="12" color="var(--text-4)" [stroke]="2.6" class="chev" [class.up]="isOpen"/>
-            }
-          </div>
-          @if (isOpen) {
-            <div class="kids">
-              @for (c of kids; track c.key) {
-                <div class="kid" [class.on]="c.key === active()" role="button" tabindex="0"
-                     (click)="select.emit(c.key)" (keydown.enter)="select.emit(c.key)">
-                  <span class="label">{{ c.label }}</span>
-                  @if (c.badge) { <div class="kbadge" [style.color]="tc(c.badgeTone || 'rose')">{{ c.badge }}</div> }
-                </div>
-              }
-            </div>
+          } @else {
+            <a [routerLink]="prefix() + '/' + (module.route || module.key)" [class.active]="active() === module.key"
+              [attr.aria-current]="active() === module.key ? 'page' : null" (click)="select.emit(module.key)">
+              <ea-icon [name]="module.icon" [size]="18"/><span>{{ module.label }}</span>
+            </a>
           }
         </div>
       }
-    </div>
+    </nav>
     @if (user(); as u) {
-      <div class="user" [class.clickable]="userMenu()" (click)="userClick.emit()">
-        <ea-avatar [initials]="u.initials"/>
-        <div class="who">
-          <div class="un">{{ u.name }}</div>
-          <div class="ur">{{ u.role }}</div>
-        </div>
-        @if (userMenu()) { <ea-icon name="logout" [size]="15" color="var(--text-4)" [stroke]="2.2"/> }
+      <div class="user"><ea-avatar [initials]="u.initials"/><span>{{ u.name }}<small>{{ u.role }}</small></span>
+        @if (userMenu()) { <button type="button" aria-label="Sign out" (click)="userClick.emit()"><ea-icon name="logout" [size]="18"/></button> }
       </div>
     }
   `,
-  styles: [`
-    :host {
-      position: relative; width: var(--sidebar-w); flex-shrink: 0; height: 100%; display: flex; flex-direction: column;
-      border-right: 1px solid var(--rule); background: var(--glass-2);
-    }
-    .brand { display: flex; align-items: center; gap: 11px; padding: 20px 18px 18px; }
-    .mark {
-      width: 36px; height: 36px; border-radius: var(--r-logo); flex-shrink: 0;
-      background: var(--brand-mark) center / cover no-repeat;
-    }
-    .words { min-width: 0; }
-    .name { font-size: 15px; font-weight: 700; letter-spacing: -.2px; }
-    .line { font-size: 10px; font-weight: 600; color: var(--text-4); letter-spacing: .3px; }
-    .mods { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 2px 10px 14px; display: flex; flex-direction: column; gap: 2px; }
-    .mod { display: flex; flex-direction: column; }
-    .row {
-      display: flex; align-items: center; gap: 11px; padding: 11px 12px; border-radius: var(--r-nav); cursor: pointer;
-      border: 1px solid transparent; outline: none;
-    }
-    .row:hover { background: var(--glass-hi); }
-    .row:focus-visible { box-shadow: var(--ring-focus); }
-    .row.active { background: color-mix(in oklab, var(--accent) 7%, transparent); }
-    .row.active.single {
-      background: color-mix(in oklab, var(--accent) 13%, transparent);
-      border-color: color-mix(in oklab, var(--accent) 30%, transparent);
-    }
-    .row .label { flex: 1; font-size: 13.5px; font-weight: 600; color: var(--text-2); }
-    .row.active .label { font-weight: 700; color: var(--text-1); }
-    .badge {
-      min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-pill); display: flex; align-items: center; justify-content: center;
-      font-size: 10.5px; font-weight: 800; color: var(--tone); background: color-mix(in oklab, var(--tone) 20%, transparent);
-    }
-    .badge.amber { background: color-mix(in oklab, var(--tone) 22%, transparent); }
-    .chev { transition: transform .15s; }
-    .chev.up { transform: rotate(180deg); }
-    .kids { display: flex; flex-direction: column; gap: 1px; margin: 3px 0 6px 21px; padding-left: 14px; border-left: 1px solid var(--rule); }
-    .kid { display: flex; align-items: center; gap: 8px; padding: 8px 11px; border-radius: var(--r-subnav); cursor: pointer; outline: none; }
-    .kid:hover { background: var(--glass-hi); }
-    .kid:focus-visible { box-shadow: var(--ring-focus); }
-    .kid.on { background: color-mix(in oklab, var(--accent) 13%, transparent); }
-    .kid .label { flex: 1; font-size: 12.5px; font-weight: 600; color: var(--text-3); }
-    .kid.on .label { font-weight: 700; color: var(--text-1); }
-    .kbadge { font-size: 10.5px; font-weight: 800; }
-    .user { flex-shrink: 0; padding: 13px 16px; border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 10px; }
-    .user.clickable { cursor: pointer; }
-    .user.clickable:hover { background: var(--glass-hi); }
-    .who { flex: 1; min-width: 0; }
-    .un { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ur { font-size: 10.5px; font-weight: 600; color: var(--text-4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  styles:[`
+    :host { display:flex; flex-direction:column; width:240px; height:100%; max-width:100%; background:#080804; color:#F5F5F0; border-right:1px solid #242420; }
+    .brand { display:flex; gap:12px; align-items:center; padding:24px 18px 28px; text-decoration:none; color:#F5F5F0; }
+    strong { font-size:16px; line-height:24px; font-weight:700; } small { display:block; font-size:12px; line-height:18px; color:#AEB1A8; }
+    nav { flex:1; min-height:0; overflow:auto; padding:0 12px 20px; } .group + .group { margin-top:24px; }
+    h2 { padding:0 12px; margin:0 0 8px; font-size:11px; line-height:18px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#8F938A; }
+    nav a { display:flex; align-items:center; gap:12px; position:relative; min-height:44px; padding:10px 12px; border-radius:8px; color:#D1D3CC; text-decoration:none; font-size:14px; transition:background var(--duration-fast),color var(--duration-fast); }
+    nav a:hover { background:#21211E; color:#FFFFFF; } nav a.active { background:#2D2D2D; color:var(--color-accent); font-weight:600; }
+    nav a.active:before { content:''; position:absolute; left:0; height:22px; width:3px; background:var(--color-accent); border-radius:2px; }
+    nav a:focus-visible,.brand:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
+    .user { border-top:1px solid #2D2D2D; padding:16px; display:flex; gap:8px; align-items:center; font-size:14px; } .user span { min-width:0; overflow-wrap:anywhere; }
+    button { min-width:44px; min-height:44px; border:0; background:transparent; color:#D1D3CC; cursor:pointer; }
   `],
 })
 export class SidebarComponent {
-  readonly title = input('eAttendance');
-  readonly subtitle = input('JAMHURI YA MUUNGANO WA TANZANIA');
-  readonly modules = input<NavModule[]>([]);
-  readonly active = input<string | null>(null);
-  readonly open = input<Record<string, boolean>>({});
-  readonly user = input<NavUser | null>(null);
-  /** Show a sign-out affordance on the user row. */
-  readonly userMenu = input(false);
-  readonly select = output<string>();
-  readonly toggle = output<{key: string; open: boolean}>();
-  readonly userClick = output<void>();
-  protected readonly tc = toneColor;
-
-  protected hasActive(kids: NavChild[]): boolean {
-    return kids.some(c => c.key === this.active());
-  }
-
-  protected click(m: NavModule, single: boolean, isOpen: boolean, isActive: boolean): void {
-    if (single) this.select.emit(m.key);
-    else if (isOpen && !isActive) this.toggle.emit({key: m.key, open: false});
-    else this.select.emit(m.children![0].key);
-  }
+  readonly title=input('Portico'); readonly subtitle=input('Construction Works'); readonly modules=input<NavModule[]>([]);
+  readonly active=input<string | null>(null); readonly prefix=input(''); readonly open=input<Record<string,boolean>>({});
+  readonly user=input<NavUser | null>(null); readonly userMenu=input(false);
+  readonly select=output<string>(); readonly toggle=output<{key:string;open:boolean}>(); readonly userClick=output<void>();
 }
 
 /** Main-column header band: left slot (crumbs) and right actions. */
@@ -178,7 +99,7 @@ export class SidebarComponent {
     <div class="right"><ng-content/></div>
   `,
   styles: [`
-    :host { flex-shrink: 0; padding: 13px 26px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; gap: 16px; }
+    :host { height:var(--header-height); flex-shrink:0; padding:0 var(--pad-page); border-bottom:1px solid var(--color-border); display:flex; align-items:center; gap:16px; background:white; }
     .left { display: flex; align-items: center; min-width: 0; flex: 1; }
     .right { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
   `],

@@ -1,0 +1,7 @@
+:root {
+  --shadow-popover: 0 8px 28px rgb(8 8 4 / 10%); --shadow-dialog: 0 20px 64px rgb(8 8 4 / 16%);
+  --duration-fast: 120ms; --duration-standard: 180ms; --ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --blur-card: 0px; --blur-menu: 0px; --blur-drawer: 0px; --shadow-inset-hi: none; --shadow-accent: none;
+  --shadow-pop: var(--shadow-popover); --ring-focus: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-focus);
+  --ease-out: var(--ease-standard); --dur-pop: var(--duration-standard); --dur-drawer: var(--duration-standard); --dur-view: var(--duration-fast);
+}

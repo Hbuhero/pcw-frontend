@@ -9,7 +9,7 @@ export interface ExportOptions {
 }
 
 // Print palette for exported files (Excel, PDF, Word cannot read CSS variables).
-// Values are the eAttendance light-theme tokens: --accent, --text-1, --page band, --rule, --text-3.
+// Values are the Portico Construction Works light-theme tokens: --accent, --text-1, --page band, --rule, --text-3.
 const BRAND = '0E8FA8';
 const BRAND_DARK = '0C2236';
 const BAND = 'E8F1F9';

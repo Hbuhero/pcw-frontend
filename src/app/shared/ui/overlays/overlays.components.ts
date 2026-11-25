@@ -1,12 +1,13 @@
+import {A11yModule} from '@angular/cdk/a11y';
 import {
-  ChangeDetectionStrategy, Component, computed, HostListener, inject, Injectable, input, output, signal,
+  ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, Injectable, input, output, signal,
 } from '@angular/core';
 import {IconButtonComponent, ButtonComponent} from '../actions/actions.components';
 import {AvatarComponent, StatusChipComponent} from '../core/core.components';
 import {CounterCardComponent} from '../data/charts.components';
 import {IconComponent} from '../core/icon.component';
 import {CellChip} from '../data/lists.components';
-import {Tone, toneColor} from '../tone';
+import {Tone, toneColor, toneSurface} from '../tone';
 
 /** Title block for drawers and dialogs: tone kicker, 19px title, sub-line, round close button. */
 @Component({
@@ -21,15 +22,16 @@ import {Tone, toneColor} from '../tone';
       @if (sub()) { <div class="sub">{{ sub() }}</div> }
     </div>
     @if (closable()) {
-      <ea-icon-button icon="close" [size]="32" [iconSize]="15" [stroke]="2.4" label="Close" (pressed)="close.emit()"/>
+      <ea-icon-button icon="close" [size]="44" [iconSize]="20" [stroke]="2.4" label="Close" (pressed)="close.emit()"/>
     }
   `,
   styles: [`
     :host { padding: 22px 24px 18px; border-bottom: 1px solid var(--rule); display: flex; align-items: flex-start; gap: 14px; flex-shrink: 0; }
     .body { flex: 1; min-width: 0; }
-    .kicker { font-size: 9.5px; font-weight: 700; letter-spacing: 1.1px; }
-    .title { font-size: 19px; font-weight: 800; letter-spacing: -.4px; }
+    .kicker { font-size:12px; font-weight:500; }
+    .title { font-size:20px; line-height:28px; font-weight:600; }
     .title.spaced { margin-top: 5px; }
+    @media(max-width:767px) { :host { padding:16px; } }
     .sub { font-size: 12px; font-weight: 500; color: var(--text-3); margin-top: 4px; line-height: 1.45; }
   `],
 })
@@ -91,12 +93,12 @@ export class DrawerRowComponent {
 @Component({
   selector: 'ea-drawer',
   standalone: true,
-  imports: [ModalHeaderComponent, CounterCardComponent, DrawerRowComponent],
+  imports: [A11yModule, ModalHeaderComponent, CounterCardComponent, DrawerRowComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (open()) {
-      <div class="scrim" [class.contained]="contained()" (click)="close.emit()">
-        <div class="panel" role="dialog" aria-modal="true" [style.width.px]="width()" (click)="$event.stopPropagation()">
+      <div class="scrim" [class.contained]="contained()" [class.left]="side() === 'left'" (click)="dismissable() && close.emit()">
+        <div class="panel" role="dialog" aria-modal="true" tabindex="-1" [attr.aria-label]="ariaLabel()" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" [style.width.px]="width()" (click)="$event.stopPropagation()">
           <ea-modal-header [kicker]="kicker()" [tone]="tone()" [title]="title()" [sub]="sub()" (close)="close.emit()"/>
           @if (stats()?.length) {
             <div class="stats">
@@ -120,10 +122,12 @@ export class DrawerRowComponent {
     .scrim.contained { position: absolute; }
     .panel {
       max-width: 100%; height: 100%; display: flex; flex-direction: column; color: var(--text-1);
-      background: var(--drawer); border-left: 1px solid var(--glass-border);
-      backdrop-filter: blur(var(--blur-drawer)); -webkit-backdrop-filter: blur(var(--blur-drawer));
+      background: var(--drawer); border-left: 1px solid var(--color-border);
       animation: slideIn var(--dur-drawer) var(--ease-out);
     }
+    .scrim.left { justify-content: flex-start; }
+    .scrim.left .panel { border-left: 0; border-right: 1px solid var(--color-border); animation-name: slideInLeft; }
+    @media(max-width:767px) { .panel { width:100vw !important; } }
     .stats { display: flex; gap: 10px; padding: 16px 24px 4px; }
     .scroll { flex: 1; overflow-y: auto; padding: 8px 0 20px; }
   `],
@@ -136,13 +140,27 @@ export class DrawerComponent {
   readonly sub = input<string | null>(null);
   readonly stats = input<DrawerStat[] | null>(null);
   readonly items = input<DrawerItem[]>([]);
-  readonly width = input(520);
+  readonly width = input(480);
+  /** Navigation opens from the left, where the sidebar lives; detail panels from the right. */
+  readonly side = input<'left' | 'right'>('right');
+  readonly ariaLabel = computed(() => this.title() || 'Details');
   readonly contained = input(false);
+  readonly dismissable = input(true);
   readonly close = output<void>();
+  private opener: HTMLElement | null = null;
+
+  constructor() { effect(() => this.restoreFocusAfterClose(this.open())); }
+
+  private restoreFocusAfterClose(isOpen: boolean): void {
+    if (typeof document === 'undefined') return;
+    if (isOpen) { this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null; return; }
+    const target = this.opener; this.opener = null;
+    if (target) queueMicrotask(() => { if (target.isConnected) target.focus(); });
+  }
 
   @HostListener('window:keydown.escape')
   protected esc(): void {
-    if (this.open()) this.close.emit();
+    if (this.open() && this.dismissable()) this.close.emit();
   }
 }
 
@@ -150,12 +168,15 @@ export class DrawerComponent {
 @Component({
   selector: 'ea-dialog',
   standalone: true,
+  imports: [A11yModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (open()) {
       <div class="scrim" (click)="dismissable() && close.emit()">
-        <div class="panel" role="dialog" aria-modal="true" [style.width.px]="width()" (click)="$event.stopPropagation()">
-          <ng-content/>
+        <div class="panel" role="dialog" aria-modal="true" tabindex="-1" [attr.aria-label]="ariaLabel()" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" [style.width.px]="width()" (click)="$event.stopPropagation()">
+          <ng-content select="ea-modal-header"/>
+          <div class="scroll"><ng-content/></div>
+          <ng-content select="[footer]"/>
         </div>
       </div>
     }
@@ -166,18 +187,30 @@ export class DrawerComponent {
       background: var(--scrim); animation: fadeIn var(--dur-pop) ease-out;
     }
     .panel {
-      max-width: 100%; max-height: 100%; overflow: hidden; display: flex; flex-direction: column; color: var(--text-1);
-      border-radius: var(--r-card); background: var(--drawer); border: 1px solid var(--glass-border);
-      backdrop-filter: blur(var(--blur-drawer)); -webkit-backdrop-filter: blur(var(--blur-drawer));
-      box-shadow: var(--shadow-pop); animation: riseIn var(--dur-pop) var(--ease-out);
+      max-width: 100%; max-height: 100%; overflow:hidden; display: flex; flex-direction: column; color: var(--text-1);
+      border-radius:var(--radius-dialog); background:var(--color-surface); border: 1px solid var(--color-border);
+      box-shadow:var(--shadow-dialog); animation: riseIn var(--dur-pop) var(--ease-out);
     }
+    .scroll { min-height:0; overflow:auto; }
+    @media(max-width:767px) { .scrim { padding:0; } .panel { width:100vw !important; height:100dvh; border-radius:0; border:0; } }
   `],
 })
 export class DialogComponent {
   readonly open = input(false);
   readonly width = input(480);
+  readonly ariaLabel = input('Dialog');
   readonly dismissable = input(true);
   readonly close = output<void>();
+  private opener: HTMLElement | null = null;
+
+  constructor() { effect(() => this.restoreFocusAfterClose(this.open())); }
+
+  private restoreFocusAfterClose(isOpen: boolean): void {
+    if (typeof document === 'undefined') return;
+    if (isOpen) { this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null; return; }
+    const target = this.opener; this.opener = null;
+    if (target) queueMicrotask(() => { if (target.isConnected) target.focus(); });
+  }
 
   @HostListener('window:keydown.escape')
   protected esc(): void {
@@ -189,12 +222,12 @@ export class DialogComponent {
 @Component({
   selector: 'ea-confirmation-dialog',
   standalone: true,
-  imports: [DialogComponent, IconComponent, ButtonComponent],
+  imports: [A11yModule, DialogComponent, IconComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ea-dialog [open]="open()" [width]="420" (close)="cancel.emit()">
+    <ea-dialog [open]="open()" [ariaLabel]="title()" [width]="480" (close)="cancel.emit()">
       <div class="body">
-        <div class="ico" [style.--tone]="c()">
+        <div class="ico" [style.--tone]="c()" [style.background]="surface()">
           <ea-icon [name]="icon() || (tone() === 'rose' ? 'alert' : 'check')" [size]="20" [color]="c()" [stroke]="2.2"/>
         </div>
         <div>
@@ -202,15 +235,14 @@ export class DialogComponent {
           @if (message()) { <div class="msg">{{ message() }}</div> }
         </div>
       </div>
-      <div class="foot">
+      <div class="foot" footer>
+        @if (cancelLabel()) { <button type="button" class="cancel-button" cdkFocusInitial (click)="cancel.emit()">{{ cancelLabel() }}</button> }
         @if (tone() === 'rose' || tone() === 'amber') {
           <ea-button variant="tone" [tone]="tone()" [block]="true" (pressed)="confirm.emit()">{{ confirmLabel() }}</ea-button>
         } @else {
           <ea-button [block]="true" (pressed)="confirm.emit()">{{ confirmLabel() }}</ea-button>
         }
-        @if (cancelLabel()) {
-          <ea-button variant="secondary" class="cancel" (pressed)="cancel.emit()">{{ cancelLabel() }}</ea-button>
-        }
+
       </div>
     </ea-dialog>
   `,
@@ -220,10 +252,10 @@ export class DialogComponent {
       width: 42px; height: 42px; border-radius: var(--r-nav); display: flex; align-items: center; justify-content: center;
       background: color-mix(in oklab, var(--tone) 18%, transparent);
     }
-    .title { font-size: 17px; font-weight: 800; letter-spacing: -.3px; }
-    .msg { font-size: 12.5px; font-weight: 500; color: var(--text-2); margin-top: 6px; line-height: 1.5; }
+    .title { font-size:20px; line-height:28px; font-weight:600; }
+    .msg { font-size:14px; font-weight:400; color: var(--text-2); margin-top: 6px; line-height: 1.5; }
     .foot { padding: 16px 26px; border-top: 1px solid var(--rule); display: flex; gap: 10px; }
-    .cancel ::ng-deep button { padding: 13px 20px; }
+    .cancel-button { min-height:44px; padding:10px 16px; border:1px solid var(--color-border-control); border-radius:8px; background:white; color:var(--color-text); font:500 14px var(--font); cursor:pointer; }
   `],
 })
 export class ConfirmationDialogComponent {
@@ -237,6 +269,7 @@ export class ConfirmationDialogComponent {
   readonly confirm = output<void>();
   readonly cancel = output<void>();
   protected readonly c = computed(() => toneColor(this.tone()));
+  protected readonly surface=computed(()=>toneSurface(this.tone()));
 }
 
 export interface ConfirmRequest {

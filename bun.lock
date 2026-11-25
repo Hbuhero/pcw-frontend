@@ -3,7 +3,7 @@
   "configVersion": 0,
   "workspaces": {
     "": {
-      "name": "attendance-frontend",
+      "name": "pcw-frontend",
       "dependencies": {
         "@angular/animations": "^20.2.4",
         "@angular/cdk": "^20.2.2",
