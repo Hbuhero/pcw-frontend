@@ -5,7 +5,7 @@
   <div #dropZone class="drop-zone" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)"
        (click)="inputFile.click()" role="button" tabindex="0" (keydown.enter)="inputFile.click()">
     <input #inputFile type="file" [accept]="accept" [multiple]="field?.multiple" hidden (change)="onFileSelected($event)"/>
-    <div class="ico"><ea-icon name="upload" [size]="18" color="var(--accent)" [stroke]="2.2"/></div>
+    <div class="ico"><mat-icon svgIcon="upload" style="width:18px;height:18px;color:var(--accent)"/></div>
     <div class="dz-title">{{ 'Drop files here or browse' | concat | translate }}</div>
     @if (!!field?.acceptType?.length) {
       <div class="dz-sub">{{ field.acceptType.join(' · ') }}</div>
@@ -22,17 +22,15 @@
           @if (media?.isImage) {
             <img [src]="media?.filePath" [alt]="media?.fileName" class="thumb"/>
           } @else {
-            <ea-icon [name]="media?.isPdf ? 'file' : startsWithCheck(media?.fileType, '/video') ? 'image' : 'file'" [size]="16"
-                     [color]="media?.isPdf ? 'var(--rose)' : (includeCheck(media?.fileType, 'excel') || includeCheck(media?.fileType, 'csv') || endsWithCheck(media?.fileName, '.xlsx') || endsWithCheck(media?.fileName, '.xls')) ? 'var(--green)' : 'var(--accent)'"
-                     [stroke]="2.2"/>
+            <mat-icon [svgIcon]="media?.isPdf ? 'file' : startsWithCheck(media?.fileType, '/video') ? 'image' : 'file'" [color]="media?.isPdf ? 'var(--rose)' : (includeCheck(media?.fileType, 'excel') || includeCheck(media?.fileType, 'csv') || endsWithCheck(media?.fileName, '.xlsx') || endsWithCheck(media?.fileName, '.xls')) ? 'var(--green)' : 'var(--accent)'" style="width:16px;height:16px"/>
           }
         </div>
         <div class="meta">
           <div class="name">{{ media?.fileName }}</div>
-          <ea-progress-bar [value]="media?.fileProgress || 0" color="var(--accent)" [label]="false" [minWidth]="40"/>
+          <app-progress-bar [progress]="media?.fileProgress || 0" color="var(--accent)" [showLabel]="false"/>
         </div>
-        <ea-icon-button icon="eye" [size]="30" [iconSize]="14" label="Open file" (pressed)="openFile(media)"/>
-        <ea-icon-button icon="trash" [size]="30" [iconSize]="14" label="Remove file" (pressed)="removeFile(i)"/>
+        <button mat-icon-button type="button" class="compact" aria-label="Open file" matTooltip="Open file" (click)="openFile(media)"><mat-icon svgIcon="eye"/></button>
+        <button mat-icon-button type="button" class="compact" aria-label="Remove file" matTooltip="Remove file" (click)="removeFile(i)"><mat-icon svgIcon="trash"/></button>
       </div>
     }
   </div>

@@ -13,7 +13,7 @@ import { FieldConfig } from '../field.interface';
       }
         <span class="ea-field-box" [class.error]="!!(field | fieldError: group)" (click)="showPicker = true">
           <input class="ea-field-text" [formControlName]="field.key || null" [placeholder]="field.placeholder || 'HH:MM'" readonly>
-          <ea-icon name="clock" [size]="15" color="var(--text-3)" [stroke]="2.2" class="trigger"/>
+          <mat-icon svgIcon="clock" class="trigger" style="width:15px;height:15px;color:var(--text-3)"/>
         </span>
       @if ((field | fieldError: group) || field.hint) {
         <span class="ea-field-note" [class.error]="!!(field | fieldError: group)">

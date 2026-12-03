@@ -7,13 +7,13 @@ import { FieldConfig } from '../field.interface';
     template: `
   @if (field) {
     <div class="ea-field" [formGroup]="group">
-      <ea-checkbox [formControlName]="field?.key || null" [label]="field.label" [sub]="field.hint || null"
-                   (changed)="toggleCheckbox({checked: $event})"/>
+      <mat-checkbox [formControlName]="field?.key || null" (change)="toggleCheckbox({checked: $event.checked})">{{ field.label }}</mat-checkbox>
+      @if (field.hint) { <small class="check-hint">{{ field.hint }}</small> }
     </div>
   }
   `,
     // host: {'class': 'col-md-6'},
-    styles: [],
+    styles: [`.check-hint { display: block; margin: -4px 0 8px 40px; font-size: 12px; color: var(--color-text-secondary); }`],
     standalone: false
 })
 export class CheckboxComponent implements OnInit {

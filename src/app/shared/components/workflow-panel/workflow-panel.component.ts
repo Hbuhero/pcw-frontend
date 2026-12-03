@@ -1,6 +1,8 @@
 import {ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {ButtonComponent, DialogComponent, ModalHeaderComponent, StatusChipComponent, TextareaComponent} from '../../ui';
+import {MatButtonModule} from '@angular/material/button';
+import {StatusChipComponent} from '../status-chip/status-chip.component';
+import {DialogService} from '../../../services/dialog.service';
+import {WorkflowActionData, WorkflowActionDialogComponent} from './workflow-action-dialog/workflow-action-dialog.component';
 import {ApiService, errorMessage} from '../../../services/api.service';
 import {NotificationService} from '../../../services/notification.service';
 import {dateTime, relativeTime} from '../../helpers/format';
@@ -18,7 +20,7 @@ interface State { item: WorkflowItem | null; availableActions: AvailableAction[]
 @Component({
   selector: 'pcw-workflow-panel',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, DialogComponent, ModalHeaderComponent, StatusChipComponent, TextareaComponent],
+  imports: [MatButtonModule, StatusChipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './workflow-panel.component.html',
   styleUrl: './workflow-panel.component.scss',
@@ -26,6 +28,7 @@ interface State { item: WorkflowItem | null; availableActions: AvailableAction[]
 export class WorkflowPanelComponent {
   private readonly api = inject(ApiService);
   private readonly toast = inject(NotificationService);
+  private readonly dialog = inject(DialogService);
 
   readonly entityUid = input.required<string>();
   /** Shown when the record has never entered a workflow. */
@@ -37,9 +40,6 @@ export class WorkflowPanelComponent {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal<WorkflowAction | null>(null);
-  protected readonly pending = signal<AvailableAction | null>(null);
-  protected readonly tried = signal(false);
-  protected comment = '';
   protected readonly dateTime = dateTime;
   protected readonly relative = relativeTime;
   private readonly primaryAction = computed(() => this.state()?.availableActions.find(a => a.action === 'APPROVE' || a.action === 'SUBMIT')?.action
@@ -65,14 +65,11 @@ export class WorkflowPanelComponent {
   /** Actions that need a comment, or that finish or send back the record, ask first; the rest run straight away. */
   protected choose(a: AvailableAction): void {
     if (a.requiresComment || a.isTerminal || a.action === 'RETURN' || a.action === 'REQUEST_CHANGES') {
-      this.comment = ''; this.tried.set(false); this.pending.set(a); return;
+      void this.dialog.open<boolean, WorkflowActionData>({component: WorkflowActionDialogComponent, width: '460px',
+        data: {title: this.label(a.action), sub: this.next(a), requiresComment: !!a.requiresComment, run: comment => this.execute(a, comment)}});
+      return;
     }
     void this.execute(a, '');
-  }
-  protected async confirmPending(): Promise<void> {
-    const a = this.pending(); this.tried.set(true);
-    if (!a || (a.requiresComment && !this.comment.trim())) return;
-    if (await this.execute(a, this.comment.trim())) this.pending.set(null);
   }
 
   private async execute(a: AvailableAction, comment: string): Promise<boolean> {

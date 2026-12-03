@@ -6,21 +6,21 @@ import {fadeIn} from "../../../animations/basic-animation";
     selector: 'app-button',
     template: `
     <div class="form-actions" [formGroup]="group">
-      <ea-save-area
+      <app-save-area
         [bordered]="false"
         [showCancel]="showCancel"
         [cancelText]="cancelText"
         [saveText]="field?.label || saveText"
-        [saving]="loading"
-        [savingText]="loadingMessage"
-        [disabled]="!!group?.invalid"
+        [savingData]="loading"
+        [loadingMessage]="loadingMessage"
+        [saveDisabled]="!!group?.invalid"
         [confirmFirst]="confirmFirst"
         [confirmText]="confirmMessage || 'Submit this form?'"
-        [type]="'submit'"
+        [isSubmit]="true"
         (cancel)="closeForm()"/>
     </div>
   `,
-    styles: [`.form-actions { padding-top: 6px; } .form-actions ea-save-area { padding: 0; min-height: 0; }`],
+    styles: [`.form-actions { padding-top: 6px; } .form-actions app-save-area { padding: 0; min-height: 0; }`],
     animations: [fadeIn],
     standalone: false
 })

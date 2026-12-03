@@ -10,14 +10,16 @@
           @else { Finished {{ item.closedAt ? dateTime(item.closedAt) : '' }} }
         </p>
       </div>
-      <ea-status-chip [tone]="tone(item).tone">{{ tone(item).label }}</ea-status-chip>
+      <app-status-chip [tone]="tone(item).tone">{{ tone(item).label }}</app-status-chip>
     </header>
     @if (state()!.availableActions.length) {
       <div class="actions">
         @for (a of state()!.availableActions; track a.action) {
-          <ea-button size="sm" [variant]="primary(a) ? 'primary' : 'secondary'" [disabled]="!!busy()" [busy]="busy() === a.action" (pressed)="choose(a)">
-            {{ label(a.action) }}
-          </ea-button>
+          @if (primary(a)) {
+            <button mat-flat-button type="button" class="compact" (click)="choose(a)" [disabled]="!!busy()">{{ label(a.action) }}</button>
+          } @else {
+            <button mat-stroked-button type="button" class="compact" (click)="choose(a)" [disabled]="!!busy()">{{ label(a.action) }}</button>
+          }
         }
       </div>
     }
@@ -36,15 +38,3 @@
     <p class="muted">{{ emptyText() }}</p>
   }
 </section>
-
-<ea-dialog [open]="!!pending()" [width]="460" [ariaLabel]="pending() ? label(pending()!.action) : 'Action'" (close)="pending.set(null)">
-  <ea-modal-header [title]="pending() ? label(pending()!.action) : ''" [sub]="pending() ? next(pending()!) : null" (close)="pending.set(null)"/>
-  <form class="dialog-body" (ngSubmit)="confirmPending()" novalidate>
-    <ea-textarea name="comment" [label]="pending()?.requiresComment ? 'Comment' : 'Comment (optional)'" [rows]="4" [required]="!!pending()?.requiresComment"
-      [(ngModel)]="comment" [error]="tried() && pending()?.requiresComment && !comment.trim() ? 'Say why; the next person will see it.' : null"/>
-    <div class="dialog-actions">
-      <ea-button variant="secondary" size="md" (pressed)="pending.set(null)">Cancel</ea-button>
-      <ea-button type="submit" size="md" [busy]="!!busy()">{{ pending() ? label(pending()!.action) : 'Confirm' }}</ea-button>
-    </div>
-  </form>
-</ea-dialog>

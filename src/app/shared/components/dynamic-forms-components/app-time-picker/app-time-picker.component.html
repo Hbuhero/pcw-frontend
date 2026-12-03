@@ -27,7 +27,7 @@
     </div>
   }
   <div class="actions">
-    <ea-button size="md" [block]="true" [disabled]="isDisable" (pressed)="pickedTimeBtnClicked()">{{ pickTimeText }}</ea-button>
-    <ea-icon-button icon="close" [size]="38" [iconSize]="14" label="Clear time" (pressed)="resetDateInput()"/>
+    <button mat-flat-button type="button" class="block" (click)="pickedTimeBtnClicked()" [disabled]="isDisable">{{ pickTimeText }}</button>
+    <button mat-icon-button type="button" aria-label="Clear time" matTooltip="Clear time" (click)="resetDateInput()"><mat-icon svgIcon="close"/></button>
   </div>
 </div>

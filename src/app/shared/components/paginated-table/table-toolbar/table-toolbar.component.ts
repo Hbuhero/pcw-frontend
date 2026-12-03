@@ -12,7 +12,7 @@ export type ExportFormat = 'excel' | 'pdf' | 'word';
  * select mode, export menu, table settings and one primary action.
  */
 @Component({
-  selector: 'ea-table-toolbar',
+  selector: 'app-table-toolbar',
   standalone: false,
   template: `
     @if (tableTitle || subTitle) {
@@ -23,29 +23,29 @@ export type ExportFormat = 'excel' | 'pdf' | 'word';
     }
     <div class="tools">
       @if (showSearch) {
-        <ea-search-field [placeholder]="searchPlaceholder" width="260px"
-                         [ngModel]="searchTerm" (ngModelChange)="searchTerm = $event; searchTermChange.emit($event)"/>
+        <app-search-field class="toolbar-search" [placeholder]="searchPlaceholder"
+                          [value]="searchTerm" (valueChange)="searchTerm = $event; searchTermChange.emit($event)"/>
       }
       @if (showFilters && filterFields?.length) {
-        <ea-button variant="ghost" size="sm" icon="filter" [matMenuTriggerFor]="filterMenu">Filter</ea-button>
+        <button mat-button type="button" class="compact" [matMenuTriggerFor]="filterMenu"><mat-icon svgIcon="filter"/>Filter</button>
         <mat-menu #filterMenu="matMenu" class="ea-wide-menu">
           <div class="filters" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
             <div class="kicker">TABLE FILTERS</div>
             <main-dynamic-form [fields]="filterFields" [loading]="false" [showRequiredTitle]="false" [form]="form"
                                [hideSave]="true"/>
             <div class="row">
-              <ea-button size="sm" [block]="true" (pressed)="apply()">Apply filters</ea-button>
-              <ea-button size="sm" variant="secondary" (pressed)="reset()">Reset</ea-button>
+              <button mat-flat-button type="button" class="compact block" (click)="apply()">Apply filters</button>
+              <button mat-stroked-button type="button" class="compact" (click)="reset()">Reset</button>
             </div>
           </div>
         </mat-menu>
       }
       @if (!isSelectionMode) {
         @if (showSelect) {
-          <ea-button variant="ghost" size="sm" icon="check" (pressed)="onSelectModeToggle.emit(true)">Select</ea-button>
+          <button mat-button type="button" class="compact" (click)="onSelectModeToggle.emit(true)"><mat-icon svgIcon="check"/>Select</button>
         }
         @if (showExportButton) {
-          <ea-button variant="ghost" size="sm" icon="download" [matMenuTriggerFor]="exportMenu">Export</ea-button>
+          <button mat-button type="button" class="compact" [matMenuTriggerFor]="exportMenu"><mat-icon svgIcon="download"/>Export</button>
           <mat-menu #exportMenu="matMenu">
             <button mat-menu-item [matMenuTriggerFor]="pageMenu">This page</button>
             <button mat-menu-item [matMenuTriggerFor]="allMenu">All records in scope</button>
@@ -62,9 +62,9 @@ export type ExportFormat = 'excel' | 'pdf' | 'word';
           </mat-menu>
         }
       } @else {
-        <ea-button variant="ghost" size="sm" icon="check" (pressed)="onSelectAll.emit()">Select all</ea-button>
-        <ea-button variant="soft" tone="rose" size="sm" icon="trash" (pressed)="onDeleteSelected.emit()">Delete</ea-button>
-        <ea-button variant="secondary" size="sm" (pressed)="onSelectModeToggle.emit(false)">Cancel</ea-button>
+        <button mat-button type="button" class="compact" (click)="onSelectAll.emit()"><mat-icon svgIcon="check"/>Select all</button>
+        <button mat-stroked-button type="button" color="warn" class="compact" (click)="onDeleteSelected.emit()"><mat-icon svgIcon="trash"/>Delete</button>
+        <button mat-stroked-button type="button" class="compact" (click)="onSelectModeToggle.emit(false)">Cancel</button>
       }
       @if (tableColumns?.length) {
         <app-paginated-data-table-configs [tableColumns]="tableColumns" [selectedTableColumns]="selectedTableColumns"
@@ -72,7 +72,7 @@ export type ExportFormat = 'excel' | 'pdf' | 'word';
       }
       <ng-content select="[action]"/>
       @if (primaryActionLabel && !isSelectionMode) {
-        <ea-button size="md" icon="plus" (pressed)="onPrimaryAction.emit()">{{ primaryActionLabel }}</ea-button>
+        <button mat-flat-button type="button" (click)="onPrimaryAction.emit()"><mat-icon svgIcon="plus"/>{{ primaryActionLabel }}</button>
       }
     </div>
   `,
@@ -87,6 +87,7 @@ export type ExportFormat = 'excel' | 'pdf' | 'word';
     .filters { padding: 12px; width: 380px; display: flex; flex-direction: column; gap: 12px; }
     .kicker { font-size: 9.5px; font-weight: 700; letter-spacing: 1.1px; color: var(--text-4); }
     .row { display: flex; gap: 8px; }
+    .toolbar-search { width: 260px; max-width: 100%; }
   `],
 })
 export class TableToolbarComponent implements OnInit, OnChanges {

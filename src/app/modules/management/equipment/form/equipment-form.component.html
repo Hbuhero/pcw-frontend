@@ -1,6 +1,6 @@
 @if (currencyError()) {
   <p class="error" role="alert">{{ currencyError() }}</p>
-  <ea-button variant="secondary" [disabled]="currenciesLoading()" (pressed)="loadCurrencies()">Retry currencies</ea-button>
+  <button mat-stroked-button type="button" (click)="loadCurrencies()" [disabled]="currenciesLoading()">Retry currencies</button>
 }
 <pcw-equipment-form [initialValue]="record" [currencies]="currencies()" [currenciesLoading]="currenciesLoading()"
   [busy]="busy" [readonly]="readOnly" [serverError]="error" [showCancel]="true" [saveDisabled]="!!currencyError()"

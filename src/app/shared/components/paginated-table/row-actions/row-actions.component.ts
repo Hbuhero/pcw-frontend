@@ -8,14 +8,14 @@ import {NotificationService} from '../../../../services/notification.service';
  * drawer-glass menu. confirmFirst asks through the kit ConfirmationDialog.
  */
 @Component({
-  selector: 'ea-row-actions',
+  selector: 'app-row-actions',
   standalone: false,
   template: `
     @for (button of actionButtons; track $index) {
       @if (isShown(button)) {
         <ng-container *ngxPermissionsOnly="button.permissions ?? ['NO_PERMISSION']">
           @if (loadingBtnAction[data?.uid]) {
-            <ea-loader [label]="button.loadingMessage || null" class="loader"/>
+            <app-loader [inline]="true" [message]="button.loadingMessage || null" class="loader"/>
           } @else if (!button.buttons?.length) {
             <ng-container [ngTemplateOutlet]="btnTpl" [ngTemplateOutletContext]="{$implicit: button}"/>
           } @else {
@@ -26,7 +26,7 @@ import {NotificationService} from '../../../../services/notification.service';
               @for (child of button.buttons; track $index) {
                 @if (isShown(child)) {
                   <button mat-menu-item type="button" [disabled]="child.disabled" (click)="action(child, $event)">
-                    @if (child.icon) { <ea-icon [name]="child.icon" [size]="15" color="var(--text-3)" [stroke]="2.2"/> }
+                    @if (child.icon) { <mat-icon [svgIcon]="child.icon" style="width:15px;height:15px;color:var(--text-3)"/> }
                     <span>{{ child.label }}</span>
                   </button>
                 }
@@ -38,13 +38,13 @@ import {NotificationService} from '../../../../services/notification.service';
     }
     <ng-template #btnTpl let-b let-menu="menu">
       @if (!b.label || b.type === 'icon' || b.type === 'mini-icon' || b.type === 'fab' || b.type === 'mini-fab') {
-        <ea-icon-button [icon]="b.icon || (menu ? 'more' : 'chevronRight')" [size]="30" [iconSize]="14" [stroke]="2.2"
-                        [label]="b.toolTip || b.label || ''" [disabled]="b.disabled"
-                        (pressed)="!menu && action(b, $event)"/>
+        <button mat-icon-button type="button" class="compact" [attr.aria-label]="b.toolTip || b.label || ''" [matTooltip]="b.toolTip || b.label || ''" [disabled]="b.disabled" (click)="!menu && action(b, $event)"><mat-icon [svgIcon]="b.icon || (menu ? 'more' : 'chevronRight')"/></button>
       } @else {
-        <ea-button size="xs" [variant]="b.class?.includes('primary') ? 'primary' : 'ghost'" [icon]="b.icon || null"
-                   [disabled]="b.disabled" [attr.title]="b.toolTip || b.label"
-                   (pressed)="!menu && action(b, $event)"><span [innerHTML]="b.label"></span></ea-button>
+        @if (b.class?.includes('primary')) {
+          <button mat-flat-button type="button" class="compact" [attr.title]="b.toolTip || b.label" (click)="!menu && action(b, $event)" [disabled]="b.disabled">@if (b.icon) { <mat-icon [svgIcon]="b.icon"/> }<span [innerHTML]="b.label"></span></button>
+        } @else {
+          <button mat-button type="button" class="compact" [attr.title]="b.toolTip || b.label" (click)="!menu && action(b, $event)" [disabled]="b.disabled">@if (b.icon) { <mat-icon [svgIcon]="b.icon"/> }<span [innerHTML]="b.label"></span></button>
+        }
       }
     </ng-template>
   `,

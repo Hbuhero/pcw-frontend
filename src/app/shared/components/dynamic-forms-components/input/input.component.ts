@@ -35,7 +35,7 @@ import { FieldConfig, FieldType } from '../field.interface';
         <span class="ea-field-label">{{ field.label }}@if (field | fieldRequired: group) {<span class="req"> *</span>}</span>
       }
           <span class="ea-field-box" [class.error]="!!(field | fieldError: group)">
-            @if (field?.icon) { <ea-icon [name]="field.icon" [size]="14" color="var(--text-4)" [stroke]="2.2"/> }
+            @if (field?.icon) { <mat-icon [svgIcon]="field.icon" style="width:14px;height:14px;color:var(--text-4)"/> }
             @if (field?.inputPrefix) { <span class="ea-field-prefix">{{ field.inputPrefix }}</span> }
             <input
               class="ea-field-text"

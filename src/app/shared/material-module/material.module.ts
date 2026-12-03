@@ -18,6 +18,7 @@ import {MatSnackBarModule} from '@angular/material/snack-bar';
 import {MatSlideToggleModule} from '@angular/material/slide-toggle';
 import {MatBadgeModule} from '@angular/material/badge';
 import {MatButtonToggleModule} from '@angular/material/button-toggle';
+import {MatIconModule} from '@angular/material/icon';
 import {MatAutocompleteModule} from '@angular/material/autocomplete';
 import {MatDatepickerModule} from '@angular/material/datepicker';
 import {MatDialogModule} from '@angular/material/dialog';
@@ -59,6 +60,7 @@ import {MatSliderModule} from '@angular/material/slider';
     MatListModule,
     MatMenuModule,
     MatButtonToggleModule,
+    MatIconModule,
     MatTooltipModule,
     MatSnackBarModule,
     MatProgressBarModule,
@@ -99,6 +101,7 @@ import {MatSliderModule} from '@angular/material/slider';
     MatSelectModule,
     MatToolbarModule,
     MatButtonToggleModule,
+    MatIconModule,
     MatTooltipModule,
     MatSnackBarModule,
     MatSlideToggleModule,
@@ -124,5 +127,5 @@ import {MatSliderModule} from '@angular/material/slider';
     MatButton
   ]
 })
-/** Angular Material building blocks, themed by src/styles/theme.scss. Icons come from shared/ui (ea-icon). */
+/** Angular Material building blocks, themed by src/styles/theme.scss. Icons are SVGs registered by IconService: `<mat-icon svgIcon="plus"/>`. */
 export class MaterialModule {}

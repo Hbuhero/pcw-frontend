@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Input, OnInit, signal, ViewChild} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Input, OnInit, signal} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
@@ -10,25 +10,20 @@ import {AppState} from '../../../../store';
 import {AccessService} from '../../../../services/access.service';
 import {ReferenceApi} from '../reference-api.model';
 import {ReferenceRow, ReferenceStoreService} from '../reference-store.service';
-import {ConfirmService} from '../../../ui/overlays/overlays.components';
-import {CustomerFormComponent} from '../../../../modules/management/customer/form/customer-form.component';
-import {EquipmentCatalogueFormComponent} from '../../../../modules/management/equipment/form/equipment-form.component';
-import {OperatorFormComponent} from '../../../../modules/management/operator/form/operator-form.component';
+import {DialogService} from '../../../../services/dialog.service';
+import {ReferenceCreateData, ReferenceCreateDialogComponent} from '../reference-create-dialog/reference-create-dialog.component';
 
 @Component({selector:'pcw-reference-workspace',standalone:true,
-  imports:[SharedModule,CustomerFormComponent,EquipmentCatalogueFormComponent,OperatorFormComponent],
+  imports:[SharedModule],
   templateUrl:'./reference-workspace.component.html',styleUrl:'./reference-workspace.component.scss',changeDetection:ChangeDetectionStrategy.OnPush})
 export class ReferenceWorkspaceComponent implements OnInit {
   @Input({required:true}) spec!:ReferenceApi<unknown>;
-  @ViewChild(CustomerFormComponent) private customerForm?:CustomerFormComponent;
-  @ViewChild(EquipmentCatalogueFormComponent) private equipmentForm?:EquipmentCatalogueFormComponent;
-  @ViewChild(OperatorFormComponent) private operatorForm?:OperatorFormComponent;
   private readonly repository=inject(ReferenceStoreService);
   private readonly store=inject(Store<AppState>);
   private readonly route=inject(ActivatedRoute);
   private readonly router=inject(Router);
   private readonly destroyRef=inject(DestroyRef);
-  private readonly confirm=inject(ConfirmService);
+  private readonly dialog=inject(DialogService);
   protected readonly access=inject(AccessService);
   protected readonly rows=signal<ReferenceRow[]>([]);
   protected readonly displayRows=computed(()=>this.rows().map(row=>({...row,
@@ -37,8 +32,7 @@ export class ReferenceWorkspaceComponent implements OnInit {
   protected readonly loading=signal(false); protected readonly error=signal<string|null>(null);
   protected readonly page=signal(1); protected readonly total=signal(0);
   protected readonly search=signal(''); protected readonly includeInactive=signal(false);
-  protected readonly editing=signal(false); protected readonly saving=signal(false); protected readonly formError=signal<string|null>(null);
-  protected table!:TableConfiguration;
+    protected table!:TableConfiguration;
   protected filterFields:FieldConfig[]=[];
   private timer:ReturnType<typeof setTimeout>|null=null;
   private request=0;
@@ -81,23 +75,16 @@ export class ReferenceWorkspaceComponent implements OnInit {
   protected edit(row:ReferenceRow):void{void this.router.navigate([row.uid],{relativeTo:this.route,queryParams:{edit:'true'},queryParamsHandling:'merge'});}
   protected async remove(row:ReferenceRow):Promise<void>{
     if(!this.canManage())return;
-    const ok=await this.confirm.ask({title:`Archive ${this.spec.definition.singular.toLowerCase()}?`,
+    const ok=await this.dialog.confirmation({title:`Archive ${this.spec.definition.singular.toLowerCase()}?`,
       message:`${row['name']||'This record'} will be hidden from pickers but kept for history.`,
       tone:'rose',confirmLabel:'Archive'});
     if(!ok)return;
     try{await this.repository.archive(this.spec,row.uid);await this.load();}
-    catch(error){void this.confirm.notify({title:'Could not archive',message:(error as Error).message,tone:'rose'});}
+    catch(error){void this.dialog.notify({title:'Could not archive',message:(error as Error).message,tone:'rose'});}
   }
-  protected create():void{if(!this.canManage())return;this.formError.set(null);this.editing.set(true);}
-  protected async close():Promise<void>{
-    const dirty=this.customerForm?.isDirty()||this.equipmentForm?.isDirty()||this.operatorForm?.isDirty();
-    if(dirty && !await this.confirm.ask({title:'Discard new record?',message:'Your unsaved details will be lost.',confirmLabel:'Discard'}))return;
-    this.editing.set(false);this.formError.set(null);
-  }
-  protected async save(value:Record<string,unknown>):Promise<void>{
-    if(!this.canManage()||this.saving())return;
-    this.saving.set(true);this.formError.set(null);
-    try{await this.repository.save(this.spec,value);this.editing.set(false);this.page.set(1);this.syncUrl();await this.load();}
-    catch(error){this.formError.set((error as Error).message);}finally{this.saving.set(false);}
+  protected async create():Promise<void>{
+    if(!this.canManage())return;
+    const saved=await this.dialog.open<boolean,ReferenceCreateData>({component:ReferenceCreateDialogComponent,data:{spec:this.spec},width:'640px'});
+    if(saved){this.page.set(1);this.syncUrl();await this.load();}
   }
 }

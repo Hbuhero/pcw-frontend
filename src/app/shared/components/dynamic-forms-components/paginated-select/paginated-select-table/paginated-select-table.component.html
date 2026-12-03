@@ -1,16 +1,16 @@
 <div class="picker">
-  <ea-modal-header kicker="CHOOSE FROM TABLE" [title]="data.title" (close)="dialogRef.close()"/>
+  <app-modal-header kicker="CHOOSE FROM TABLE" [title]="data.title"/>
   <div class="search">
-    <ea-search-field width="100%" placeholder="Search this list" [(ngModel)]="searchQuery"
+    <app-search-field placeholder="Search this list" [(value)]="searchQuery"
                      (keydown)="_handleKeydown($event)" (keyup)="_handleKeyup($event)"/>
     @if (searchQuery && data.isPaginated) {
-      <ea-button size="sm" variant="ghost" icon="search" (pressed)="search()">Search</ea-button>
+      <button mat-button type="button" class="compact" (click)="search()"><mat-icon svgIcon="search"/>Search</button>
     }
   </div>
 
   <div class="body">
     @if (loading) {
-      <div class="loading"><ea-loader label="Loading records…"/></div>
+      <div class="loading"><app-loader [inline]="true" message="Loading records…"/></div>
     }
     @if (!loading) {
       <table mat-table [dataSource]="dataSource" matSort>
@@ -24,7 +24,7 @@
               <span class="th">
                 {{ column.label }}
                 @if (column.info) {
-                  <ea-icon name="info" [size]="12" color="var(--text-4)" [stroke]="2.2" [matTooltip]="column.info"/>
+                  <mat-icon svgIcon="info" [matTooltip]="column.info" style="width:12px;height:12px;color:var(--text-4)"/>
                 }
               </span>
             </th>
@@ -48,10 +48,10 @@
         }
         <ng-container matColumnDef="select">
           <th mat-header-cell *matHeaderCellDef>
-            <ea-checkbox [ngModel]="selection.hasValue() && isAllSelected()" (changed)="masterToggle($event)"/>
+            <mat-checkbox [checked]="selection.hasValue() && isAllSelected()" (change)="masterToggle($event.checked)"></mat-checkbox>
           </th>
           <td mat-cell *matCellDef="let row">
-            <ea-checkbox [ngModel]="selection.isSelected(row)" (click)="$event.stopPropagation()" (changed)="selectRow(row)"/>
+            <mat-checkbox [checked]="selection.isSelected(row)" (click)="$event.stopPropagation()" (change)="selectRow(row)"></mat-checkbox>
           </td>
         </ng-container>
         <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
@@ -59,7 +59,7 @@
             [class.highlighted]="row.highlighted"></tr>
       </table>
       @if (!dataSource?.data?.length) {
-        <ea-empty-data title="Nothing matches" body="Change the search to see more records."/>
+        <app-empty-data emptyTitle="Nothing matches" emptyDescription="Change the search to see more records."/>
       }
     }
   </div>
@@ -68,9 +68,9 @@
     <mat-paginator [length]="resultLength" [pageSize]="pageSize" [pageSizeOptions]="[5, 10, 20, 50, 100]" showFirstLastButtons/>
     <div class="actions">
       @if (data.multiple && useAsForm) {
-        <ea-button size="md" (pressed)="close()">Use selected</ea-button>
+        <button mat-flat-button type="button" (click)="close()">Use selected</button>
       }
-      <ea-button size="md" variant="secondary" mat-dialog-close="">Close</ea-button>
+      <button mat-stroked-button type="button" mat-dialog-close="">Close</button>
     </div>
   </div>
 </div>

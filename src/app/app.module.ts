@@ -27,7 +27,6 @@ import {DatePipe} from '@angular/common';
 import {LoadingBarHttpClientModule} from '@ngx-loading-bar/http-client';
 import {LoadingBarModule} from '@ngx-loading-bar/core';
 import {FormsModule} from '@angular/forms';
-import {ConfirmHostComponent} from './shared/ui';
 import {LoaderComponent} from './shared/components/loader/loader.component';
 
 @NgModule({
@@ -73,7 +72,6 @@ import {LoaderComponent} from './shared/components/loader/loader.component';
     }),
     FormsModule,
     LoaderComponent,
-    ConfirmHostComponent,
   ],
   providers: [
     DatePipe,

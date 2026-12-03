@@ -10,7 +10,7 @@
            placeholder="--:--"
            [formControlName]="field.key || null"
            #timeInput/>
-    <ea-icon-button icon="clock" [size]="26" [iconSize]="13" label="Pick a time" (pressed)="openDialog()"/>
+    <button mat-icon-button type="button" class="compact" aria-label="Pick a time" matTooltip="Pick a time" (click)="openDialog()"><mat-icon svgIcon="clock"/></button>
   </span>
   @if ((field | fieldError: group) || field?.hint) {
     <span class="ea-field-note" [class.error]="!!(field | fieldError: group)">{{ (field | fieldError: group) || field.hint }}</span>

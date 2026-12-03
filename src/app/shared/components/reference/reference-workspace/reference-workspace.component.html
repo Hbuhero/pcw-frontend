@@ -12,15 +12,4 @@
     (rowUpdate)="edit($event)" (rowDelete)="remove($event)"
     (onFilterOutput)="filtersChanged($event)"
     (onPrimaryAction)="create()" (retry)="load()"/>
-
-  <ea-dialog [open]="editing()" [width]="640" [ariaLabel]="'Add ' + spec.definition.singular" (close)="close()">
-    <ea-modal-header [title]="'Add ' + spec.definition.singular" (close)="close()"/>
-    <div class="dialog-body">
-      @switch(spec.entity) {
-        @case('customer') { <pcw-customer-form [busy]="saving()" [error]="formError()" (save)="save($event)" (cancel)="close()"/> }
-        @case('equipment') { <pcw-equipment-catalogue-form [busy]="saving()" [error]="formError()" (save)="save($event)" (cancel)="close()"/> }
-        @case('operator') { <pcw-operator-form [busy]="saving()" [error]="formError()" (save)="save($event)" (cancel)="close()"/> }
-      }
-    </div>
-  </ea-dialog>
 }

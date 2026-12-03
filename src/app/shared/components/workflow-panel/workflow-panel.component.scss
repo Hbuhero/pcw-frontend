@@ -8,4 +8,4 @@ h3 { margin:0; font-size:15px; font-weight:600; } header p { margin:4px 0 0; fon
 .history li { display:grid; gap:2px; font-size:14px; position:relative; }
 .history li::before { content:''; position:absolute; left:-20px; top:6px; width:10px; height:10px; border-radius:50%; background:var(--color-border); }
 q { color:var(--color-text-secondary); font-style:italic; }
-.dialog-body { display:grid; gap:16px; padding:0 24px 24px; } .dialog-actions { display:flex; justify-content:flex-end; gap:12px; }
+

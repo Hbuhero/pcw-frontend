@@ -13,7 +13,7 @@
       <span class="ea-field-label">{{ field.label }}@if (required && !field?.hideRequiredMarker) {<span class="req"> *</span>}</span>
     }
     <span class="ea-field-box" [class.error]="!!(field | fieldError: group)">
-      @if (field?.icon) { <ea-icon [name]="field.icon" [size]="14" color="var(--text-4)" [stroke]="2.2"/> }
+      @if (field?.icon) { <mat-icon [svgIcon]="field.icon" style="width:14px;height:14px;color:var(--text-4)"/> }
       <mat-select #paginatedSelector (openedChange)="openedChange($event)"
                   gInfiniteScroll
                   (infiniteScroll)="getNextPage()"
@@ -60,13 +60,13 @@
         }
         @if (field.multiple) {
           <div class="done">
-            <ea-button size="xs" (pressed)="paginatedSelector.close()">Done</ea-button>
+            <button mat-flat-button type="button" class="compact" (click)="paginatedSelector.close()">Done</button>
           </div>
         }
       </mat-select>
       @if (searching) { <span class="spin" aria-label="Searching"></span> }
       @if (field.tableColumns) {
-        <ea-icon-button icon="eye" [size]="26" [iconSize]="13" label="Choose from a table" (pressed)="showTableFn()"/>
+        <button mat-icon-button type="button" class="compact" aria-label="Choose from a table" matTooltip="Choose from a table" (click)="showTableFn()"><mat-icon svgIcon="eye"/></button>
       }
     </span>
     @if ((field | fieldError: group) || field?.hint) {

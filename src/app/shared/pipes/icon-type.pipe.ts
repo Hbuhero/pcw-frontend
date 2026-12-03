@@ -1,7 +1,7 @@
 import {Pipe, PipeTransform} from '@angular/core';
-import {ALIASES, ICONS, LUCIDE} from '../ui/core/icon.component';
+import {ALIASES, ICONS, LUCIDE} from '../constants/icons';
 
-/** How ea-icon will draw a name: the kit set, Lucide, a legacy alias, or nothing. */
+/** How mat-icon (via IconService) will draw a name: the kit set, Lucide, a legacy alias, or nothing. */
 @Pipe({
   name: 'iconType',
   standalone: false

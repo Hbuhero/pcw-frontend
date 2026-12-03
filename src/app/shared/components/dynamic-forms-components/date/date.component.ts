@@ -19,7 +19,7 @@ import { FieldConfig } from '../field.interface';
         <span class="ea-field-label">{{ field.label }}@if (field | fieldRequired: group) {<span class="req"> *</span>}</span>
       }
           <span class="ea-field-box" [class.error]="!!(field | fieldError: group)">
-            @if (field?.icon) { <ea-icon [name]="field.icon" [size]="14" color="var(--text-4)" [stroke]="2.2"/> }
+            @if (field?.icon) { <mat-icon [svgIcon]="field.icon" style="width:14px;height:14px;color:var(--text-4)"/> }
             <input
               class="ea-field-text"
               (dateChange)="fieldChange($event.value)"
@@ -32,7 +32,7 @@ import { FieldConfig } from '../field.interface';
               [max]="field.maxDate || null"
               readonly>
             <mat-datepicker-toggle [for]="picker">
-              <ea-icon matDatepickerToggleIcon name="cal" [size]="15" color="var(--text-3)" [stroke]="2.2"/>
+              <mat-icon svgIcon="cal" matDatepickerToggleIcon style="width:15px;height:15px;color:var(--text-3)"/>
             </mat-datepicker-toggle>
             <mat-datepicker #picker></mat-datepicker>
           </span>

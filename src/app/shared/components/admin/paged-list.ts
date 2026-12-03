@@ -1,6 +1,6 @@
 import {DestroyRef, inject, signal} from '@angular/core';
 import {Page, PageRequest} from '../../../services/api.service';
-import {TableSort} from '../../ui/data/lists.components';
+import {TableSort} from '../data-table/data-table.model';
 
 export interface PagedListOptions {
   size?: number; sort?: TableSort | null;
@@ -14,7 +14,7 @@ export interface PagedListOptions {
  * backend's message.
  *
  *   readonly users = pagedList(request => this.api.page<User>(USERS_PAGE, request, {filtering: this.filters()}));
- *   <ea-data-table [rows]="users.rows()" [total]="users.total()" [page]="users.page()" (pageChange)="users.setPage($event)" …/>
+ *   <app-data-table [rows]="users.rows()" [total]="users.total()" [page]="users.page()" (pageChange)="users.setPage($event)" …/>
  *
  * Call it in a field initializer or constructor (it registers cleanup with DestroyRef).
  */

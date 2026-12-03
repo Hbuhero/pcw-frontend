@@ -5,12 +5,12 @@ import {EquipmentDraft} from '../../../../store/entities/equipment/equipment.mod
 import {Currency} from '../../../../shared/domain/interfaces';
 import {CurrencyCatalogueService} from '../../../../shared/domain/currency-catalogue.service';
 import {AccessService} from '../../../../services/access.service';
-import {ButtonComponent} from '../../../../shared/ui/actions/actions.components';
+import {MatButtonModule} from '@angular/material/button';
 
 @Component({
   selector: 'pcw-equipment-catalogue-form',
   standalone: true,
-  imports: [EquipmentFormComponent, ButtonComponent],
+  imports: [EquipmentFormComponent, MatButtonModule],
   templateUrl: './equipment-form.component.html',
   styleUrl: './equipment-form.component.scss'
 })

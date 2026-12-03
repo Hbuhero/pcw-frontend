@@ -21,7 +21,7 @@ import {first} from "rxjs/operators";
                           [aria-description]="'press enter to edit ' + chip.name" [editable]="true">
               {{ chip.name }}
               <button [attr.aria-label]="'remove ' + chip.name" matChipRemove>
-                <ea-icon name="close" [size]="12" color="var(--text-3)" [stroke]="2.6"/>
+                <mat-icon svgIcon="close" style="width:12px;height:12px;color:var(--text-3)"/>
               </button>
             </mat-chip-row>
           }

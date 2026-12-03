@@ -6,7 +6,7 @@
       <input matEndDate [formControlName]="field?.endDateKey || 'end'" [placeholder]="field?.endDateLabel || 'Last day'">
     </mat-date-range-input>
     <mat-datepicker-toggle [for]="picker">
-      <ea-icon matDatepickerToggleIcon name="cal" [size]="15" color="var(--text-3)" [stroke]="2.2"/>
+      <mat-icon svgIcon="cal" matDatepickerToggleIcon style="width:15px;height:15px;color:var(--text-3)"/>
     </mat-datepicker-toggle>
     <mat-date-range-picker #picker></mat-date-range-picker>
   </span>

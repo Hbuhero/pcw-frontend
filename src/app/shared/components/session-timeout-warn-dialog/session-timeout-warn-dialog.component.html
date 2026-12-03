@@ -1,11 +1,11 @@
 <div class="body">
-  <div class="ico"><ea-icon name="clock" [size]="20" color="var(--amber)" [stroke]="2.2"/></div>
+  <div class="ico"><mat-icon svgIcon="clock" style="width:20px;height:20px;color:var(--amber)"/></div>
   <div>
     <div class="title">Your session ends in {{ countdown$ | async }} seconds</div>
     <div class="msg">You have been inactive for a while. Stay signed in to keep your work, or sign out now.</div>
   </div>
 </div>
 <div class="foot">
-  <ea-button variant="tone" tone="amber" [block]="true" (pressed)="close()">Stay signed in</ea-button>
-  <ea-button variant="secondary" class="out" (pressed)="logOut()">Sign out</ea-button>
+  <button mat-flat-button type="button" class="block" (click)="close()">Stay signed in</button>
+  <button mat-stroked-button type="button" class="out" (click)="logOut()">Sign out</button>
 </div>

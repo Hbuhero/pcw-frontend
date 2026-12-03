@@ -1,19 +1,19 @@
-<ea-button variant="ghost" size="sm" icon="sliders" [matMenuTriggerFor]="settingsMenu">Table settings</ea-button>
+<button mat-button type="button" class="compact" [matMenuTriggerFor]="settingsMenu"><mat-icon svgIcon="sliders"/>Table settings</button>
 <mat-menu #settingsMenu="matMenu" class="ea-wide-menu">
   <div class="panel" (click)="keepOpen($event)" (keydown)="$event.stopPropagation()">
     <div class="group">
       <div class="kicker">DENSITY</div>
-      <ea-segmented [options]="densities" [value]="density" (valueChange)="densityChange({value: $event})"/>
+      <mat-button-toggle-group hideSingleSelectionIndicator [value]="density" (change)="densityChange({value: $event.value})">@for (o of densities; track o.value) { <mat-button-toggle [value]="o.value">{{ o.label }}</mat-button-toggle> }</mat-button-toggle-group>
     </div>
     <div class="group">
       <div class="kicker">VIEW</div>
-      <ea-segmented [options]="views" [value]="viewMode" (valueChange)="viewModeChange({value: $event})"/>
+      <mat-button-toggle-group hideSingleSelectionIndicator [value]="viewMode" (change)="viewModeChange({value: $event.value})">@for (o of views; track o.value) { <mat-button-toggle [value]="o.value">{{ o.label }}</mat-button-toggle> }</mat-button-toggle-group>
     </div>
     <div class="group">
       <div class="kicker">VISIBLE COLUMNS</div>
       <div class="cols">
         @for (col of tableColumns; track col) {
-          <ea-checkbox [label]="col.label" [ngModel]="isColumnVisible(col?.name)" (changed)="onChange(col.name, {checked: $event})"/>
+          <mat-checkbox [checked]="isColumnVisible(col?.name)" (change)="onChange(col.name, {checked: $event.checked})">{{ col.label }}</mat-checkbox>
         }
       </div>
     </div>

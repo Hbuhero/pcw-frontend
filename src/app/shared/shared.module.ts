@@ -10,7 +10,14 @@ import {NgxMaskDirective, NgxMaskPipe} from 'ngx-mask';
 import {QuillEditorComponent} from 'ngx-quill';
 
 import {MaterialModule} from './material-module/material.module';
-import {EA_UI} from './ui';
+import {LoaderComponent} from './components/loader/loader.component';
+import {StatusChipComponent} from './components/status-chip/status-chip.component';
+import {ProgressBarComponent} from './components/progress-bar/progress-bar.component';
+import {EmptyDataComponent} from './components/empty-data/empty-data.component';
+import {SaveAreaComponent} from './components/save-area/save-area.component';
+import {ModalHeaderComponent} from './components/modal-header/modal-header.component';
+import {SearchFieldComponent} from './components/search-field/search-field.component';
+import {DataTableComponent} from './components/data-table/data-table.component';
 import {ImportExportPipes} from './pipes/import-export.pipe';
 import {ImportExportDirectives} from './directives/import-export.directives';
 import {ClickOutsideDirective} from './directives/click_outside.directive';
@@ -64,7 +71,13 @@ const PIPES = [
   FindFirstDefaultPipe, ExcludeFirstDefaultOrFirstPipe,
 ];
 
-/** Kept infrastructure, re-skinned to the Portico Construction Works kit. Screens use shared/ui (EA_UI) directly. */
+/** NCC's standalone building blocks, available to every component that imports SharedModule. */
+const COMPONENTS = [
+  LoaderComponent, StatusChipComponent, ProgressBarComponent, EmptyDataComponent, SaveAreaComponent, ModalHeaderComponent,
+  SearchFieldComponent, DataTableComponent,
+];
+
+/** Kept infrastructure (NCC's dynamic forms and paginated table), declared here and shared with the app. */
 const declarations = [
   PaginatedDataTableComponent,
   RowActionsComponent,
@@ -100,7 +113,7 @@ const declarations = [
     NgxMaskPipe,
     DragDropModule,
     ClickOutsideDirective,
-    ...EA_UI,
+    ...COMPONENTS,
     FieldErrorPipe,
     FieldRequiredPipe,
     SelectSearchComponent,
@@ -110,7 +123,7 @@ const declarations = [
     SelectSearchComponent,
     SelectSearchClearDirective,
     ...declarations,
-    ...EA_UI,
+    ...COMPONENTS,
     FieldErrorPipe,
     FieldRequiredPipe,
     MaterialModule,

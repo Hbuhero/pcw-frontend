@@ -7,13 +7,13 @@
 @if (previousDocuments.length) {
   <div class="ea-form-heading">Previous attachments</div>
   @if (fetchingAttachment) {
-    <ea-loader label="Fetching attachments…"/>
+    <app-loader [inline]="true" message="Fetching attachments…"/>
   }
   <div class="docs">
     @for (document of previousDocuments || []; track document) {
       <button type="button" class="doc" (click)="attachmentView.emit(document)"
               [title]="document?.title ? document.title : 'View attached file'">
-        <ea-icon name="file" [size]="15" color="var(--accent)" [stroke]="2.2"/>
+        <mat-icon svgIcon="file" style="width:15px;height:15px;color:var(--accent)"/>
         <span>{{ document?.title ? document.title : 'View attached file' }}</span>
       </button>
     }

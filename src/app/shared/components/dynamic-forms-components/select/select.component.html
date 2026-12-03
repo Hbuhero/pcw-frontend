@@ -4,7 +4,7 @@
       <span class="ea-field-label">{{ field.label }}@if (required && !field?.hideRequiredMarker) {<span class="req"> *</span>}</span>
     }
     <span class="ea-field-box" [class.error]="!!(field | fieldError: group)">
-      @if (field?.icon) { <ea-icon [name]="field.icon" [size]="14" color="var(--text-4)" [stroke]="2.2"/> }
+      @if (field?.icon) { <mat-icon [svgIcon]="field.icon" style="width:14px;height:14px;color:var(--text-4)"/> }
       <mat-select (openedChange)="openedChange($event)"
                   (selectionChange)="fieldChange($event)"
                   [formControlName]="field?.key || null"
@@ -38,7 +38,7 @@
               <mat-option [disabled]="item.disabled" [class.danger]="item.danger" [value]="item.value">
                 <span class="opt">
                   @if (field?.useSvgNameAsIcon || field?.useMatNameAsIcon) {
-                    <ea-icon [name]="item?.name" [size]="14" color="var(--text-3)" [stroke]="2.2"/>
+                    <mat-icon [svgIcon]="item?.name" style="width:14px;height:14px;color:var(--text-3)"/>
                   }
                   <span [innerHtml]="item?.name | dynamicPipes: field?.dynamicPipes || []"></span>
                 </span>
@@ -54,7 +54,7 @@
         <span class="spin" aria-label="Loading"></span>
       }
       @if (field?.tableColumns) {
-        <ea-icon-button icon="eye" [size]="26" [iconSize]="13" label="Choose from a table" (pressed)="showTableFn()"/>
+        <button mat-icon-button type="button" class="compact" aria-label="Choose from a table" matTooltip="Choose from a table" (click)="showTableFn()"><mat-icon svgIcon="eye"/></button>
       }
     </span>
     @if ((field | fieldError: group) || field?.hint) {

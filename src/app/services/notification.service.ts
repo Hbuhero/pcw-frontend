@@ -7,7 +7,7 @@ import {MatDialog} from '@angular/material/dialog';
 import {ResponseCodeService} from './response-code.service';
 import moment from 'moment';
 import {DialogData} from '../shared/interfaces/global-interfaces';
-import {ConfirmService} from '../shared/ui/overlays/overlays.components';
+import {DialogService} from './dialog.service';
 
 type SnackKind = 'ok' | 'warn' | 'bad' | 'info';
 
@@ -24,7 +24,7 @@ export class NotificationService {
   private readonly snackbar: MatSnackBar = inject(MatSnackBar);
   private readonly responseCodeService: ResponseCodeService = inject(ResponseCodeService);
   private readonly dialog: MatDialog = inject(MatDialog);
-  private readonly confirmService = inject(ConfirmService);
+  private readonly dialogService = inject(DialogService);
 
   success(message: string) {
     return this.successSnackbar(message);
@@ -56,7 +56,7 @@ export class NotificationService {
   async confirmation(input?: DialogData): Promise<{ isConfirmed: boolean; dismiss: boolean; value: boolean }> {
     const yes = input?.buttons?.find(b => !!b.value)?.title;
     const no = input?.buttons?.find(b => !b.value)?.title;
-    const ok = await this.confirmService.ask({
+    const ok = await this.dialogService.confirmation({
       title: input?.title || 'Are you sure?',
       message: input?.message,
       confirmLabel: yes || 'Continue',
