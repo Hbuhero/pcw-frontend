@@ -68,6 +68,9 @@ function children(): Routes {
     {path:'admin/notifications',loadComponent:()=>import('./modules/account/notifications/notifications.page').then(m=>m.NotificationsPage),
       title:'Notifications · Portico',data:{title:'Notifications',navKey:'notifications'}},
     {path:'admin',loadChildren:()=>import('./modules/user-management/user-management.routes').then(m=>m.USER_MANAGEMENT_ROUTES)},
+    {path:'admin/audit',loadChildren:()=>import('./modules/audit/audit.routes').then(m=>m.AUDIT_ROUTES)},
+    // The daily error report links to the endpoint errors under this older address.
+    {path:'admin/system-configuration/audit-logs',pathMatch:'full',redirectTo:'admin/audit/errors'},
     {path:'not-allowed',component:NotAllowedPage,title:'Not allowed · Portico',data:{title:'Not allowed'}},
     {path:'**',component:NotFoundPage,title:'Not found · Portico'},
   ];
