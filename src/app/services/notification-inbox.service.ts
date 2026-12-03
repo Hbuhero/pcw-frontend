@@ -1,26 +1,16 @@
 import {DOCUMENT} from '@angular/common';
 import {DestroyRef, Injectable, inject, signal} from '@angular/core';
 import {Apollo} from 'apollo-angular';
-import gql from 'graphql-tag';
 import {firstValueFrom} from 'rxjs';
+import {INBOX, MARK_READ, UNREAD} from '../store/entities/notification/notification.graphql';
 
 export interface InboxItem {
   uid: string; title: string; subject: string; message: string; url: string;
   categoryName: string | null; isRead: boolean; createdAt: string;
 }
 
-const UNREAD = gql`query PcwUnreadCount { getMyUnreadNotificationCount { status data { unread } } }`;
 
-const INBOX = gql`query PcwInbox($searchDto: SearchDataDto!) {
-  getMyInAppNotificationsPageable(searchDto: $searchDto) {
-    status message
-    content { uid title subject message url categoryName isRead createdAt }
-  }
-}`;
 
-const MARK_READ = gql`mutation PcwMarkRead($uid: UUID, $readAll: Boolean) {
-  markInAppNotificationRead(uid: $uid, readAll: $readAll) { status message }
-}`;
 
 const POLL_MS = 60_000;
 

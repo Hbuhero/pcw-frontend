@@ -3,7 +3,7 @@ import {ReferenceApi} from '../../../shared/components/reference/reference-api.m
 import {StoreItemEntity} from '../store-item/store-item.model';
 import {CustomerInput} from './customer.model';
 
-/** Current backend operation names consumed by PcwApiService. */
+/** How the register form serialises into the backend input. */
 export const CUSTOMER_API: ReferenceApi<CustomerInput> = {
   entity: StoreItemEntity.customer,
   definition: REGISTER_DEFINITIONS.customers,

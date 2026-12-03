@@ -30,10 +30,6 @@ export interface EquipmentUnavailabilityInput {
 export interface Operator extends RecordDates, RegisterAudit { name: string; phone: string; active: boolean; deactivatedAt: Maybe<ISODateTime>; }
 export interface OperatorInput { name?: Maybe<string>; phone?: Maybe<string>; }
 export interface OperatorFilterInput { uid?: Maybe<UUID>; search?: Maybe<string>; includeInactive?: Maybe<boolean>; }
-export type CashAccountKind = 'BANK' | 'CASH' | 'MOBILE_MONEY';
-export interface CashAccount extends RecordDates, RegisterAudit { name: string; accountType: Maybe<CashAccountKind>; currency: string; isActive: boolean; }
-export interface CashAccountInput { name?: Maybe<string>; accountType?: Maybe<CashAccountKind>; currency?: Maybe<string>; }
-export interface CashAccountFilterInput { uid?: Maybe<UUID>; search?: Maybe<string>; accountType?: Maybe<CashAccountKind>; currency?: Maybe<string>; includeInactive?: Maybe<boolean>; }
 export interface Currency extends RecordDates, RegisterAudit { code: string; name: string; symbol: string; decimalPlaces: number; active: boolean; }
 export interface CurrencyInput { code?: Maybe<string>; name?: Maybe<string>; symbol?: Maybe<string>; decimalPlaces?: Maybe<number>; active?: Maybe<boolean>; }
 export interface CurrencyFilterInput { uid?: Maybe<UUID>; search?: Maybe<string>; includeInactive?: Maybe<boolean>; }

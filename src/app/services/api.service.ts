@@ -1,7 +1,7 @@
 import {Injectable, inject} from '@angular/core';
 import {Apollo} from 'apollo-angular';
 import {DocumentNode, Kind, OperationDefinitionNode} from 'graphql';
-import {firstValueFrom} from 'rxjs';
+import {Observable, firstValueFrom} from 'rxjs';
 
 /** The backend's envelope (`Response.build_response` / `Page.build_response`). */
 interface Envelope<T> {
@@ -21,6 +21,8 @@ export interface PageRequest {
   page?: number; size?: number; sortBy?: string; sortDirection?: 'ASC' | 'DESC';
   /** Free-text search over these fields (OR), as SearchDataDto.searchFields. */
   search?: string; searchFields?: string[];
+  /** Explicit criteria when there is no free-text search, combined with `combination` (default AND). */
+  criteria?: Array<{fieldName: string; searchType: string; fieldValue: unknown}>; combination?: 'AND' | 'OR';
 }
 
 /** SearchDataDto for a page request; filters travel separately as the operation's filter input. */
@@ -33,6 +35,9 @@ export function searchDto(request: PageRequest = {}): Record<string, unknown> {
   if (term && request.searchFields?.length) {
     dto['searchCombinationType'] = 'OR';
     dto['searchFields'] = request.searchFields.map(fieldName => ({fieldName, searchType: 'Like', fieldValue: term}));
+  } else if (request.criteria?.length) {
+    dto['searchCombinationType'] = request.combination || 'AND';
+    dto['searchFields'] = request.criteria;
   }
   return dto;
 }
@@ -50,6 +55,20 @@ export class ApiService {
   /** A `Response` operation: its `data`. */
   async get<T>(document: DocumentNode, variables: Record<string, unknown> = {}): Promise<T> {
     return (await this.envelope<T>(document, variables, 'query')).data as T;
+  }
+
+  /** A `Response` operation that must return a record: its `data`, or an ApiError when there is none. */
+  async one<T>(document: DocumentNode, variables: Record<string, unknown> = {}): Promise<T> {
+    const data = await this.get<T | null>(document, variables);
+    if (data === null || data === undefined) throw new ApiError('This record could not be found.');
+    return data;
+  }
+
+  /** A mutation that returns the saved record: just the record. */
+  async save<T>(document: DocumentNode, variables: Record<string, unknown> = {}): Promise<T> {
+    const {data, message} = await this.run<T | null>(document, variables);
+    if (data === null || data === undefined) throw new ApiError(message || 'The server returned no record.');
+    return data;
   }
 
   /** A `Response` operation whose result is a list: its `dataList`. */
@@ -83,7 +102,8 @@ export class ApiService {
 
   private async envelope<T>(document: DocumentNode, variables: Record<string, unknown>, kind: 'query' | 'mutation'): Promise<Envelope<T>> {
     const field = rootField(document);
-    const request = kind === 'query'
+    type Result = {data?: Record<string, Envelope<T>> | null; errors?: ReadonlyArray<{message: string}>};
+    const request: Observable<Result> = kind === 'query'
       ? this.apollo.query<Record<string, Envelope<T>>>({query: document, variables, fetchPolicy: 'network-only', errorPolicy: 'all'})
       : this.apollo.mutate<Record<string, Envelope<T>>>({mutation: document, variables, errorPolicy: 'all'});
     const response = await firstValueFrom(request).catch(error => { throw failure(error); });

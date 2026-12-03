@@ -1,9 +1,10 @@
 import {Injectable, computed, inject, signal} from '@angular/core';
 import {Router} from '@angular/router';
 import {Apollo} from 'apollo-angular';
-import gql from 'graphql-tag';
 import {firstValueFrom} from 'rxjs';
 import {StorageService} from './storage.service';
+import {ME, PROFILE_FIELDS} from '../store/entities/account/account.graphql';
+export {PROFILE_FIELDS};
 
 /** The signed-in person, as the header and the profile page need them. */
 export interface PcwProfile {
@@ -18,14 +19,7 @@ interface MeResult {
   }};
 }
 
-export const PROFILE_FIELDS = 'uid email firstName middleName lastName fullName phone gender dateOfBirth photo hasPassword';
 
-const ME = gql`query PcwMe {
-  meQuery { status message data {
-    authorities roles { name }
-    attributes { ${PROFILE_FIELDS} }
-  } }
-}`;
 
 export function toProfile(raw: Partial<PcwProfile> | null | undefined): PcwProfile | null {
   if (!raw) return null;

@@ -10,7 +10,7 @@ function currencyCode(value: Currency | string | null | undefined): string | nul
   return typeof value === 'string' ? value.trim() || null : value?.code || null;
 }
 
-/** Current backend operation names consumed by PcwApiService. */
+/** How the register form serialises into the backend input. */
 export const EQUIPMENT_API: ReferenceApi<EquipmentInput> = {
   entity: StoreItemEntity.equipment,
   definition: REGISTER_DEFINITIONS.equipment,
@@ -27,4 +27,11 @@ export const EQUIPMENT_AVAILABILITY_PAGE = gql`query EquipmentAvailabilityPage($
     status code message content {equipmentUid code name evaluatedAt availableForAssignment operationallyReady hired onHire hireRentalNumber currentRentalNumber currentUnavailabilityReason currentRentalItemUid currentHirePeriodUid}
     page {number totalElements}
   }
+}`;
+
+export const RECORD_EQUIPMENT_UNAVAILABILITY = gql`mutation RecordEquipmentUnavailability($input:EquipmentUnavailabilityInput!) {
+  createUpdateEquipmentUnavailability(input:$input) { status code message data { uid equipmentUid startedAt endedAt reason notes } }
+}`;
+export const END_EQUIPMENT_UNAVAILABILITY = gql`mutation EndEquipmentUnavailability($uid:UUID!,$endedAt:DateTime!,$reason:String!) {
+  endEquipmentUnavailability(uid:$uid,endedAt:$endedAt,reason:$reason) { status code message data { uid endedAt reason } }
 }`;

@@ -9,10 +9,14 @@ import {StoreItemEntity} from '../../../store/entities/store-item/store-item.mod
 import {selectStoreItems} from '../../../store/entities/store-item/store-item.selectors';
 import {WorkLogAssignment, WorkLogDraft, WorkLogExpectedItem, WorkLogIncident, WorkLogRecord} from '../../../store/entities/work-log/work-log.model';
 import {RentalEquipmentChoice, RentalPreview} from '../../../store/entities/rental/rental.model';
-import {DAILY_SUMMARY, HIRE_PERIODS, INCIDENT_FIELDS, INCIDENT_PAGE, INCIDENT_SUMMARY, INTERRUPTED_DAYS, MISSING_PAGE, WORK_DAY, WORK_DAY_FIELDS, WORK_EXPORT, WORK_FIELDS, WORK_PAGE} from '../../../store/entities/work-log/work-log.graphql';
-import {PcwApiService} from '../../../shared/domain/pcw-api.service';
+import {
+  BREAKDOWN_DETAIL, DAILY_SUMMARY, HIRE_PERIODS, INCIDENT_PAGE, INCIDENT_SUMMARY, INTERRUPTED_DAYS, MISSING_PAGE, REPLACE_BROKEN_EQUIPMENT,
+  REPORT_BREAKDOWN, RESOLVE_BREAKDOWN, SAVE_WORK_DAY, SAVE_WORK_ENTRY, UPDATE_BREAKDOWN, VOID_WORK_ENTRY, WORK_DAY, WORK_EXPORT, WORK_PAGE,
+} from '../../../store/entities/work-log/work-log.graphql';
+import {OPERATOR_CHOICES} from '../../../store/entities/registers/registers.graphql';
+import {ApiService} from '../../../services/api.service';
 import {PcwAccessService} from '../../../services/access.service';
-import {assignmentCoversDate, businessTimestamp, darDate, searchDto} from '../../../shared/domain/operational-date';
+import {assignmentCoversDate, businessTimestamp, darDate} from '../../../shared/domain/operational-date';
 
 /** v1 day types are fixed by the client's rules; the backend stores expected hours, not categories. */
 const DAY_TYPES=[
@@ -56,7 +60,7 @@ export interface DailySummary {total:number;missing:number;logged:number;baseMin
 
 @Injectable({providedIn:'root'})
 export class WorkLogService {
-  private readonly api=inject(PcwApiService);
+  private readonly api=inject(ApiService);
   private readonly store=inject(Store<AppState>);
   private readonly access=inject(PcwAccessService);
   private readonly source=toSignal(this.store.select(selectStoreItems(StoreItemEntity.workLog)),{initialValue:[]});
@@ -93,12 +97,12 @@ export class WorkLogService {
   }
   private async loadChoices():Promise<void>{
     const operators=this.access.can('can_view_operators')
-      ?await this.api.page<{uid:string;name:string}>('getOperatorPageable','OperatorFilterInput','uid name',{size:100})
+      ?await this.api.page<{uid:string;name:string}>(OPERATOR_CHOICES,{size:100})
       :{items:[] as Array<{uid:string;name:string}>};
     this.operators.set(operators.items);
   }
   async searchOperators(search:string):Promise<void>{try{
-    const result=await this.api.page<{uid:string;name:string}>('getOperatorPageable','OperatorFilterInput','uid name',{size:100,sortBy:'name',filtering:{search}});
+    const result=await this.api.page<{uid:string;name:string}>(OPERATOR_CHOICES,{size:100,sortBy:'name'},{filtering:{search}});
     const rows=new Map(this.operators().map(row=>[row.uid,row]));result.items.forEach(row=>rows.set(row.uid,row));this.operators.set([...rows.values()]);
   }catch(error){this.error.set((error as Error).message);}}
   categoryLabel(uid:string):string{return this.categories().find(row=>row.uid===uid)?.name || uid;}
@@ -169,10 +173,9 @@ export class WorkLogService {
     try{
       const [page,summary]=await Promise.all([
         options.tab==='missing'
-          ?this.api.readPage<MissingResponse>(MISSING_PAGE,'getMissingWorkLogPageable',{workDate:date,searchDto:searchDto(options.page,options.size || 8),filters:{...(options.search?{search:options.search}:{}),...(options.rentalUid?{rentalUid:options.rentalUid}:{})}})
-          :this.api.readPage<WorkResponse>(WORK_PAGE,'getWorkEntryPageable',{searchDto:searchDto(options.page,options.size || 8,'workDate'),filters}),
-        this.api.read<{total:number;missing:number;logged:number;dayMinutes:number;nightMinutes:number;extensionMinutes:number;operators:number;workingEquipment:number}>(
-          DAILY_SUMMARY,'getDailyWorkSummary',{workDate:date,rentalUid:options.rentalUid || null,filters}),
+          ?this.api.page<MissingResponse>(MISSING_PAGE,{page:options.page,size:options.size || 8},{workDate:date,filters:{...(options.search?{search:options.search}:{}),...(options.rentalUid?{rentalUid:options.rentalUid}:{})}})
+          :this.api.page<WorkResponse>(WORK_PAGE,{page:options.page,size:options.size || 8,sortBy:'workDate'},{filters}),
+        this.api.get<{total:number;missing:number;logged:number;dayMinutes:number;nightMinutes:number;extensionMinutes:number;operators:number;workingEquipment:number}>(DAILY_SUMMARY,{workDate:date,rentalUid:options.rentalUid || null,filters}),
       ]);
       if(request!==this.sequence)return;
       this.summary.set({total:summary.total,missing:summary.missing,logged:summary.logged,baseMinutes:summary.dayMinutes+summary.nightMinutes,
@@ -190,8 +193,7 @@ export class WorkLogService {
   async loadTable(page:number,size:number,search:string,sortBy='workDate',direction='desc'):Promise<void>{
     const request=++this.sequence;this.loading.set(true);this.error.set(null);try{
       const fields:Record<string,string>={workDate:'workDate',equipment:'equipment__code',rental:'work_day__rental_item__rental__reference',operator:'operator__name',hours:'totalMinutes',state:'kind'};
-      const dto=searchDto(page,size,fields[sortBy] || 'workDate');dto.pageableParam.sortDirection=direction.toUpperCase();
-      const result=await this.api.readPage<WorkResponse>(WORK_PAGE,'getWorkEntryPageable',{searchDto:dto,filters:{search}});
+      const result=await this.api.page<WorkResponse>(WORK_PAGE,{page,size,sortBy:fields[sortBy] || 'workDate',sortDirection:direction.toUpperCase() as 'ASC'|'DESC'},{filters:{search}});
       if(request!==this.sequence)return;
       const rows=result.items.map(row=>this.workRow(row));this.saveWork(rows);this.pageRows.set(rows);this.total.set(result.total);
     }catch(error){if(request===this.sequence)this.error.set((error as Error).message);}
@@ -200,14 +202,14 @@ export class WorkLogService {
   async exportRows(date:string,filters:Record<string,unknown>):Promise<WorkLogRecord[]>{
     const rows:WorkLogRecord[]=[];
     for(let page=1;;page++){
-      const result=await this.api.readPage<WorkResponse>(WORK_EXPORT,'getWorkEntryExportPageable',{searchDto:searchDto(page,200,'workDate'),filters:{...this.workFilters(filters),workDate:date}});
+      const result=await this.api.page<WorkResponse>(WORK_EXPORT,{page:page,size:200,sortBy:'workDate'},{filters:{...this.workFilters(filters),workDate:date}});
       rows.push(...result.items.map(row=>this.workRow(row)));
       if(rows.length>=result.total || !result.items.length)return rows;
     }
   }
   /** Hire periods of an item, shown to the screens as its assignments. */
   async loadAssignments(itemUid:string,workDate?:string,page=1):Promise<AssignmentResponse[]>{
-    const result=await this.api.readPage<HireResponse>(HIRE_PERIODS,'getHirePeriodPageable',{itemUid,searchDto:searchDto(page,100,'startDate'),workDate:workDate || null});
+    const result=await this.api.page<HireResponse>(HIRE_PERIODS,{page:page,size:100,sortBy:'startDate'},{itemUid,workDate:workDate || null});
     if(!workDate)this.assignmentPages.update(all=>({...all,[itemUid]:{page:Math.max(page,all[itemUid]?.page || 1),total:result.total}}));
     const rows=result.items.map(row=>this.hireRow(row));
     const known=new Map(this.assignments().map(row=>[row.uid,row]));rows.forEach(row=>known.set(row.uid,row));
@@ -221,8 +223,8 @@ export class WorkLogService {
       if(!this.access.can('can_view_breakdowns'))return;
       // Days a breakdown interrupted whose expected hours are not yet all logged can be resumed.
       const [days,incidents]=await Promise.all([
-        this.api.readPage<WorkDayResponse>(INTERRUPTED_DAYS,'getInterruptedWorkDayPageable',{itemUid,searchDto:searchDto(1,100,'workDate')}),
-        this.api.readPage<IncidentResponse>(INCIDENT_PAGE,'getBreakdownPageable',{searchDto:searchDto(1,100,'occurredAt'),filters:{itemUid}}),
+        this.api.page<WorkDayResponse>(INTERRUPTED_DAYS,{page:1,size:100,sortBy:'workDate'},{itemUid}),
+        this.api.page<IncidentResponse>(INCIDENT_PAGE,{page:1,size:100,sortBy:'occurredAt'},{filters:{itemUid}}),
       ]);
       const open=new Map(days.items.filter(day=>day.remainingDayMinutes>0 || day.remainingNightMinutes>0).map(day=>[day.uid,day]));
       const eligible=incidents.items.filter(row=>row.workDayUid && open.has(row.workDayUid) && (row.workDate || '')<=workDate);
@@ -255,11 +257,11 @@ export class WorkLogService {
     if(draft.mode==='RESUME'){
       const incident=this.incidents().find(row=>row.uid===draft.incidentUid);
       if(!incident?.plannedWorkDayUid)throw new Error('Choose the breakdown whose day you are finishing.');
-      const raw=await this.api.command<WorkResponse>('createUpdateWorkEntry','WorkEntryInput',{
+      const raw=await this.api.save<WorkResponse>(SAVE_WORK_ENTRY,{input:{
         itemUid:draft.itemUid,workDate:draft.workDate,equipmentUid:performer.equipmentUid,operatorUid:draft.operatorUid,
         dayMinutes:draft.dayMinutes,nightMinutes:draft.nightMinutes,extensionMinutes:draft.extensionMinutes,
         resumesWorkDayUid:incident.plannedWorkDayUid,notes:draft.notes,
-      },WORK_FIELDS);
+      }});
       const row=this.workRow(raw);this.saveWork([row]);await this.loadIncident(incident.uid);return row;
     }
 
@@ -268,24 +270,24 @@ export class WorkLogService {
     if(draft.mode==='BREAKDOWN'){
       // One save: the backend records the day, the hours before the failure and the breakdown together,
       // so a refused breakdown (e.g. a future time) never leaves hours behind to be entered twice.
-      const incident=await this.api.command<IncidentResponse>('reportBreakdown','ReportBreakdownInput',{
+      const incident=await this.api.save<IncidentResponse>(REPORT_BREAKDOWN,{input:{
         equipmentUid:performer.equipmentUid,occurredAt:businessTimestamp(draft.workDate,draft.incidentTime),
         title:draft.incidentTitle || 'Breakdown',description:draft.notes?.trim() || 'Breakdown',itemUid:draft.itemUid,operatorUid:draft.operatorUid || null,
         dayMinutes:draft.dayMinutes,nightMinutes:draft.nightMinutes,extensionMinutes:draft.extensionMinutes,expected,
-      },INCIDENT_FIELDS);
+      }});
       await this.loadIncident(incident.uid);
       const entries=incident.workDayUid
-        ?await this.api.readPage<WorkResponse>(WORK_PAGE,'getWorkEntryPageable',{searchDto:searchDto(1,1,'createdAt'),filters:{workDayUid:incident.workDayUid}}):{items:[]};
+        ?await this.api.page<WorkResponse>(WORK_PAGE,{page:1,size:1,sortBy:'createdAt'},{filters:{workDayUid:incident.workDayUid}}):{items:[]};
       const entry=entries.items[0];
       if(entry){const row={...this.workRow(entry),mode:'BREAKDOWN' as const,status:'INTERRUPTED' as const,incidentUid:incident.uid,expectedCategory:type.uid};this.saveWork([row]);return row;}
       const day=incident.workDayUid || '';
       return {...this.blankRecord(draft,performer),plannedWorkDayUid:day,uid:day,id:day,incidentUid:incident.uid};
     }
     if(draft.actualMinutes+draft.extensionMinutes===0)throw new Error('Record some hours, or record a breakdown for the day.');
-    const raw=await this.api.command<WorkResponse>('createUpdateWorkEntry','WorkEntryInput',{
+    const raw=await this.api.save<WorkResponse>(SAVE_WORK_ENTRY,{input:{
       itemUid:draft.itemUid,workDate:draft.workDate,equipmentUid:performer.equipmentUid,operatorUid:draft.operatorUid,
       dayMinutes:draft.dayMinutes,nightMinutes:draft.nightMinutes,extensionMinutes:draft.extensionMinutes,expected,notes:draft.notes,
-    },WORK_FIELDS);
+    }});
     const row=this.workRow(raw);this.saveWork([row]);
     return row;
   }
@@ -300,7 +302,7 @@ export class WorkLogService {
       status:'INTERRUPTED',correctedAt:null,correctionActor:null,correctionReason:null,createdAt:now,updatedAt:now,version:0};
   }
   async loadRentalWork(rentalUid:string,page=1,size=5,filters:Record<string,unknown>={}):Promise<{items:WorkLogRecord[];total:number}>{
-    const result=await this.api.readPage<WorkResponse>(WORK_PAGE,'getWorkEntryPageable',{searchDto:searchDto(page,size,'workDate'),filters:{...this.workFilters(filters),rentalUid}});
+    const result=await this.api.page<WorkResponse>(WORK_PAGE,{page:page,size:size,sortBy:'workDate'},{filters:{...this.workFilters(filters),rentalUid}});
     const rows=result.items.map(row=>this.workRow(row));this.saveWork(rows);return {items:rows,total:result.total};
   }
 
@@ -310,8 +312,8 @@ export class WorkLogService {
     const criteria=this.incidentFilters(filters);
     try{
       const [summary,result]=await Promise.all([
-        this.api.read<{open:number;resolved:number;interruptingWork:number}>(INCIDENT_SUMMARY,'getBreakdownSummary',{filters:criteria}),
-        this.api.readPage<IncidentResponse>(INCIDENT_PAGE,'getBreakdownPageable',{searchDto:searchDto(page,8,'occurredAt'),filters:criteria}),
+        this.api.get<{open:number;resolved:number;interruptingWork:number}>(INCIDENT_SUMMARY,{filters:criteria}),
+        this.api.page<IncidentResponse>(INCIDENT_PAGE,{page:page,size:8,sortBy:'occurredAt'},{filters:criteria}),
       ]);
       await Promise.all([...new Set(result.items.map(row=>row.itemUid).filter((uid):uid is string=>!!uid))].map(uid=>this.loadAssignments(uid)));
       if(request!==this.incidentSequence)return null;
@@ -322,16 +324,16 @@ export class WorkLogService {
     finally{if(request===this.incidentSequence)this.loading.set(false);}
   }
   async loadIncident(uid:string):Promise<WorkLogIncident>{
-    const raw=await this.api.one<IncidentResponse>('getBreakdown',INCIDENT_FIELDS,uid);
+    const raw=await this.api.one<IncidentResponse>(BREAKDOWN_DETAIL,{uid:uid});
     if(raw.itemUid)await this.loadAssignments(raw.itemUid);
     const day=raw.workDayUid && this.access.can('can_view_workdays')
-      ?await this.api.read<WorkDayResponse>(WORK_DAY,'getWorkDay',{uid:raw.workDayUid}):null;
+      ?await this.api.get<WorkDayResponse>(WORK_DAY,{uid:raw.workDayUid}):null;
     const row=this.incidentRow(raw,day);this.repairPages.update(all=>({...all,[uid]:{page:1,total:row.repairUpdates.length}}));
     if(day)await this.loadPlanWork(day.uid);
     this.saveIncident(row);return row;
   }
   async loadPlanWork(planUid:string,page=1):Promise<void>{
-    const result=await this.api.readPage<WorkResponse>(WORK_PAGE,'getWorkEntryPageable',{searchDto:searchDto(page,100,'workDate'),filters:{workDayUid:planUid}});
+    const result=await this.api.page<WorkResponse>(WORK_PAGE,{page:page,size:100,sortBy:'workDate'},{filters:{workDayUid:planUid}});
     this.saveWork(result.items.map(row=>this.workRow(row)));
     this.planWorkPages.update(all=>({...all,[planUid]:{page:Math.max(page,all[planUid]?.page || 1),total:result.total}}));
   }
@@ -341,9 +343,9 @@ export class WorkLogService {
   async assignReplacement(incidentUid:string,equipment:RentalEquipmentChoice,effectiveAt:string,reason:string,_author:string,_rentals:RentalPreview[],_pool:RentalEquipmentChoice[]):Promise<WorkLogAssignment>{
     // The dialog sends a Dar es Salaam business timestamp; its date part is the first replacement day.
     const fromDate=effectiveAt.slice(0,10);
-    const raw=await this.api.command<IncidentResponse>('replaceBrokenEquipment','ReplaceBrokenEquipmentInput',{
+    const raw=await this.api.save<IncidentResponse>(REPLACE_BROKEN_EQUIPMENT,{input:{
       breakdownUid:incidentUid,replacementEquipmentUid:equipment.uid,fromDate,reason,
-    },INCIDENT_FIELDS);
+    }});
     const incident=await this.loadIncident(raw.uid);
     const assignment=this.assignments().find(row=>row.breakdownUid===incident.uid);
     if(!assignment)throw new Error('The replacement was saved; reload to see its hire.');
@@ -355,14 +357,14 @@ export class WorkLogService {
   /** "Repaired" resolves the breakdown; other updates keep it open with the latest repair notes. */
   async recordRepair(incidentUid:string,status:WorkLogIncident['repairStatus'],note:string,costAmount:string|null,_author:string,currencyCode='TZS'):Promise<void>{
     const cost=costAmount===null || costAmount===''?{}:{repairCost:String(costAmount),currencyCode};
-    if(status==='REPAIRED')await this.api.command('resolveBreakdown','ResolveBreakdownInput',{uid:incidentUid,resolvedAt:new Date().toISOString(),repairNotes:note,...cost},INCIDENT_FIELDS);
-    else await this.api.command('updateBreakdown','UpdateBreakdownInput',{uid:incidentUid,repairNotes:note,...cost},INCIDENT_FIELDS);
+    if(status==='REPAIRED')await this.api.save(RESOLVE_BREAKDOWN,{input:{uid:incidentUid,resolvedAt:new Date().toISOString(),repairNotes:note,...cost}});
+    else await this.api.save(UPDATE_BREAKDOWN,{input:{uid:incidentUid,repairNotes:note,...cost}});
     await this.loadIncident(incidentUid);
   }
-  async correctIncident(uid:string,title:string,description:string,_reason:string):Promise<void>{await this.api.command('updateBreakdown','UpdateBreakdownInput',{uid,title,description},INCIDENT_FIELDS);await this.loadIncident(uid);}
+  async correctIncident(uid:string,title:string,description:string,_reason:string):Promise<void>{await this.api.save(UPDATE_BREAKDOWN,{input:{uid,title,description}});await this.loadIncident(uid);}
   async markReady(uid:string,reason:string):Promise<void>{
     const incident=this.incidents().find(row=>row.uid===uid);
-    if(!incident?.repairReady)await this.api.command('resolveBreakdown','ResolveBreakdownInput',{uid,resolvedAt:new Date().toISOString(),repairNotes:reason},INCIDENT_FIELDS);
+    if(!incident?.repairReady)await this.api.save(RESOLVE_BREAKDOWN,{input:{uid,resolvedAt:new Date().toISOString(),repairNotes:reason}});
     await this.loadIncident(uid);
   }
   async reopenIncident(_uid:string,_reason:string):Promise<void>{throw new Error('Reopening is not part of v1. Report a new breakdown instead.');}
@@ -372,25 +374,25 @@ export class WorkLogService {
     const entry=this.rows().find(row=>row.plannedWorkDayUid===uid);
     if(!entry?.plannedDate)throw new Error('Reload this day before correcting its expected hours.');
     const type=typeOf(categoryUid);
-    await this.api.command('saveWorkDay','WorkDayInput',{itemUid:entry.itemUid,workDate:entry.plannedDate,
-      expected:{dayMinutes:type.day,nightMinutes:type.night,extensionMinutes:expectedExtensionMinutes},notes:reason},WORK_DAY_FIELDS);
+    await this.api.save(SAVE_WORK_DAY,{input:{itemUid:entry.itemUid,workDate:entry.plannedDate,
+      expected:{dayMinutes:type.day,nightMinutes:type.night,extensionMinutes:expectedExtensionMinutes},notes:reason}});
   }
   async correct(row:WorkLogRecord,shifts:{dayMinutes:number;nightMinutes:number},extension:number,notes:string,reason:string,attribution?:{assignmentUid:string;workDate:string},operatorUid?:string):Promise<void>{
     if(attribution && attribution.workDate!==row.workDate)throw new Error('To change the date, void this entry and record it again.');
     const hire=attribution?this.assignments().find(value=>value.uid===attribution.assignmentUid):undefined;
-    const raw=await this.api.command<WorkResponse>('createUpdateWorkEntry','WorkEntryInput',{
+    const raw=await this.api.save<WorkResponse>(SAVE_WORK_ENTRY,{input:{
       uid:row.uid,...shifts,extensionMinutes:extension,notes,correctionReason:reason,
       ...(hire?{equipmentUid:hire.equipmentUid}:{}),...(operatorUid?{operatorUid}:{}),
-    },WORK_FIELDS);
+    }});
     this.saveWork([this.workRow(raw)]);
   }
   async voidEntry(uid:string,reason:string):Promise<void>{
-    const raw=await this.api.command<WorkResponse>('voidWorkEntry','VoidWorkEntryInput',{uid,reason},WORK_FIELDS);this.saveWork([this.workRow(raw)]);
+    const raw=await this.api.save<WorkResponse>(VOID_WORK_ENTRY,{input:{uid,reason}});this.saveWork([this.workRow(raw)]);
   }
   async setComplete(_planUid:string,_complete:boolean,_reason=''):Promise<void>{
     throw new Error('A day completes automatically once its expected hours are logged; correct the hours or expected day type instead.');
   }
 }
 
-export {PcwApiError as WorkLogPreviewError} from '../../../shared/domain/pcw-api.service';
+export {ApiError as WorkLogPreviewError} from '../../../services/api.service';
 export {businessTimestamp, darDate, darTime} from '../../../shared/domain/operational-date';

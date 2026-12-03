@@ -14,11 +14,11 @@ import {DrawerComponent, ConfirmService} from '../../shared/ui/overlays/overlays
 import {StatusChipComponent} from '../../shared/ui/core/core.components';
 import {EmptyDataComponent} from '../../shared/ui/feedback/feedback.components';
 import {ValidationSummaryComponent, ValidationIssue, focusFormField} from '../../shared/ui/forms/validation-summary.component';
-import {PcwApiService} from '../../shared/domain/pcw-api.service';
+import {ApiService} from '../../services/api.service';
 import {PcwAccessService} from '../../services/access.service';
 import {REGISTER_DEFINITIONS, RegisterDefinition, RegisterKey} from '../../shared/domain/registers';
-import {EQUIPMENT_AVAILABILITY_PAGE} from '../../store/entities/equipment/equipment.graphql';
-import {businessTimestamp, darDate, darTime, searchDto} from '../../shared/domain/operational-date';
+import {END_EQUIPMENT_UNAVAILABILITY, EQUIPMENT_AVAILABILITY_PAGE, RECORD_EQUIPMENT_UNAVAILABILITY} from '../../store/entities/equipment/equipment.graphql';
+import {businessTimestamp, darDate, darTime} from '../../shared/domain/operational-date';
 import {EquipmentAvailability, EquipmentUnavailability} from '../../shared/domain/interfaces';
 
 @Component({
@@ -35,11 +35,11 @@ import {EquipmentAvailability, EquipmentUnavailability} from '../../shared/domai
     @else {
       <div class="toolbar">
         <ea-search-field label="Search {{ definition.title.toLowerCase() }}" [ngModel]="search()" (ngModelChange)="searchChanged($event)"/>
-        <ea-checkbox [label]="key === 'work-categories' ? 'Include archived categories' : 'Include inactive records'" [ngModel]="includeInactive()" (ngModelChange)="toggleInactive($event)"/>
+        <ea-checkbox label="Include inactive records" [ngModel]="includeInactive()" (ngModelChange)="toggleInactive($event)"/>
       </div>
       <ea-data-table [mobileCards]="true" [label]="definition.title" [columns]="definition.columns" [rows]="displayRows()"
         [cardTitleKey]="definition.title === 'Equipment' || definition.title === 'Currencies' ? 'name' : 'name'"
-        [cardMetaKey]="key === 'work-categories' ? 'state' : definition.title === 'Equipment' || definition.title === 'Currencies' ? 'code' : 'uid'"
+        [cardMetaKey]="definition.title === 'Equipment' || definition.title === 'Currencies' ? 'code' : 'uid'"
         [clickable]="true" [loading]="loading()" [error]="listError()" (retry)="load()"
         [page]="page()" [pageSize]="15" [total]="total()" (pageChange)="setPage($event)"
         [sort]="sort()" (sortChange)="sortBy($event)" (rowClick)="open($event)"
@@ -67,7 +67,7 @@ import {EquipmentAvailability, EquipmentUnavailability} from '../../shared/domai
           <ea-button variant="secondary" (pressed)="open(selected()!)">Retry</ea-button>
         }
         @else {
-          @if(!creating()) { <ea-status-chip [tone]="isInactive() ? 'neutral' : 'green'">{{ isInactive() ? (key === 'work-categories' ? 'Archived' : 'Inactive') : 'Active' }}</ea-status-chip> }
+          @if(!creating()) { <ea-status-chip [tone]="isInactive() ? 'neutral' : 'green'">{{ isInactive() ? 'Inactive' : 'Active' }}</ea-status-chip> }
           @if(saveMessage()) { <p class="success" role="status">{{ saveMessage() }}</p> }
           @if(saveError()) { <p class="error" role="alert">{{ saveError() }}</p> }
           <form #editor (ngSubmit)="save(editor)" novalidate>
@@ -113,7 +113,7 @@ import {EquipmentAvailability, EquipmentUnavailability} from '../../shared/domai
 })
 export class RegisterPage implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
-  private readonly api = inject(PcwApiService);
+  private readonly api = inject(ApiService);
   private readonly store = inject(Store<AppState>);
   private readonly currencyCache = toSignal(this.store.select(selectStoreItems(StoreItemEntity.currency)), {initialValue: []});
   protected readonly access = inject(PcwAccessService);
@@ -129,7 +129,7 @@ export class RegisterPage implements OnDestroy {
   });
   protected readonly displayRows = computed(() => this.rows().map(row => ({
     ...row,
-    state: row['active'] === false ? (this.key === 'work-categories' ? 'Archived' : 'Inactive') : 'Active',
+    state: row['active'] === false ? 'Inactive' : 'Active',
   })));
   protected readonly loading = signal(false);
   protected readonly listError = signal<string | null>(null);
@@ -165,8 +165,8 @@ export class RegisterPage implements OnDestroy {
     try {
       const filtering: Record<string, unknown> = {[this.definition.inactiveFilter]: this.includeInactive()};
       if(this.search().trim()) filtering['search'] = this.search().trim();
-      const result = await this.api.page<Record<string, any>>(this.definition.pageField,this.definition.filterType,this.definition.selection,
-        {page:this.page(),filtering,sortBy:this.sort()?.key || 'createdAt',sortDirection:this.sort()?.direction === 'asc' ? 'ASC' : 'DESC'});
+      const result = await this.api.page<Record<string, any>>(this.definition.documents.page,
+        {page:this.page(),sortBy:this.sort()?.key || 'createdAt',sortDirection:this.sort()?.direction === 'asc' ? 'ASC' : 'DESC'},{filtering});
       if (request !== this.listRequest) return;
       result.items.forEach(row => this.cacheCurrency(row));
       this.pageUids.set(result.items.map(row => row['uid']));
@@ -191,7 +191,7 @@ export class RegisterPage implements OnDestroy {
     const request = ++this.detailRequest;
     this.detailError.set(null);
     this.creating.set(false); this.selected.set(row); this.openPeriodUid.set(null); this.draft={}; this.draftSnapshot='{}'; this.drawerOpen.set(true); this.detailLoading.set(true); this.saveError.set(null); this.saveMessage.set(null); this.submitted.set(false);
-    try { const current=await this.api.one<Record<string, any>>(this.definition.detailField,this.definition.selection,row['uid']);
+    try { const current=await this.api.one<Record<string, any>>(this.definition.documents.detail,{uid:row['uid']});
       if (request !== this.detailRequest) return;
       this.selected.set(current); this.draft=Object.fromEntries(this.definition.fields.map(field=>[field.key,current[field.key] ?? ''])); this.draftSnapshot=JSON.stringify(this.draft);
     } catch(error) { if (request === this.detailRequest) this.detailError.set((error as Error).message); }
@@ -227,16 +227,6 @@ export class RegisterPage implements OnDestroy {
     if(key==='decimalPlaces' && (!/^\d$/.test(value) || Number(value)>2))return 'Use 0 to 2 decimal places.';
     if (this.key === 'currencies' && key === 'name' && value.length > 100) return 'Use at most 100 characters.';
     if (this.key === 'currencies' && key === 'symbol' && value.length > 8) return 'Use at most eight characters.';
-    if (this.key === 'work-categories') {
-      if (key === 'name' && value.length > 120) return 'Use at most 120 characters.';
-      if (key === 'minimumBaseMinutes' || key === 'maximumBaseMinutes') {
-        if (value && (!/^\d+$/.test(value) || Number(value) > 2147483647)) return 'Use whole minutes from 0 to 2,147,483,647.';
-        const minimum = String(this.draft['minimumBaseMinutes'] ?? '').trim();
-        if (key === 'maximumBaseMinutes' && value && minimum && Number(value) <= Number(minimum)) {
-          return 'Maximum minutes must exceed the minimum.';
-        }
-      }
-    }
     if(key==='email' && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))return 'Enter a valid email address.';
     return null;
   }
@@ -264,9 +254,7 @@ export class RegisterPage implements OnDestroy {
     if (this.key === 'currencies') input['code'] = String(input['code']).toUpperCase();
     this.saving.set(true);
     try {
-      const row=this.creating()
-        ? await this.api.command<Record<string,any>>(this.definition.createField,this.definition.inputType,input,this.definition.selection)
-        : await this.api.command<Record<string,any>>(this.definition.updateField,this.definition.inputType,{...input,uid:this.selected()!['uid']},this.definition.selection);
+      const row=await this.api.save<Record<string,any>>(this.definition.documents.save,{input:this.creating()?input:{...input,uid:this.selected()!['uid']}});
       this.cacheCurrency(row);
       this.selected.set(row); this.creating.set(false); this.draft=Object.fromEntries(this.definition.fields.map(field=>[field.key,row[field.key] ?? '']));
       this.draftSnapshot=JSON.stringify(this.draft); this.saveMessage.set('Changes saved.');
@@ -279,22 +267,18 @@ export class RegisterPage implements OnDestroy {
     const approved=await this.confirm.ask({title:`${this.definition.archiveVerb} ${this.definition.singular}?`,message:'The record will remain in history but will no longer appear in active choices.',confirmLabel:this.definition.archiveVerb});
     if(!approved)return;
     this.saving.set(true); this.saveError.set(null);
-    try { const changed=this.definition.archiveField.startsWith('createUpdate')
-      ?await this.api.command<Record<string,any>>(this.definition.archiveField,this.definition.inputType,{uid:row['uid'],active:false},this.definition.selection)
-      :await this.api.commandUid<Record<string,any>>(this.definition.archiveField,row['uid'],this.definition.selection);
+    try { const documents=this.definition.documents;
+      const changed=await this.api.save<Record<string,any>>(documents.archive,documents.archiveBy==='input'?{input:{uid:row['uid'],active:false}}:{uid:row['uid']});
       this.cacheCurrency(changed); this.selected.set(changed);
       this.draft = Object.fromEntries(this.definition.fields.map(field => [field.key, changed[field.key] ?? '']));
       this.draftSnapshot = JSON.stringify(this.draft);
-      this.saveMessage.set(this.key === 'work-categories'
-        ? 'Category archived. Historical references are preserved.'
-        : 'Record is now inactive. Historical references are preserved.');
+      this.saveMessage.set('Record is now inactive. Historical references are preserved.');
       await this.load();
     } catch(error) { this.saveError.set((error as Error).message); } finally { this.saving.set(false); }
   }
   protected async loadAvailability(): Promise<void> {
     if(this.key!=='equipment')return; this.availabilityLoading.set(true); this.availabilityError.set(null);
-    try { const result=await this.api.readPage<EquipmentAvailability>(EQUIPMENT_AVAILABILITY_PAGE,'getEquipmentAvailabilityPageable',
-      {from:new Date().toISOString(),searchDto:searchDto(this.availabilityPage(),15,'code')});
+    try { const result=await this.api.page<EquipmentAvailability>(EQUIPMENT_AVAILABILITY_PAGE,{page:this.availabilityPage(),size:15,sortBy:'code'},{from:new Date().toISOString()});
       this.availabilityRows.set(result.items.map(item=>({...item,readiness:item.operationallyReady?'Ready':'Unavailable',
         possession:item.physicallyHeld?'Held on site':'Released',reason:item.currentUnavailabilityReason || item.currentRentalNumber || '—'})));
       this.availabilityTotal.set(result.total); this.availabilityPage.set(result.page);
@@ -304,8 +288,7 @@ export class RegisterPage implements OnDestroy {
   protected async recordUnavailable(): Promise<void> {
     const uid=this.selected()?.['uid']; if(!uid || !this.unavailableReason.trim() || !this.unavailableAt)return;
     this.saving.set(true); this.saveError.set(null);
-    try {const result=await this.api.command<EquipmentUnavailability>('createUpdateEquipmentUnavailability','EquipmentUnavailabilityInput',
-      {equipmentUid:uid,startedAt:businessTimestamp(this.unavailableAt.slice(0,10),this.unavailableAt.slice(11)),reason:this.unavailableReason.trim()},'uid equipmentUid startedAt endedAt reason notes');
+    try {const result=await this.api.save<EquipmentUnavailability>(RECORD_EQUIPMENT_UNAVAILABILITY,{input:{equipmentUid:uid,startedAt:businessTimestamp(this.unavailableAt.slice(0,10),this.unavailableAt.slice(11)),reason:this.unavailableReason.trim()}});
       this.openPeriodUid.set(result.uid); this.saveMessage.set('Unavailability recorded. The machine is unavailable for assignment.'); await this.loadAvailability();
     } catch(error) {this.saveError.set((error as Error).message);} finally {this.saving.set(false);}
   }
@@ -313,7 +296,7 @@ export class RegisterPage implements OnDestroy {
     const uid=this.openPeriodUid(); if(!uid)return;
     if(!this.unavailableReason.trim()){this.saveError.set('Enter a reason for ending this unavailability.');return;}
     this.saving.set(true); this.saveError.set(null);
-    try {await this.api.commandArgs<EquipmentUnavailability>('endEquipmentUnavailability','$uid: UUID!, $endedAt: DateTime!, $reason: String!','uid: $uid, endedAt: $endedAt, reason: $reason',{uid,endedAt:new Date().toISOString(),reason:this.unavailableReason.trim()},'uid endedAt reason');
+    try {await this.api.run(END_EQUIPMENT_UNAVAILABILITY,{uid,endedAt:new Date().toISOString(),reason:this.unavailableReason.trim()});
       this.openPeriodUid.set(null); this.saveMessage.set('Unavailability ended. Check the availability register for current possession.'); await this.loadAvailability();
     } catch(error) {this.saveError.set((error as Error).message);} finally {this.saving.set(false);}
   }

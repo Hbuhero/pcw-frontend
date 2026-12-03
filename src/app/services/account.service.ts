@@ -1,10 +1,11 @@
 import {HttpClient} from '@angular/common/http';
 import {Injectable, effect, inject, signal} from '@angular/core';
 import {Apollo} from 'apollo-angular';
-import gql from 'graphql-tag';
 import {firstValueFrom} from 'rxjs';
 import {environment} from '../../environments/environment';
 import {PROFILE_FIELDS, PcwAccessService, PcwProfile, toProfile} from './access.service';
+import {DocumentNode} from 'graphql';
+import {CHANGE_PASSWORD, UPDATE_PROFILE} from '../store/entities/account/account.graphql';
 
 interface Envelope<T> { status?: boolean; code?: number; message?: string; data?: T | null }
 
@@ -13,13 +14,7 @@ export interface ProfileChanges {
   gender?: 'MALE' | 'FEMALE' | null; dateOfBirth?: string | null; photo?: string;
 }
 
-const CHANGE_PASSWORD = gql`mutation PcwChangeMyPassword($input: ChangePasswordInput!) {
-  changeMyPassword(input: $input) { status code message }
-}`;
 
-const UPDATE_PROFILE = gql`mutation PcwUpdateMyProfile($input: UpdateProfileInput!) {
-  updateMyProfile(input: $input) { status code message data { ${PROFILE_FIELDS} } }
-}`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -90,7 +85,7 @@ export class AccountService {
     } catch { /* No photo is a valid state: the initials show instead. */ }
   }
 
-  private async mutate<T extends Envelope<unknown>>(mutation: ReturnType<typeof gql>, variables: object, field: string): Promise<T> {
+  private async mutate<T extends Envelope<unknown>>(mutation: DocumentNode, variables: object, field: string): Promise<T> {
     const response = await firstValueFrom(this.apollo.mutate<Record<string, T>>({mutation, variables, errorPolicy: 'all'}))
       .catch(() => { throw new AccountError('The server could not be reached. Try again.'); });
     if (response.errors?.length) throw new AccountError(response.errors[0].message);

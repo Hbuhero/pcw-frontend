@@ -27,7 +27,7 @@ export class SystemSettingsComponent {
   private openDefaultSection(): void {
     if (this.route.snapshot.firstChild) return;
 
-    const section = this.access.can('can_view_currencies') ? 'currencies' : 'work-categories';
-    void this.router.navigate([section], {relativeTo: this.route, replaceUrl: true});
+    if (!this.access.can('can_view_currencies')) return;
+    void this.router.navigate(['currencies'], {relativeTo: this.route, replaceUrl: true});
   }
 }

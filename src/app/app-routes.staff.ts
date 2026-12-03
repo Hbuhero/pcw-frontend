@@ -25,7 +25,7 @@ const systemSettingsGuard: CanActivateFn = async () => {
   const router = inject(Router);
   await access.ensureLoaded();
 
-  return access.can('can_view_currencies') || access.can('can_view_work_categories') || router.createUrlTree(['/dashboard']);
+  return access.can('can_view_currencies') || router.createUrlTree(['/dashboard']);
 };
 
 function children(): Routes {
@@ -64,14 +64,9 @@ function children(): Routes {
         {...register('currencies', 'Currencies', 'can_view_currencies'),
           data: {title: 'System settings', navKey: 'system-settings', register: 'currencies', permission: 'can_view_currencies'},
           canDeactivate: [(component: {canLeave: () => Promise<boolean>}) => component.canLeave()]},
-        {...register('work-categories', 'Work categories', 'can_view_work_categories'),
-          data: {title: 'System settings', navKey: 'system-settings', register: 'work-categories', permission: 'can_view_work_categories'},
-          canDeactivate: [(component: {canLeave: () => Promise<boolean>}) => component.canLeave()]},
       ],
     },
     {path: 'currencies', pathMatch: 'full', redirectTo: 'system-settings/currencies'},
-    {path: 'work-categories', pathMatch: 'full', redirectTo: 'system-settings/work-categories'},
-    register('cash-accounts','Cash accounts','can_view_cash_accounts'),
     {path:'profile',loadComponent:()=>import('./modules/account/my-profile/my-profile.page').then(m=>m.MyProfilePage),title:'My profile · Portico',data:{title:'My profile',navKey:'profile'}},
     // Deep links the backend writes into notifications (apps/notifications/routes.py).
     {path:'admin/profile',pathMatch:'full',redirectTo:'profile'},

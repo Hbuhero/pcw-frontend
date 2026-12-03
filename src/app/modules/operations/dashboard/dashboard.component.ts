@@ -5,14 +5,13 @@ import {Store} from '@ngrx/store';
 import {ButtonComponent} from '../../../shared/ui/actions/actions.components';
 import {EQUIPMENT_CHOICES} from '../../../store/entities/rental/rental.graphql';
 import {WORK_PAGE,MISSING_PAGE} from '../../../store/entities/work-log/work-log.graphql';
-import {searchDto} from '../../../shared/domain/operational-date';
-import {PcwApiService} from '../../../shared/domain/pcw-api.service';
+import {ApiService} from '../../../services/api.service';
 import {PcwAccessService} from '../../../services/access.service';
 import {AppState} from '../../../store';
 import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
 import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
 import {selectStoreItems} from '../../../store/entities/store-item/store-item.selectors';
-import {DASHBOARD_ACTIVITY, DASHBOARD_AVAILABILITY, DASHBOARD_BREAKDOWNS, DASHBOARD_RENTALS, DASHBOARD_SUMMARY} from '../../../store/entities/dashboard/dashboard.graphql';
+import {DASHBOARD_ACTIVITY, DASHBOARD_BREAKDOWNS, DASHBOARD_RENTALS, DASHBOARD_SUMMARY} from '../../../store/entities/dashboard/dashboard.graphql';
 import {DashboardActivity, DashboardAvailability, DashboardBreakdown, DashboardPanelState, DashboardRental} from '../../../store/entities/dashboard/dashboard.model';
 
 type Panel = 'rentals' | 'availability' | 'breakdowns' | 'activity' | 'work' | 'missing' | 'summary';
@@ -26,7 +25,7 @@ const TZ = 'Africa/Dar_es_Salaam';
 })
 export class DashboardComponent {
   protected readonly access=inject(PcwAccessService);
-  private readonly api=inject(PcwApiService);
+  private readonly api=inject(ApiService);
   private readonly store=inject(Store<AppState>);
   private readonly router=inject(Router);
   private readonly destroyRef=inject(DestroyRef);
@@ -100,7 +99,7 @@ export class DashboardComponent {
   private async loadRentals(request:number):Promise<void>{
     this.setPanel('rentals',{loading:true,error:null});
     try{
-      const result=await this.api.pageBare<DashboardRental>(DASHBOARD_RENTALS.field,DASHBOARD_RENTALS.selection,{size:5});
+      const result=await this.api.page<DashboardRental>(DASHBOARD_RENTALS,{size:5});
       if(request!==this.request)return;
       this.activeTotal.set(result.total);
       this.save(StoreItemEntity.dashboardRental,result.items.map(row=>({...row,number:(row as {title?:string}).title || row.reference || row.number,id:row.uid})));
@@ -112,9 +111,7 @@ export class DashboardComponent {
   private async loadAvailability(request:number):Promise<void>{
     this.setPanel('availability',{loading:true,error:null});
     try{
-      const first=await this.api.readPage<DashboardAvailability>(EQUIPMENT_CHOICES,'getEquipmentAvailabilityPageable',{
-        from:new Date().toISOString(),until:null,searchDto:searchDto(1,4,'code'),
-      });
+      const first=await this.api.page<DashboardAvailability>(EQUIPMENT_CHOICES,{page:1,size:4,sortBy:'code'},{from:new Date().toISOString(),until:null});
       const rows=first.items;
       if(request!==this.request)return;
       this.fleetTotal.set(first.total);
@@ -128,8 +125,7 @@ export class DashboardComponent {
   private async loadBreakdowns(request:number):Promise<void>{
     this.setPanel('breakdowns',{loading:true,error:null});
     try{
-      const result=await this.api.page<DashboardBreakdown>(DASHBOARD_BREAKDOWNS.field,DASHBOARD_BREAKDOWNS.filter,DASHBOARD_BREAKDOWNS.selection,
-        {size:5,sortBy:'occurredAt',filtering:{open:true}});
+      const result=await this.api.page<DashboardBreakdown>(DASHBOARD_BREAKDOWNS,{size:5,sortBy:'occurredAt'},{filtering:{open:true}});
       if(request!==this.request)return;
       this.breakdownTotal.set(result.total);
       this.save(StoreItemEntity.dashboardBreakdown,result.items.map(row=>({...row,repairStatus:(row as {open?:boolean}).open===false?'Resolved':'Open',id:row.uid})));
@@ -140,14 +136,14 @@ export class DashboardComponent {
 
   private async loadSummary(request:number):Promise<void>{
     this.setPanel('summary',{loading:true,error:null});try{
-      const value=await this.api.read<NonNullable<ReturnType<typeof this.serverSummary>>>(DASHBOARD_SUMMARY,'getDashboardSummary',{workDate:this.today()});
+      const value=await this.api.get<NonNullable<ReturnType<typeof this.serverSummary>>>(DASHBOARD_SUMMARY,{workDate:this.today()});
       if(request===this.request)this.serverSummary.set(value);
     }catch(error){if(request===this.request){this.serverSummary.set(null);this.setPanel('summary',{error:(error as Error).message});}}
     finally{if(request===this.request)this.setPanel('summary',{loading:false});}
   }
   private async loadWork(request:number):Promise<void>{
     this.setPanel('work',{loading:true,error:null});try{
-      const value=await this.api.readPage<{uid:string;rentalUid:string;rentalTitle:string;equipmentName:string;operatorName:string;dayMinutes:number;nightMinutes:number;extensionMinutes:number}>(WORK_PAGE,'getWorkEntryPageable',{searchDto:searchDto(1,5,'workDate'),filters:{workDate:this.today()}});
+      const value=await this.api.page<{uid:string;rentalUid:string;rentalTitle:string;equipmentName:string;operatorName:string;dayMinutes:number;nightMinutes:number;extensionMinutes:number}>(WORK_PAGE,{page:1,size:5,sortBy:'workDate'},{filters:{workDate:this.today()}});
       if(request===this.request)this.save(StoreItemEntity.dashboardWorkLog,value.items.map(row=>({id:row.uid,uid:row.uid,rentalUid:row.rentalUid,rentalReference:row.rentalTitle,
         equipmentName:row.equipmentName,operatorName:row.operatorName,normalMinutes:row.dayMinutes+row.nightMinutes,extensionMinutes:row.extensionMinutes})));
     }catch(error){if(request===this.request)this.setPanel('work',{error:(error as Error).message});}
@@ -155,7 +151,7 @@ export class DashboardComponent {
   }
   private async loadMissing(request:number):Promise<void>{
     this.setPanel('missing',{loading:true,error:null});try{
-      const value=await this.api.readPage<{itemUid:string;rentalUid:string;rentalTitle:string;itemEquipmentName:string;actualEquipmentName:string|null}>(MISSING_PAGE,'getMissingWorkLogPageable',{workDate:this.today(),searchDto:searchDto(1,5),filters:{}});
+      const value=await this.api.page<{itemUid:string;rentalUid:string;rentalTitle:string;itemEquipmentName:string;actualEquipmentName:string|null}>(MISSING_PAGE,{page:1,size:5},{workDate:this.today(),filters:{}});
       if(request===this.request)this.save(StoreItemEntity.dashboardMissing,value.items.map(row=>({id:row.itemUid,uid:row.itemUid,itemUid:row.itemUid,rentalUid:row.rentalUid,
         rentalReference:row.rentalTitle,itemEquipmentName:row.itemEquipmentName,actualEquipmentName:row.actualEquipmentName || row.itemEquipmentName})));
     }catch(error){if(request===this.request)this.setPanel('missing',{error:(error as Error).message});}
@@ -164,7 +160,7 @@ export class DashboardComponent {
   private async loadActivity(request:number):Promise<void>{
     this.setPanel('activity',{loading:true,error:null});
     try{
-      const result=await this.api.page<DashboardActivity>(DASHBOARD_ACTIVITY.field,DASHBOARD_ACTIVITY.filter,DASHBOARD_ACTIVITY.selection,{size:5,filterArgument:'filtering'});
+      const result=await this.api.page<DashboardActivity>(DASHBOARD_ACTIVITY,{size:5},{filtering:{}});
       if(request!==this.request)return;
       this.save(StoreItemEntity.dashboardActivity,result.items.map(row=>({...row,id:row.uid})));
       this.setPanel('activity',{updatedAt:new Date()});

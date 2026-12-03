@@ -5,7 +5,7 @@ import {ButtonComponent} from '../../../shared/ui/actions/actions.components';
 import {CheckboxComponent, InputComponent, RadioGroupComponent, SelectComponent, SelectOption, TextareaComponent} from '../../../shared/ui/forms/forms.components';
 import {ConfirmService, DialogComponent, ModalHeaderComponent} from '../../../shared/ui/overlays/overlays.components';
 import {PcwAccessService} from '../../../services/access.service';
-import {PcwApiError} from '../../../shared/domain/pcw-api.service';
+import {ApiError} from '../../../services/api.service';
 import {RentalService} from '../data/rental.service';
 import {RentalPreview} from '../../../store/entities/rental/rental.model';
 import {RentalActionsComponent} from '../rental/actions/rental-actions.component';
@@ -379,7 +379,7 @@ export class WorkLogPage {
 
   /** A stale revision reloads the saved sheet under the draft; anything else is shown. */
   private async failed(error: unknown, staleHint: string): Promise<void> {
-    if (error instanceof PcwApiError && error.code === WorksheetService.STALE) {
+    if (error instanceof ApiError && error.code === WorksheetService.STALE) {
       await this.confirm.notify({title: 'Someone else changed this work sheet', message: `The latest version will be loaded. ${staleHint}`, tone: 'amber'});
       await this.reload();
       return;
@@ -504,7 +504,7 @@ export class WorkLogPage {
       this.flash(done);
     } catch (error) {
       this.dialogBusy.set(false);
-      if (error instanceof PcwApiError && error.code === WorksheetService.STALE) { this.dialog.set(null); await this.failed(error, 'Then try again.'); }
+      if (error instanceof ApiError && error.code === WorksheetService.STALE) { this.dialog.set(null); await this.failed(error, 'Then try again.'); }
       else this.fail((error as Error).message);
     }
   }

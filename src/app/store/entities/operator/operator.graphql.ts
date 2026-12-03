@@ -3,7 +3,7 @@ import {ReferenceApi} from '../../../shared/components/reference/reference-api.m
 import {StoreItemEntity} from '../store-item/store-item.model';
 import {OperatorInput} from './operator.model';
 
-/** Current backend operation names consumed by PcwApiService. */
+/** How the register form serialises into the backend input. */
 export const OPERATOR_API: ReferenceApi<OperatorInput> = {
   entity: StoreItemEntity.operator,
   definition: REGISTER_DEFINITIONS.operators,

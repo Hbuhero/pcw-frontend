@@ -2,8 +2,7 @@ import {ChangeDetectionStrategy, Component, computed, effect, inject, input, out
 import {FormsModule} from '@angular/forms';
 import {DialogComponent, ModalHeaderComponent} from '../../../../shared/ui/overlays/overlays.components';
 import {InputComponent, SelectComponent, SelectOption, TextareaComponent} from '../../../../shared/ui/forms/forms.components';
-import {PcwApiService} from '../../../../shared/domain/pcw-api.service';
-import {searchDto} from '../../../../shared/domain/operational-date';
+import {ApiService} from '../../../../services/api.service';
 import {EQUIPMENT_CHOICES} from '../../../../store/entities/rental/rental.graphql';
 import {RentalService} from '../../data/rental.service';
 import {WorkLogService, businessTimestamp, darTime} from '../../data/work-log.service';
@@ -15,7 +14,7 @@ import {WorkLogIncident} from '../../../../store/entities/work-log/work-log.mode
   templateUrl:'./assignment-dialog.component.html',styleUrl:'./assignment-dialog.component.scss'})
 export class AssignmentDialogComponent {
   protected readonly rentals=inject(RentalService);
-  private readonly api=inject(PcwApiService);
+  private readonly api=inject(ApiService);
   private request=0;
   protected readonly search=signal('');
   protected readonly loading=signal(false);
@@ -48,9 +47,7 @@ export class AssignmentDialogComponent {
     try{
       const [,result]=await Promise.all([
         this.rentals.searchEquipment(search),
-        this.api.readPage<{equipmentUid:string;availableForAssignment:boolean}>(EQUIPMENT_CHOICES,'getEquipmentAvailabilityPageable',{
-          from:businessTimestamp(date,time),searchDto:searchDto(1,100,'code'),filters:{search},
-        }),
+        this.api.page<{equipmentUid:string;availableForAssignment:boolean}>(EQUIPMENT_CHOICES,{page:1,size:100,sortBy:'code'},{from:businessTimestamp(date,time),filters:{search}}),
       ]);
       if(request===this.request)this.availability.set(Object.fromEntries(result.items.map(row=>[row.equipmentUid,row.availableForAssignment])));
     }catch(error){if(request===this.request)this.availabilityError.set((error as Error).message);}

@@ -14,3 +14,19 @@ export const MAINTENANCE_ASSIGNEES = gql`query MaintenanceAssignees($searchDto:S
 export const MAINTENANCE_HISTORY = gql`query MaintenanceHistory($uid:UUID!,$searchDto:SearchDataDto!) {
   getMaintenanceHistoryPageable(uid:$uid,searchDto:$searchDto) {status code message content {uid actorName action createdAt objectRepr changes} page {number totalElements}}
 }`;
+
+export const MAINTENANCE_DETAIL = gql`query MaintenanceDetail($uid:UUID!) {
+  getMaintenanceTask(uid:$uid) { status code message data { ${MAINTENANCE_FIELDS} } }
+}`;
+export const SAVE_MAINTENANCE_TASK = gql`mutation SaveMaintenanceTask($input:MaintenanceTaskInput!) {
+  createUpdateMaintenanceTask(input:$input) { status code message data { ${MAINTENANCE_FIELDS} } }
+}`;
+export const START_MAINTENANCE = gql`mutation StartMaintenance($input:MaintenanceTransitionInput!) {
+  startMaintenance(input:$input) { status code message data { uid } }
+}`;
+export const COMPLETE_MAINTENANCE = gql`mutation CompleteMaintenance($input:MaintenanceTransitionInput!) {
+  completeMaintenance(input:$input) { status code message data { uid } }
+}`;
+export const CANCEL_MAINTENANCE = gql`mutation CancelMaintenance($input:MaintenanceTransitionInput!) {
+  cancelMaintenance(input:$input) { status code message data { uid } }
+}`;

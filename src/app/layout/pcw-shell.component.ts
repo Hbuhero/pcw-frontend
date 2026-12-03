@@ -123,8 +123,8 @@ export class PcwShellComponent {
   protected readonly theme=inject(ThemeService); private readonly inbox=inject(NotificationInboxService);
   protected readonly role=computed(()=>this.preview()?this.nav.previewRole():this.access.roles().includes('SUPER_ADMIN')?'SUPER_ADMIN':this.access.roles().includes('DATA_ENTRY')?'DATA_ENTRY':null);
   private readonly navPermission:Record<string,string | string[]>={rentals:'can_view_rentals','work-logs':'can_view_workdays',breakdowns:'can_view_breakdowns',maintenance:'can_view_maintenance',
-    equipment:'can_view_equipments',customers:'can_view_customers',operators:'can_view_operators',currencies:'can_view_currencies','cash-accounts':'can_view_cash_accounts',
-    'system-settings':['can_view_currencies','can_view_work_categories']};
+    equipment:'can_view_equipments',customers:'can_view_customers',operators:'can_view_operators',currencies:'can_view_currencies',
+    'system-settings':'can_view_currencies'};
   protected readonly modules=computed(()=>[
     ...this.nav.modules().map(module=>({...module,children:module.children?.filter(child=>this.canNavigate(child.key))}))
       .filter(module=>this.canNavigate(module.key) && (!module.children || module.children.length>0)),
