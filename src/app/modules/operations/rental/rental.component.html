@@ -4,10 +4,10 @@
     <p>Multi-equipment rentals, work follow-up and agreed periods in one place.</p></div>
   <div class="header-actions">
     @if (access.can('can_view_rentals')) {
-      <ea-button variant="secondary" (pressed)="exportCsv()">Export</ea-button>
+      <button mat-stroked-button type="button" (click)="exportCsv()"><mat-icon svgIcon="download"/>Export</button>
     }
     @if (access.can('can_manage_rentals')) {
-      <ea-button icon="plus" (pressed)="beginCreate()">Create Rental</ea-button>
+      <button mat-flat-button type="button" (click)="beginCreate()"><mat-icon svgIcon="plus"/>Create Rental</button>
     }
   </div>
 </div>
@@ -40,20 +40,33 @@
     <div><p class="kicker">AGREEMENTS</p>
       <h3 id="rental-list-title">Rental register</h3></div>
     <span>{{ repository.total() }} {{ repository.total() === 1 ? 'result' : 'results' }}</span></div>
-  <pcw-tabs label="Rental status" [options]="tabs" [active]="filters().tab" (activeChange)="setTab($event)"/>
+  <nav mat-tab-nav-bar [tabPanel]="rentalPanel" aria-label="Rental status">
+    @for (t of tabs; track t.key) { <a mat-tab-link [active]="filters().tab === t.key" (click)="setTab(t.key)">{{ t.label }}</a> }
+  </nav>
+  <mat-tab-nav-panel #rentalPanel>
   <div class="table-toolbar">
-    <ea-search-field class="search" placeholder="Search rentals by reference, customer or site"
-                     [ngModel]="filters().search" (ngModelChange)="setSearch($event)"/>
-    <ea-button variant="ghost" size="sm" icon="filter" [matMenuTriggerFor]="filterMenu">Filter</ea-button>
+    <app-search-field class="search" label="Search" placeholder="Search rentals by reference, customer or site"
+                      [value]="filters().search" (valueChange)="setSearch($event)"/>
+    <button mat-button type="button" [matMenuTriggerFor]="filterMenu"><mat-icon svgIcon="filter"/>Filter</button>
     <mat-menu #filterMenu="matMenu" class="ea-wide-menu">
       <div class="filter-popover" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
         <div class="kicker">TABLE FILTERS</div>
-        <ea-select label="Customer" [options]="customerOptions()" [ngModel]="filters().customer"
-                   (ngModelChange)="setCustomer($event)"/>
-        <ea-input label="Period from" type="date" [ngModel]="filters().from" (ngModelChange)="setFrom($event)"/>
-        <ea-input label="Period to" type="date" [ngModel]="filters().to" (ngModelChange)="setTo($event)"/>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Customer</mat-label>
+          <mat-select [value]="filters().customer" (selectionChange)="setCustomer($event.value)">
+            @for (o of customerOptions(); track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Period from</mat-label>
+          <input matInput type="date" [value]="filters().from" (change)="setFrom($any($event.target).value)"/>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Period to</mat-label>
+          <input matInput type="date" [value]="filters().to" (change)="setTo($any($event.target).value)"/>
+        </mat-form-field>
         <p class="hint">Date filters match rentals whose agreed period overlaps the selected range. Open-ended rentals have no end date.</p>
-        <ea-button size="sm" variant="secondary" [block]="true" [disabled]="!hasFilters()" (pressed)="reset()">Reset filters</ea-button>
+        <button mat-stroked-button type="button" class="block" [disabled]="!hasFilters()" (click)="reset()">Reset filters</button>
       </div>
     </mat-menu>
   </div>
@@ -160,8 +173,5 @@
       </button>
     </div>
   </div>
+  </mat-tab-nav-panel>
 </section>
-
-<pcw-rental-form [open]="createOpen()" [busy]="creating()" [error]="createError()" [customers]="repository.customers()"
-                 [equipment]="repository.equipment()"
-                 (cancel)="closeCreate()" (customerCreated)="addCustomer($event)" (submitted)="create($event)"/>

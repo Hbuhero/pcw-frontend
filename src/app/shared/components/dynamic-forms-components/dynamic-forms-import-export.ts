@@ -2,8 +2,6 @@ import {PaginatedSelectComponent} from "./paginated-select/paginated-select.comp
 import {InputComponent} from "./input/input.component";
 import {ButtonComponent} from "./button/button.component";
 import {SelectComponent} from "./select/select.component";
-import {SelectSearchComponent} from "./select/select-search/select-search.component";
-import {SelectSearchClearDirective} from "./select/select-search/select-search-clear.directive";
 import {SelectInfiniteScrollDirective} from "./select/select-infinite-scroll.directive";
 import {AttachmentComponent} from "./attachment/attachment.component";
 import {PhoneInputComponent} from "./phone-input/phone-input.component";
@@ -36,8 +34,6 @@ export const DynamicFormsImportExport = [
   InputComponent,
   ButtonComponent,
   SelectComponent,
-  SelectSearchComponent,
-  SelectSearchClearDirective,
   SelectInfiniteScrollDirective,
   AttachmentComponent,
   PhoneInputComponent,
@@ -55,7 +51,6 @@ export const DynamicFormsImportExport = [
   MinutesDirective,
   TimerPickerComponent,
   AppTimePickerComponent,
-  SelectSearchComponent,
   NumberInputComponent,
   TextEditorComponent,
   InputChipComponent,

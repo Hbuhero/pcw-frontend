@@ -21,6 +21,8 @@ import {TableToolbarComponent} from './components/paginated-table/table-toolbar/
 
 import {PaginatedDataTableComponent} from './components/paginated-table/paginated-data-table/paginated-data-table.component';
 import {PaginatedDataTableConfigsComponent} from './components/paginated-table/paginated-data-table-configs/paginated-data-table-configs.component';
+import {SelectSearchComponent} from './components/select-search/select-search.component';
+import {SelectSearchClearDirective} from './components/select-search/select-search-clear.directive';
 import {SessionTimeoutWarnDialogComponent} from './components/session-timeout-warn-dialog/session-timeout-warn-dialog.component';
 
 import {SplitPipe} from './pipes/split.pipe';
@@ -101,8 +103,12 @@ const declarations = [
     ...EA_UI,
     FieldErrorPipe,
     FieldRequiredPipe,
+    SelectSearchComponent,
+    SelectSearchClearDirective,
   ],
   exports: [
+    SelectSearchComponent,
+    SelectSearchClearDirective,
     ...declarations,
     ...EA_UI,
     FieldErrorPipe,

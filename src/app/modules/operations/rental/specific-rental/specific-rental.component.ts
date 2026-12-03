@@ -1,11 +1,14 @@
 import {currentHire, hireChain, HireLink} from '../../../../shared/domain/hire-chain';
 import {ChangeDetectionStrategy, Component, computed, effect, inject, signal} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
-import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {ButtonComponent} from '../../../../shared/ui/actions/actions.components';
-import {InputComponent, SelectComponent, SelectOption} from '../../../../shared/ui/forms/forms.components';
-import {TabsComponent} from '../../../../shared/ui/navigation/tabs.component';
+import {MatButtonModule} from '@angular/material/button';
+import {MatFormFieldModule} from '@angular/material/form-field';
+import {MatIconModule} from '@angular/material/icon';
+import {MatInputModule} from '@angular/material/input';
+import {MatSelectModule} from '@angular/material/select';
+import {MatTabsModule} from '@angular/material/tabs';
+import {SelectOption} from '../../../../shared/interfaces/data.interfaces';
 import {RentalActionsComponent} from '../actions/rental-actions.component';
 import {RentalService} from '../../data/rental.service';
 import {WorkLogService} from '../../data/work-log.service';
@@ -18,7 +21,7 @@ const PAGE_SIZE=5;
 
 @Component({
   selector:'pcw-specific-rental',standalone:true,changeDetection:ChangeDetectionStrategy.OnPush,
-  imports:[FormsModule,RouterLink,ButtonComponent,InputComponent,SelectComponent,TabsComponent,RentalActionsComponent],
+  imports:[RouterLink,MatButtonModule,MatFormFieldModule,MatIconModule,MatInputModule,MatSelectModule,MatTabsModule,RentalActionsComponent],
   templateUrl:'./specific-rental.component.html',styleUrl:'./specific-rental.component.scss',
 })
 export class SpecificRentalComponent {

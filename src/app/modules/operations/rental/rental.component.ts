@@ -1,14 +1,18 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, ViewChild, computed, effect, inject, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
+import {ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal} from '@angular/core';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {MatButtonModule} from '@angular/material/button';
+import {MatFormFieldModule} from '@angular/material/form-field';
+import {MatIconModule} from '@angular/material/icon';
+import {MatInputModule} from '@angular/material/input';
 import {MatMenuModule} from '@angular/material/menu';
-import {ButtonComponent} from '../../../shared/ui/actions/actions.components';
-import {InputComponent, SearchFieldComponent, SelectComponent, SelectOption} from '../../../shared/ui/forms/forms.components';
-import {TabsComponent} from '../../../shared/ui/navigation/tabs.component';
-import {ConfirmService} from '../../../shared/ui/overlays/overlays.components';
+import {MatSelectModule} from '@angular/material/select';
+import {MatTabsModule} from '@angular/material/tabs';
+import {SearchFieldComponent} from '../../../shared/components/search-field/search-field.component';
+import {SelectOption} from '../../../shared/interfaces/data.interfaces';
 import {AccessService} from '../../../services/access.service';
-import {RentalPreviewError, RentalService} from '../data/rental.service';
-import {CreateRentalDraft, RentalPreview, RentalPeriodType} from '../../../store/entities/rental/rental.model';
+import {DialogService} from '../../../services/dialog.service';
+import {RentalService} from '../data/rental.service';
+import {RentalPreview, RentalPeriodType} from '../../../store/entities/rental/rental.model';
 import {RentalFormComponent} from './form/rental-form.component';
 
 type RentalTab='all'|'active'|'completed';
@@ -18,7 +22,7 @@ const PAGE_SIZE=6;
 
 @Component({
   selector:'pcw-rental-register',standalone:true,changeDetection:ChangeDetectionStrategy.OnPush,
-  imports:[FormsModule,RouterLink,MatMenuModule,ButtonComponent,InputComponent,SearchFieldComponent,SelectComponent,TabsComponent,RentalFormComponent],
+  imports:[RouterLink,MatButtonModule,MatFormFieldModule,MatIconModule,MatInputModule,MatMenuModule,MatSelectModule,MatTabsModule,SearchFieldComponent],
   templateUrl:'./rental.component.html',styleUrl:'./rental.component.scss',
 })
 export class RentalComponent {
@@ -27,15 +31,13 @@ export class RentalComponent {
   protected readonly repository=inject(RentalService);
   private readonly route=inject(ActivatedRoute);
   private readonly router=inject(Router);
-  private readonly confirm=inject(ConfirmService);
+  private readonly dialog=inject(DialogService);
   private readonly destroyRef=inject(DestroyRef);
-  @ViewChild(RentalFormComponent) private editor?:RentalFormComponent;
   protected readonly prefix=this.router.url.startsWith('/development/')?'/development':'';
   protected readonly filters=signal<Filters>({...initial});
-  protected readonly createOpen=signal(false);protected readonly creating=signal(false);protected readonly createError=signal<string|null>(null);
   protected readonly notice=signal<string|null>(null);protected readonly loadError=this.repository.error;
   protected readonly loading=this.repository.loading;
-  protected readonly tabs=[{key:'all',label:'All rentals'},{key:'active',label:'Active'},{key:'completed',label:'Ended'}];
+  protected readonly tabs:{key:RentalTab;label:string}[]=[{key:'all',label:'All rentals'},{key:'active',label:'Active'},{key:'completed',label:'Ended'}];
   protected readonly customerOptions=computed<SelectOption<string>[]>(()=>[{value:'',label:'All customers'},...this.repository.customers().map(row=>({value:row.uid,label:row.name}))]);
   protected readonly rows=this.repository.pageRows;
   protected readonly metrics=this.repository.summary;
@@ -90,22 +92,9 @@ export class RentalComponent {
     return 'Up to date';
   }
   protected refresh():void{void this.repository.loadPage(this.filters());}
-  protected beginCreate():void{this.createError.set(null);this.createOpen.set(true);}
-  protected async closeCreate():Promise<void>{
-    if(this.creating())return;
-    if(this.editor?.isDirty() && !await this.confirm.ask({title:'Discard rental draft?',message:'Your site, dates and equipment selections will be lost.',confirmLabel:'Discard draft'}))return;
-    this.createOpen.set(false);this.editor?.reset();this.createError.set(null);
-  }
-  protected async addCustomer(value:{name:string;phone:string;email:string}):Promise<void>{
-    try{const customer=await this.repository.addCustomer(value);this.editor?.selectCustomer(customer.uid);}
-    catch(error){this.createError.set((error as Error).message);}
-  }
-  protected async create(value:CreateRentalDraft):Promise<void>{
-    if(this.creating())return;this.creating.set(true);this.createError.set(null);
-    try{const row=await this.repository.create(value);this.createOpen.set(false);this.editor?.reset();
-      void this.router.navigate([this.prefix+'/rentals',row.uid],{queryParams:this.urlParams()});}
-    catch(error){this.createError.set((error as Error).message);}
-    finally{this.creating.set(false);}
+  protected async beginCreate():Promise<void>{
+    const uid=await this.dialog.open<string>({component:RentalFormComponent,width:'1050px'});
+    if(uid)void this.router.navigate([this.prefix+'/rentals',uid],{queryParams:this.urlParams()});
   }
   protected copyReference(reference:string):void{
     if(!navigator.clipboard){this.notice.set('Clipboard is unavailable in this browser.');return;}

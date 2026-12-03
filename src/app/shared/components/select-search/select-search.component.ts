@@ -1,4 +1,4 @@
-import {LoggingService} from '../../../../../services/logging.service';
+import {LoggingService} from '../../../services/logging.service';
 
 
 import {
@@ -19,7 +19,11 @@ import {
   QueryList,
   ViewChild
 } from '@angular/core';
-import { ControlValueAccessor, UntypedFormControl, NG_VALUE_ACCESSOR } from '@angular/forms';
+import {AsyncPipe, NgClass} from '@angular/common';
+import { ControlValueAccessor, ReactiveFormsModule, UntypedFormControl, NG_VALUE_ACCESSOR } from '@angular/forms';
+import {MatCheckbox} from '@angular/material/checkbox';
+import {MatIcon} from '@angular/material/icon';
+import {MatTooltip} from '@angular/material/tooltip';
 import { _countGroupLabelsBeforeOption, MatOption } from '@angular/material/core';
 import { MatSelect } from '@angular/material/select';
 import { MatFormField } from '@angular/material/form-field';
@@ -43,7 +47,8 @@ import { SelectSearchClearDirective } from './select-search-clear.directive';
         }
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+    standalone: true,
+    imports: [NgClass, AsyncPipe, ReactiveFormsModule, MatCheckbox, MatIcon, MatTooltip],
 })
 export class SelectSearchComponent implements OnInit, OnDestroy, ControlValueAccessor {
 

@@ -21,7 +21,7 @@
     </div>
     <div class="header-actions">
       @if (rental.status==='ACTIVE' && access.can('can_write_workdays')) {
-        <ea-button icon="plus" (pressed)="showWork()">Log Work</ea-button>
+        <button mat-flat-button type="button" (click)="showWork()"><mat-icon svgIcon="plus"/>Log Work</button>
       }
       <details class="overflow"><summary aria-label="More rental actions">⋯</summary><div class="overflow-menu">
         <button type="button" (click)="copyReference()">Copy reference</button>
@@ -53,7 +53,10 @@
   @if (notice()) { <div class="notice" role="status">{{ notice() }} <button type="button" aria-label="Dismiss notice" (click)="notice.set(null)">×</button></div> }
 
   <section class="workspace" aria-label="Rental workspace">
-    <pcw-tabs label="Rental detail sections" [options]="tabs" [active]="view()" (activeChange)="setView($event)"/>
+    <nav mat-tab-nav-bar [tabPanel]="detailPanel" aria-label="Rental detail sections">
+      @for (t of tabs; track t.key) { <a mat-tab-link [active]="view() === t.key" (click)="setView(t.key)">{{ t.label }}</a> }
+    </nav>
+    <mat-tab-nav-panel #detailPanel>
     @switch (view()) {
       @case ('equipment') {
         <div class="panel-intro"><div><p class="kicker">PHYSICAL FULFILMENT</p><h3>Contracted equipment</h3>
@@ -95,8 +98,17 @@
         <div class="panel-intro"><div><p class="kicker">DAILY OPERATIONS</p><h3>Work Logs</h3>
           <p>Entry dates, planned days and the actual machine are kept distinct. Continuations remain under their original rental item.</p></div>
           <span class="result-count">{{ filteredLogs().length }} {{ filteredLogs().length===1?'entry':'entries' }}</span></div>
-        <div class="work-filters"><ea-input type="date" label="Entry date" [ngModel]="logDate()" (ngModelChange)="setLogDate($event)"/>
-          <ea-select label="Original rental item" [options]="logItemOptions()" [ngModel]="logItem()" (ngModelChange)="setLogItem($event)"/>
+        <div class="work-filters">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Entry date</mat-label>
+            <input matInput type="date" [value]="logDate()" (change)="setLogDate($any($event.target).value)"/>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Original rental item</mat-label>
+            <mat-select [value]="logItem()" (selectionChange)="setLogItem($event.value)">
+              @for (o of logItemOptions(); track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
           <button type="button" [disabled]="!logDate() && !logItem()" (click)="resetLogFilters()">Reset</button></div>
         @if (visibleLogs().length) {
           <div class="log-list">@for (log of visibleLogs(); track log.uid) {
@@ -169,6 +181,7 @@
             <p class="minor-note">Editing agreement terms after work exists is disabled until the revision policy is confirmed.</p></section></aside></div>
       }
     }
+    </mat-tab-nav-panel>
   </section>
 } @else if (repository.wasDeleted(uid())) {
   <section class="missing-state"><p class="kicker">RENTAL REMOVED</p><h2>This rental was deleted</h2>
