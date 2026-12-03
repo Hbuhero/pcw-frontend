@@ -75,8 +75,8 @@ function children(): Routes {
 export const PCW_SHELL_ROUTE: Routes = [
   // Temporary back-office landing: its own page, outside the operations shell.
   {path:'backoffice',loadComponent:()=>import('./modules/backoffice/backoffice.page').then(module=>module.BackofficePage),
-    canActivate:[AfterLoginGuard,backofficeGuard],title:'Back office · Portico'},
-  {path:'',component:PcwShellComponent,canActivate:[AfterLoginGuard,operationsGuard],canActivateChild:[AfterLoginGuard],children:children()},
+    canActivate:[AfterLoginGuard,restrictedSessionGuard,backofficeGuard],title:'Back office · Portico'},
+  {path:'',component:PcwShellComponent,canActivate:[AfterLoginGuard,restrictedSessionGuard,operationsGuard],canActivateChild:[AfterLoginGuard],children:children()},
 ];
 
 /** Guarded development route; preview fixtures stay inside its lazy chunk. */

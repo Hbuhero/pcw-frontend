@@ -1,6 +1,7 @@
 import {TestBed} from '@angular/core/testing';
 import {Apollo} from 'apollo-angular';
 import gql from 'graphql-tag';
+import {Router} from '@angular/router';
 import {of} from 'rxjs';
 import {ApiError, ApiService} from './api.service';
 
@@ -47,5 +48,12 @@ describe('ApiService', () => {
   it('reports GraphQL errors as ApiError', async () => {
     apollo.query.and.returnValue(of({errors: [{message: 'Cannot query field'}]}));
     await expectAsync(api.page(PAGE)).toBeRejectedWith(jasmine.any(ApiError));
+  });
+
+  it('sends a session the backend restricted mid-use to the completion screen', async () => {
+    const router = TestBed.inject(Router); spyOn(router, 'navigateByUrl').and.resolveTo(true);
+    apollo.mutate.and.returnValue(of({data: {recordRepair: {status: false, code: 8016, message: 'Change your password to continue.'}}}));
+    await expectAsync(api.save(SAVE, {input: {}})).toBeRejectedWith(jasmine.objectContaining({code: 8016}));
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/auth/complete');
   });
 });

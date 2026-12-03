@@ -1,4 +1,5 @@
 import {Injectable, inject} from '@angular/core';
+import {Router} from '@angular/router';
 import {Apollo} from 'apollo-angular';
 import {DocumentNode, Kind, OperationDefinitionNode} from 'graphql';
 import {Observable, firstValueFrom} from 'rxjs';
@@ -51,6 +52,7 @@ export function searchDto(request: PageRequest = {}): Record<string, unknown> {
 @Injectable({providedIn: 'root'})
 export class ApiService {
   private readonly apollo = inject(Apollo);
+  private readonly router = inject(Router);
 
   /** A `Response` operation: its `data`. */
   async get<T>(document: DocumentNode, variables: Record<string, unknown> = {}): Promise<T> {
@@ -110,7 +112,12 @@ export class ApiService {
     if (response.errors?.length) throw new ApiError(response.errors[0].message);
     const result = response.data?.[field];
     if (!result) throw new ApiError('The server returned no result. Try again.');
-    if (result.status !== true) throw new ApiError(result.message || 'The request could not be completed.', result.code ?? null);
+    if (result.status !== true) {
+      // The session was restricted while in use (e.g. an administrator required a new password):
+      // the only way forward is the completion screen.
+      if (result.code === 8015 || result.code === 8016) void this.router.navigateByUrl('/auth/complete');
+      throw new ApiError(result.message || 'The request could not be completed.', result.code ?? null);
+    }
     return result;
   }
 }
