@@ -1,6 +1,7 @@
 import {ChangeDetectionStrategy, Component, computed, effect, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Router, RouterLink} from '@angular/router';
+import {MatMenuModule} from '@angular/material/menu';
 import {ButtonComponent} from '../../../shared/ui/actions/actions.components';
 import {InputComponent, SearchFieldComponent, SelectComponent, SelectOption} from '../../../shared/ui/forms/forms.components';
 import {RentalService} from '../../data/rental.service';
@@ -9,7 +10,7 @@ import {PcwAccessService} from '../../data/pcw-access.service';
 import {WorkLogIncident} from '../../../store/entities/work-log/work-log.model';
 
 @Component({selector:'pcw-breakdown-register',standalone:true,changeDetection:ChangeDetectionStrategy.OnPush,
-  imports:[FormsModule,RouterLink,ButtonComponent,InputComponent,SearchFieldComponent,SelectComponent],
+  imports:[FormsModule,RouterLink,MatMenuModule,ButtonComponent,InputComponent,SearchFieldComponent,SelectComponent],
   templateUrl:'./breakdown.component.html',styleUrl:'./breakdown.component.scss'})
 export class BreakdownComponent {
   protected readonly Math=Math;

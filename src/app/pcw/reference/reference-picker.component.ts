@@ -1,6 +1,5 @@
 import {ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, inject, Input, OnChanges, OnInit, Output, signal, SimpleChanges} from '@angular/core';
 import {UntypedFormControl, UntypedFormGroup} from '@angular/forms';
-import {debounceTime, distinctUntilChanged} from 'rxjs';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {SharedModule} from '../../shared/shared.module';
 import {FieldConfig, FieldType} from '../../shared/components/dynamic-forms-components/field.interface';
@@ -30,8 +29,6 @@ export class ReferencePickerComponent implements OnInit,OnChanges {
   protected readonly options=signal<Array<{value:string;name:string;disabled:boolean}>>([]);
   protected readonly notice=signal<string|null>(null);
   protected readonly choiceForm=new UntypedFormGroup({choice:new UntypedFormControl(null)});
-  protected readonly searchForm=new UntypedFormGroup({query:new UntypedFormControl('')});
-  protected readonly searchField:FieldConfig={type:FieldType.input,key:'query',label:'Search records',inputType:'text',placeholder:'Search by name or code'};
   protected selectField:FieldConfig={type:FieldType.select,key:'choice',label:'Record',options:[],optionData:{value:[],loading:false}};
   private lastContext:string|undefined;
   private request=0;
@@ -41,8 +38,6 @@ export class ReferencePickerComponent implements OnInit,OnChanges {
     this.choiceForm.get('choice')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(value=>{
       this.notice.set(null);this.selectedUidChange.emit(value||null);
     });
-    this.searchForm.get('query')!.valueChanges.pipe(debounceTime(300),distinctUntilChanged(),takeUntilDestroyed(this.destroyRef))
-      .subscribe(value=>void this.load(String(value||'')));
     void this.load('');
   }
   ngOnChanges(changes:SimpleChanges):void{
@@ -51,7 +46,7 @@ export class ReferencePickerComponent implements OnInit,OnChanges {
       this.choiceForm.get('choice')!.setValue(this.selectedUid,{emitEvent:false});
     if(this.lastContext===undefined){this.lastContext=this.contextKey;return;}
     if(changes['contextKey']&&this.contextKey!==this.lastContext){
-      this.lastContext=this.contextKey;this.clear('Context changed. Choose the record again.');void this.load(String(this.searchForm.get('query')!.value||''));
+      this.lastContext=this.contextKey;this.clear('Context changed. Choose the record again.');void this.load('');
     }
     if(changes['unavailableIds']&&this.selectedUid&&this.unavailableIds.includes(this.selectedUid))
       this.clear('This record is no longer eligible. Choose another.');

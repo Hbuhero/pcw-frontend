@@ -1,6 +1,7 @@
 import {ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {MatMenuModule} from '@angular/material/menu';
 import {ButtonComponent} from '../../../shared/ui/actions/actions.components';
 import {InputComponent, SearchFieldComponent, SelectComponent, SelectOption} from '../../../shared/ui/forms/forms.components';
 import {TabsComponent} from '../../../shared/ui/navigation/tabs.component';
@@ -17,7 +18,7 @@ const pageSize=8;
 const plusDays=(value:string,days:number)=>{const date=new Date(`${value}T12:00:00Z`);date.setUTCDate(date.getUTCDate()+days);return date.toISOString().slice(0,10);};
 
 @Component({selector:'pcw-maintenance-register',standalone:true,changeDetection:ChangeDetectionStrategy.OnPush,
-  imports:[FormsModule,RouterLink,ButtonComponent,InputComponent,SearchFieldComponent,SelectComponent,TabsComponent,MaintenanceFormComponent],
+  imports:[FormsModule,RouterLink,MatMenuModule,ButtonComponent,InputComponent,SearchFieldComponent,SelectComponent,TabsComponent,MaintenanceFormComponent],
   templateUrl:'./maintenance.component.html',styleUrl:'./maintenance.component.scss'})
 export class MaintenanceComponent {
   protected readonly Math=Math;

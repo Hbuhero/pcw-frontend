@@ -41,17 +41,22 @@
       <h3 id="rental-list-title">Rental register</h3></div>
     <span>{{ repository.total() }} {{ repository.total() === 1 ? 'result' : 'results' }}</span></div>
   <pcw-tabs label="Rental status" [options]="tabs" [active]="filters().tab" (activeChange)="setTab($event)"/>
-  <div class="filters">
-    <ea-search-field class="search" label="Search rentals" placeholder="Reference, customer or site"
+  <div class="table-toolbar">
+    <ea-search-field class="search" placeholder="Search rentals by reference, customer or site"
                      [ngModel]="filters().search" (ngModelChange)="setSearch($event)"/>
-    <ea-select label="Customer" [options]="customerOptions()" [ngModel]="filters().customer"
-               (ngModelChange)="setCustomer($event)"/>
-    <ea-input label="Period from" type="date" [ngModel]="filters().from" (ngModelChange)="setFrom($event)"/>
-    <ea-input label="Period to" type="date" [ngModel]="filters().to" (ngModelChange)="setTo($event)"/>
-    <button type="button" class="reset-button" [disabled]="!hasFilters()" (click)="reset()">Reset filters</button>
+    <ea-button variant="ghost" size="sm" icon="filter" [matMenuTriggerFor]="filterMenu">Filter</ea-button>
+    <mat-menu #filterMenu="matMenu" class="ea-wide-menu">
+      <div class="filter-popover" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+        <div class="kicker">TABLE FILTERS</div>
+        <ea-select label="Customer" [options]="customerOptions()" [ngModel]="filters().customer"
+                   (ngModelChange)="setCustomer($event)"/>
+        <ea-input label="Period from" type="date" [ngModel]="filters().from" (ngModelChange)="setFrom($event)"/>
+        <ea-input label="Period to" type="date" [ngModel]="filters().to" (ngModelChange)="setTo($event)"/>
+        <p class="hint">Date filters match rentals whose agreed period overlaps the selected range. Open-ended rentals have no end date.</p>
+        <ea-button size="sm" variant="secondary" [block]="true" [disabled]="!hasFilters()" (pressed)="reset()">Reset filters</ea-button>
+      </div>
+    </mat-menu>
   </div>
-  <p class="filter-explanation">Date filters find rentals whose agreed period overlaps the selected range. Open-ended
-    rentals have no end date.</p>
   @if (notice()) {
     <div class="notice" role="status">{{ notice() }}
       <button type="button" aria-label="Dismiss notice" (click)="notice.set(null)">×</button>

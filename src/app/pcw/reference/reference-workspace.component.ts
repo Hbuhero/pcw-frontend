@@ -4,6 +4,7 @@ import {Store} from '@ngrx/store';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {SharedModule} from '../../shared/shared.module';
 import {TableConfiguration} from '../../shared/components/paginated-table/paginated-data-table/paginated-table-configuration.model';
+import {FieldConfig, FieldType} from '../../shared/components/dynamic-forms-components/field.interface';
 import {selectStoreItems} from '../../store/entities/store-item/store-item.selectors';
 import {AppState} from '../../store';
 import {PcwAccessService} from '../data/pcw-access.service';
@@ -38,17 +39,19 @@ export class ReferenceWorkspaceComponent implements OnInit {
   protected readonly search=signal(''); protected readonly includeInactive=signal(false);
   protected readonly editing=signal(false); protected readonly saving=signal(false); protected readonly formError=signal<string|null>(null);
   protected table!:TableConfiguration;
+  protected filterFields:FieldConfig[]=[];
   private timer:ReturnType<typeof setTimeout>|null=null;
   private request=0;
 
   ngOnInit():void {
     this.table={tableColumns:this.columns(),tableCaption:this.spec.definition.title,allowPagination:true,useRowClick:true,
-      actionIcons:{},deleting:{},active:{},showSearch:true,showBorder:true,showNumbers:false,useMultiViews:false,
+      actionIcons:{edit:true,delete:true,more:true},deleting:{},active:{},showSearch:true,showBorder:true,showNumbers:false,useMultiViews:false,
       empty_msg:`No ${this.spec.definition.title.toLowerCase()} yet`};
     this.store.select(selectStoreItems(this.spec.entity)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(items=>this.rows.set(items||[]));
     const params=this.route.snapshot.queryParamMap;
     this.search.set(params.get('search')||''); this.includeInactive.set(params.get('inactive')==='true');
     this.page.set(Math.max(1,Number(params.get('page'))||1));
+    this.filterFields=[{type:FieldType.checkbox,key:'includeInactive',label:'Include inactive records',value:this.includeInactive()}];
     void this.init();
   }
   private async init():Promise<void>{await this.access.ensureLoaded();if(this.canView())await this.load();}
@@ -68,9 +71,23 @@ export class ReferenceWorkspaceComponent implements OnInit {
   }
   private syncUrl():void{void this.router.navigate([],{relativeTo:this.route,queryParams:{search:this.search()||null,inactive:this.includeInactive()?'true':null,page:this.page()===1?null:this.page()},queryParamsHandling:'merge',replaceUrl:true});}
   protected searchChanged(value:string):void{this.search.set(value);this.page.set(1);this.syncUrl();if(this.timer)clearTimeout(this.timer);this.timer=setTimeout(()=>void this.load(),300);}
-  protected inactiveChanged(value:boolean):void{this.includeInactive.set(value);this.page.set(1);this.syncUrl();void this.load();}
+  protected filtersChanged(value:Record<string,unknown>):void{
+    const inactive=!!value?.['includeInactive'];
+    if(inactive===this.includeInactive())return;
+    this.includeInactive.set(inactive);this.page.set(1);this.syncUrl();void this.load();
+  }
   protected pageChanged(value:number):void{this.page.set(value);this.syncUrl();void this.load();}
   protected open(row:ReferenceRow):void{void this.router.navigate([row.uid],{relativeTo:this.route});}
+  protected edit(row:ReferenceRow):void{void this.router.navigate([row.uid],{relativeTo:this.route,queryParams:{edit:'true'},queryParamsHandling:'merge'});}
+  protected async remove(row:ReferenceRow):Promise<void>{
+    if(!this.canManage())return;
+    const ok=await this.confirm.ask({title:`Archive ${this.spec.definition.singular.toLowerCase()}?`,
+      message:`${row['name']||'This record'} will be hidden from pickers but kept for history.`,
+      tone:'rose',confirmLabel:'Archive'});
+    if(!ok)return;
+    try{await this.repository.archive(this.spec,row.uid);await this.load();}
+    catch(error){void this.confirm.notify({title:'Could not archive',message:(error as Error).message,tone:'rose'});}
+  }
   protected create():void{if(!this.canManage())return;this.formError.set(null);this.editing.set(true);}
   protected async close():Promise<void>{
     const dirty=this.customerForm?.isDirty()||this.equipmentForm?.isDirty()||this.operatorForm?.isDirty();

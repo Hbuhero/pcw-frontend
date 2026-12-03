@@ -1,6 +1,7 @@
 import {ChangeDetectionStrategy, Component, DestroyRef, ViewChild, computed, effect, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {MatMenuModule} from '@angular/material/menu';
 import {ButtonComponent} from '../../../shared/ui/actions/actions.components';
 import {InputComponent, SearchFieldComponent, SelectComponent, SelectOption} from '../../../shared/ui/forms/forms.components';
 import {TabsComponent} from '../../../shared/ui/navigation/tabs.component';
@@ -17,7 +18,7 @@ const PAGE_SIZE=6;
 
 @Component({
   selector:'pcw-rental-register',standalone:true,changeDetection:ChangeDetectionStrategy.OnPush,
-  imports:[FormsModule,RouterLink,ButtonComponent,InputComponent,SearchFieldComponent,SelectComponent,TabsComponent,RentalFormComponent],
+  imports:[FormsModule,RouterLink,MatMenuModule,ButtonComponent,InputComponent,SearchFieldComponent,SelectComponent,TabsComponent,RentalFormComponent],
   templateUrl:'./rental.component.html',styleUrl:'./rental.component.scss',
 })
 export class RentalComponent {

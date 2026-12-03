@@ -11,11 +11,19 @@
     <section><span>In progress</span><strong>{{ metrics().inProgress }}</strong><small>Started, awaiting completion</small></section></div>
   <section class="panel"><div class="panel-head"><div><p class="kicker">MAINTENANCE REGISTER</p><h3>Service tasks</h3></div><span>{{ maintenance.total() }} results</span></div>
     <pcw-tabs label="Maintenance task state" [options]="tabs" [active]="tab()" (activeChange)="setTab($event)"/>
-    <div class="filters"><ea-search-field label="Search tasks" placeholder="Reference, machine or title" [ngModel]="search()" (ngModelChange)="setFilter('search',$event)"/>
-      <ea-select label="Equipment" [searchable]="true" [options]="equipmentOptions()" [ngModel]="equipment()" (ngModelChange)="setFilter('equipment',$event)"/>
-      <ea-select label="Task type" [options]="typeOptions" [ngModel]="type()" (ngModelChange)="setFilter('type',$event)"/>
-      <ea-input label="Due date" type="date" [ngModel]="dueDate()" (ngModelChange)="setFilter('dueDate',$event)"/>
-      <button type="button" class="reset" (click)="resetFilters()">Reset filters</button></div>
+    <div class="table-toolbar">
+      <ea-search-field class="search" placeholder="Search tasks by reference, machine or title" [ngModel]="search()" (ngModelChange)="setFilter('search',$event)"/>
+      <ea-button variant="ghost" size="sm" icon="filter" [matMenuTriggerFor]="filterMenu">Filter</ea-button>
+      <mat-menu #filterMenu="matMenu" class="ea-wide-menu">
+        <div class="filter-popover" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+          <div class="kicker">TABLE FILTERS</div>
+          <ea-select label="Equipment" [searchable]="true" [options]="equipmentOptions()" [ngModel]="equipment()" (ngModelChange)="setFilter('equipment',$event)"/>
+          <ea-select label="Task type" [options]="typeOptions" [ngModel]="type()" (ngModelChange)="setFilter('type',$event)"/>
+          <ea-input label="Due date" type="date" [ngModel]="dueDate()" (ngModelChange)="setFilter('dueDate',$event)"/>
+          <ea-button size="sm" variant="secondary" [block]="true" (pressed)="resetFilters()">Reset filters</ea-button>
+        </div>
+      </mat-menu>
+    </div>
     @if (visible().length) { <div class="table-wrap"><table><thead><tr><th>Task reference</th><th>Physical equipment</th><th>Work description</th><th>Due date</th><th>State</th><th>Responsible</th><th></th></tr></thead>
       <tbody>@for (row of visible(); track row.uid) { <tr><td><strong>{{ row.reference }}</strong><small>{{ row.type.toLowerCase() }}</small></td>
         <td><strong>{{ row.equipmentName }}</strong><small>{{ row.equipmentCode }}</small></td><td class="title-cell"><strong>{{ row.title }}</strong>

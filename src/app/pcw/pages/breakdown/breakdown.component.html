@@ -8,13 +8,21 @@
   <section><span>Active replacements</span><strong>{{ metrics().replacements }}</strong><small>Substitutes currently assigned</small></section>
   <section><span>Interrupted work pending</span><strong>{{ metrics().interrupted }}</strong><small>Expected work not yet complete</small></section></div>
 <section class="panel"><div class="panel-head"><div><p class="kicker">INCIDENT REGISTER</p><h3>Equipment incidents</h3></div><span>{{ work.incidentTotal() }} results</span></div>
-  <div class="filters"><ea-search-field label="Search incidents" placeholder="Name, machine, description" [ngModel]="search()" (ngModelChange)="setFilter('search',$event)"/>
-    <ea-select label="Equipment" [searchable]="true" [options]="equipmentOptions()" [ngModel]="equipment()" (ngModelChange)="setFilter('equipment',$event)"/>
-    <ea-select label="Rental" [searchable]="true" [options]="rentalOptions()" [ngModel]="rental()" (ngModelChange)="setFilter('rental',$event)"/>
-    <ea-select label="Repair state" [options]="repairOptions" [ngModel]="repair()" (ngModelChange)="setFilter('repair',$event)"/>
-    <ea-input label="Incident date" type="date" [ngModel]="date()" (ngModelChange)="setFilter('date',$event)"/>
-    <ea-select label="Replacement" [options]="replacementOptions" [ngModel]="replacement()" (ngModelChange)="setFilter('replacement',$event)"/>
-    <button type="button" class="reset" (click)="reset()">Reset filters</button></div>
+  <div class="table-toolbar">
+    <ea-search-field class="search" placeholder="Search incidents by name, machine or description" [ngModel]="search()" (ngModelChange)="setFilter('search',$event)"/>
+    <ea-button variant="ghost" size="sm" icon="filter" [matMenuTriggerFor]="filterMenu">Filter</ea-button>
+    <mat-menu #filterMenu="matMenu" class="ea-wide-menu">
+      <div class="filter-popover" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+        <div class="kicker">TABLE FILTERS</div>
+        <ea-select label="Equipment" [searchable]="true" [options]="equipmentOptions()" [ngModel]="equipment()" (ngModelChange)="setFilter('equipment',$event)"/>
+        <ea-select label="Rental" [searchable]="true" [options]="rentalOptions()" [ngModel]="rental()" (ngModelChange)="setFilter('rental',$event)"/>
+        <ea-select label="Repair state" [options]="repairOptions" [ngModel]="repair()" (ngModelChange)="setFilter('repair',$event)"/>
+        <ea-input label="Incident date" type="date" [ngModel]="date()" (ngModelChange)="setFilter('date',$event)"/>
+        <ea-select label="Replacement" [options]="replacementOptions" [ngModel]="replacement()" (ngModelChange)="setFilter('replacement',$event)"/>
+        <ea-button size="sm" variant="secondary" [block]="true" (pressed)="reset()">Reset filters</ea-button>
+      </div>
+    </mat-menu>
+  </div>
   @if (visible().length) { <div class="table-wrap"><table><thead><tr><th>Breakdown / date</th><th>Affected machine</th><th>Customer / rental</th><th>Incident</th><th>Repair</th><th>Work</th><th>Replacement</th><th></th></tr></thead>
     <tbody>@for (row of visible(); track row.uid) { <tr><td><strong>{{ row.title }}</strong><small>{{ dateTime(row.occurredAt) }}</small></td>
       <td><strong>{{ row.equipmentName }}</strong><small>{{ row.equipmentCode }}</small></td><td><strong>{{ rentalFor(row)?.customerName || '—' }}</strong><small>{{ rentalFor(row)?.reference || '—' }}</small></td>
