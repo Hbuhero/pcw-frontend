@@ -1,0 +1,7 @@
+@if (loading()) {
+  <div class="loader" role="progressbar" [attr.aria-label]="message() || 'Loading'"
+       [attr.aria-valuenow]="progressMode() === 'determinate' ? progressValue() : null">
+    <mat-progress-bar [mode]="progressMode()" [value]="progressValue()"/>
+    @if (showMessage() && message()) { <span class="message">{{ message() }}</span> }
+  </div>
+}

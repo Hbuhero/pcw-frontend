@@ -1,0 +1,8 @@
+@if (icon()) { <mat-icon class="icon" [svgIcon]="icon()!"/> }
+<h3 class="title">{{ emptyTitle() }}</h3>
+@if (emptyDescription()) { <p class="body">{{ emptyDescription() }}</p> }
+@if (showAddBtn()) {
+  <button mat-stroked-button type="button" class="cta" (click)="onAdd.emit()">
+    <mat-icon svgIcon="plus"/> {{ btnTitle() }}
+  </button>
+}

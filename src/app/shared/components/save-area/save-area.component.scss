@@ -1,0 +1,7 @@
+:host { flex-shrink: 0; padding: 16px 24px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 76px; }
+:host(.bordered) { border-top: 1px solid var(--rule); }
+.question { flex: 1 1 200px; margin: 0; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.question.busy { font-weight: 500; color: var(--text-3); }
+button { min-height: 44px; }
+mat-progress-spinner { display: inline-block; margin-right: 6px; vertical-align: middle; }
+@media (max-width: 767px) { :host { padding: 14px 16px; } button { flex: 1 1 auto; } }

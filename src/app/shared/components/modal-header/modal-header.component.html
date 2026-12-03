@@ -1,0 +1,12 @@
+<div class="modal-header" cdkDrag cdkDragRootElement=".cdk-overlay-pane" [cdkDragDisabled]="!draggable()">
+  <div class="body" cdkDragHandle [class.movable]="draggable()">
+    @if (kicker()) { <div class="kicker" [style.color]="kickerColor()">{{ kicker() }}</div> }
+    <h2 class="title" [class.spaced]="!!kicker()">{{ title() }}</h2>
+    @if (sub()) { <div class="sub">{{ sub() }}</div> }
+  </div>
+  @if (closable()) {
+    <button mat-icon-button type="button" class="close" aria-label="Close" matTooltip="Close" (click)="closeOpenModal()">
+      <mat-icon svgIcon="close"/>
+    </button>
+  }
+</div>

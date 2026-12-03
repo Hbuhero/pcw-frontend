@@ -1,0 +1,7 @@
+@if (noDataIcon()) { <div class="ico"><mat-icon [svgIcon]="icon()"/></div> }
+@if (kicker()) { <div class="kicker">{{ kicker() }}</div> }
+<h2 class="title">{{ title() }}</h2>
+@if (description()) { <p class="body">{{ description() }}</p> }
+@if (actionLabel()) {
+  <button mat-flat-button type="button" class="cta" (click)="action.emit()"><mat-icon svgIcon="plus"/> {{ actionLabel() }}</button>
+}

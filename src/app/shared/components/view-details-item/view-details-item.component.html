@@ -1,0 +1,26 @@
+<div class="vdi {{ otherClasses() }}">
+  <div class="head">
+    @if (key()) { <span class="key">{{ key() }}</span> }
+    @if (action()) {
+      @if (actionPermissions().length) {
+        <button type="button" class="action" *ngxPermissionsOnly="actionPermissions()" (click)="actionClicked.emit()">{{ action() }}</button>
+      } @else {
+        <button type="button" class="action" (click)="actionClicked.emit()">{{ action() }}</button>
+      }
+    }
+  </div>
+  <div class="value">
+    @if (customView(); as tpl) {
+      <ng-container [ngTemplateOutlet]="tpl"/>
+    } @else if (blank(value())) {
+      <span class="unset">Not set</span>
+    } @else {
+      @switch (valueType()) {
+        @case ('number') { {{ $any(value()) | number }} }
+        @case ('date') { {{ $any(value()) | date: 'd MMM y' }} }
+        @case ('html') { <span [innerHTML]="value()"></span> }
+        @default { {{ value() }} }
+      }
+    }
+  </div>
+</div>

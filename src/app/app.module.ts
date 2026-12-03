@@ -1,3 +1,6 @@
+import {IconService} from './services/icon.service';
+import {DIALOG_DEFAULTS} from './services/dialog.service';
+import {MAT_DIALOG_DEFAULT_OPTIONS} from '@angular/material/dialog';
 import {inject, isDevMode, NgModule, provideAppInitializer} from '@angular/core';
 import {BrowserModule} from '@angular/platform-browser';
 import {AppRoutingModule} from './app-routing.module';
@@ -88,6 +91,8 @@ import {ConfirmHostComponent, LoaderComponent} from './shared/ui';
     },
     {provide: MAT_DATE_LOCALE, useValue: 'en-GB'},
     NgxPermissionsService,
+    provideAppInitializer(() => inject(IconService).register()),
+    {provide: MAT_DIALOG_DEFAULT_OPTIONS, useValue: DIALOG_DEFAULTS},
     provideAppInitializer(() => {
       const auth = inject(AuthService), access = inject(AccessService), inactivity = inject(InactivityTimerService);
       if (!auth.alreadyLoggedIn()) return;
