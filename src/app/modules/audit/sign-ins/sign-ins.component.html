@@ -1,20 +1,35 @@
 <section class="card stack">
-  <pcw-tabs label="Sign-in records" [options]="views" [active]="view()" (activeChange)="switchView($any($event))"/>
-  <div class="toolbar">
-    <ea-search-field class="grow" label="Search" placeholder="Name, email or IP address" width="100%" [ngModel]="search()" (ngModelChange)="setSearch($event)"/>
-    @if (view() === 'events') {
-      <ea-select label="Event" placeholder="Any" [searchable]="true" [options]="eventOptions" [ngModel]="eventType()" (ngModelChange)="set(eventType, $event)"/>
+  <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Sign-in records">
+    @for (v of views; track v.key) { <a mat-tab-link [active]="view() === v.key" (click)="switchView(v.key)">{{ v.label }}</a> }
+  </nav>
+  <mat-tab-nav-panel #panel class="stack">
+    <div class="toolbar">
+      <app-search-field class="grow" label="Search" placeholder="Name, email or IP address" [value]="search()" (valueChange)="setSearch($event)"/>
+      @if (view() === 'events') {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Event</mat-label>
+          <mat-select [value]="eventType()" (selectionChange)="set(eventType, $event.value)">
+            @for (o of eventOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+      } @else {
+        <mat-checkbox [checked]="newDevice()" (change)="set(newDevice, $event.checked)">New devices only</mat-checkbox>
+      }
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>From</mat-label>
+        <input matInput type="date" [value]="from()" (change)="set(from, $any($event.target).value)"/>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>To</mat-label>
+        <input matInput type="date" [value]="to()" (change)="set(to, $any($event.target).value)"/>
+      </mat-form-field>
+    </div>
+    @if (view() === 'logins') {
+      <app-data-table label="Sign-ins" [columns]="loginColumns" [rows]="loginRows()" [loading]="logins.loading()" [error]="logins.error()" (retry)="logins.reload()"
+        [total]="logins.total()" [page]="logins.page()" [pageSize]="logins.size()" (pageChange)="logins.setPage($event)" emptyTitle="No sign-ins match"/>
     } @else {
-      <ea-checkbox label="New devices only" [ngModel]="newDevice()" (ngModelChange)="set(newDevice, $event)"/>
+      <app-data-table label="Authentication events" [columns]="eventColumns" [rows]="eventRows()" [loading]="events.loading()" [error]="events.error()" (retry)="events.reload()"
+        [total]="events.total()" [page]="events.page()" [pageSize]="events.size()" (pageChange)="events.setPage($event)" emptyTitle="No events match"/>
     }
-    <ea-input label="From" type="date" [ngModel]="from()" (ngModelChange)="set(from, $event)"/>
-    <ea-input label="To" type="date" [ngModel]="to()" (ngModelChange)="set(to, $event)"/>
-  </div>
-  @if (view() === 'logins') {
-    <ea-data-table label="Sign-ins" [columns]="loginColumns" [rows]="loginRows()" [loading]="logins.loading()" [error]="logins.error()" (retry)="logins.reload()"
-      [total]="logins.total()" [page]="logins.page()" [pageSize]="logins.size()" (pageChange)="logins.setPage($event)" emptyTitle="No sign-ins match"/>
-  } @else {
-    <ea-data-table label="Authentication events" [columns]="eventColumns" [rows]="eventRows()" [loading]="events.loading()" [error]="events.error()" (retry)="events.reload()"
-      [total]="events.total()" [page]="events.page()" [pageSize]="events.size()" (pageChange)="events.setPage($event)" emptyTitle="No events match"/>
-  }
+  </mat-tab-nav-panel>
 </section>

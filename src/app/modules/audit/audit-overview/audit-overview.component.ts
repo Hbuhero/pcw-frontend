@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
 import {Router} from '@angular/router';
-import {CounterCardComponent} from '../../../shared/ui';
+import {CounterCardComponent} from '../../../shared/components/counter-card/counter-card.component';
 import {ApiService, errorMessage} from '../../../services/api.service';
 import {AccessService} from '../../../services/access.service';
 import {AUDIT_STATS} from '../../../store/entities/audit/audit.graphql';

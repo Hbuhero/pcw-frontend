@@ -1,0 +1,8 @@
+:host { flex: 1; min-width: 0; display: block; padding: 13px 15px; border-radius: var(--r-stat); background: var(--glass); border: 1px solid var(--glass-border); }
+:host(.panel) { padding: 15px 17px; border-radius: var(--r-panel); background: var(--glass-2); }
+:host(.clickable) { cursor: pointer; }
+:host(.clickable:hover) { background: var(--glass-hi); }
+:host(.clickable:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.label { font-size: 12px; font-weight: 500; color: var(--text-3); }
+.value { font-size: 22px; font-weight: 700; color: var(--text-1); margin-top: 5px; letter-spacing: -.5px; }
+.sub { font-size: 12px; font-weight: 500; color: var(--text-3); margin-top: 3px; }

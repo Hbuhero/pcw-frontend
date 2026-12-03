@@ -1,0 +1,19 @@
+<app-modal-header title="Daily error report" sub="Who receives the summary of new and unresolved errors."/>
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <mat-dialog-content>
+    <div class="body">
+      <app-search-field label="Find people" placeholder="Name or email" [value]="peopleSearch()" (valueChange)="searchPeople($event)"/>
+      @if (loading()) {
+        <p class="muted">Loading…</p>
+      } @else if (chips().length) {
+        <mat-chip-listbox [formControl]="recipientUids" [multiple]="true" aria-label="Recipients">
+          @for (c of chips(); track c.value) { <mat-chip-option [value]="c.value">{{ c.label }}</mat-chip-option> }
+        </mat-chip-listbox>
+      } @else {
+        <p class="muted">Nobody matches.</p>
+      }
+      @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+    </div>
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" saveText="Save recipients" [savingData]="saving()" loadingMessage=""/>
+</form>

@@ -1,8 +1,13 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {
-  CheckboxComponent, DataColumn, DataTableComponent, InputComponent, SearchFieldComponent, SelectComponent, SelectOption, TabOption, TabsComponent,
-} from '../../../shared/ui';
+import {MatCheckboxModule} from '@angular/material/checkbox';
+import {MatFormFieldModule} from '@angular/material/form-field';
+import {MatInputModule} from '@angular/material/input';
+import {MatSelectModule} from '@angular/material/select';
+import {MatTabsModule} from '@angular/material/tabs';
+import {DataTableComponent} from '../../../shared/components/data-table/data-table.component';
+import {DataColumn} from '../../../shared/components/data-table/data-table.model';
+import {SearchFieldComponent} from '../../../shared/components/search-field/search-field.component';
+import {SelectOption} from '../../../shared/interfaces/data.interfaces';
 import {ApiService} from '../../../services/api.service';
 import {pagedList} from '../../../shared/components/admin/paged-list';
 import {dateTime, enumLabel} from '../../../shared/helpers/format';
@@ -21,7 +26,7 @@ const words = (value: string) => value.replace(/([a-z])([A-Z])/g, '$1 $2').repla
 @Component({
   selector: 'pcw-sign-ins-page',
   standalone: true,
-  imports: [FormsModule, CheckboxComponent, DataTableComponent, InputComponent, SearchFieldComponent, SelectComponent, TabsComponent],
+  imports: [MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTabsModule, DataTableComponent, SearchFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sign-ins.component.html',
   styleUrl: './sign-ins.component.scss',
@@ -29,7 +34,7 @@ const words = (value: string) => value.replace(/([a-z])([A-Z])/g, '$1 $2').repla
 export class SignInsComponent {
   private readonly api = inject(ApiService);
   protected readonly view = signal<'logins' | 'events'>('logins');
-  protected readonly views: TabOption[] = [{key: 'logins', label: 'Sign-ins'}, {key: 'events', label: 'Authentication events'}];
+  protected readonly views: {key: 'logins' | 'events'; label: string}[] = [{key: 'logins', label: 'Sign-ins'}, {key: 'events', label: 'Authentication events'}];
   protected readonly search = signal(''); protected readonly from = signal(''); protected readonly to = signal('');
   protected readonly newDevice = signal(false); protected readonly eventType = signal<string | null>(null);
   protected readonly eventOptions: SelectOption<string | null>[] = [{value: null, label: 'Any'}, ...EVENTS.map(e => ({value: e, label: words(e)}))];
@@ -42,7 +47,7 @@ export class SignInsComponent {
   }}), {size: 20, immediate: false});
 
   protected readonly loginColumns: DataColumn[] = [
-    {key: 'when', label: 'When'}, {key: 'who', label: 'Person', flex: 2}, {key: 'device', label: 'Device'}, {key: 'ip', label: 'IP address'}, {key: 'flag', label: '', type: 'chip'},
+    {key: 'when', label: 'When'}, {key: 'who', label: 'Person'}, {key: 'device', label: 'Device'}, {key: 'ip', label: 'IP address'}, {key: 'flag', label: '', type: 'chip'},
   ];
   protected readonly loginRows = computed(() => this.logins.rows().map(r => ({
     uid: r.id, when: dateTime(r.loggedInAt), who: {text: r.userName || r.userEmail, sub: r.userEmail},
@@ -50,7 +55,7 @@ export class SignInsComponent {
     flag: r.isNewDevice ? {label: 'New device', tone: 'amber'} : null,
   })));
   protected readonly eventColumns: DataColumn[] = [
-    {key: 'when', label: 'When'}, {key: 'event', label: 'Event'}, {key: 'who', label: 'Person', flex: 2}, {key: 'status', label: 'Result', type: 'chip'}, {key: 'ip', label: 'IP address'},
+    {key: 'when', label: 'When'}, {key: 'event', label: 'Event'}, {key: 'who', label: 'Person'}, {key: 'status', label: 'Result', type: 'chip'}, {key: 'ip', label: 'IP address'},
   ];
   protected readonly eventRows = computed(() => this.events.rows().map(r => ({
     uid: r.uid, when: dateTime(r.createdAt), event: {text: words(r.eventType ?? ''), sub: r.errorMessage || undefined},

@@ -1,0 +1,3 @@
+<div class="label">{{ label() }}</div>
+<div class="value" [style.color]="tone() ? toneColor(tone()) : null">{{ value() }}</div>
+@if (sub()) { <div class="sub">{{ sub() }}</div> }

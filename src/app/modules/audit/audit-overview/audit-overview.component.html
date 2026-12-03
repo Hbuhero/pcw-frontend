@@ -2,13 +2,13 @@
   <p class="server-error" role="alert">{{ error() }}</p>
 } @else if (stats(); as s) {
   <div class="stats">
-    <ea-counter-card label="Changes today" [value]="s.actionsToday" [sub]="s.actionsTotal + ' in total'" [clickable]="canLogs" (activate)="go('logs')"/>
-    <ea-counter-card label="People who made changes today" [value]="s.actorsToday" [clickable]="canLogs" (activate)="go('logs')"/>
-    <ea-counter-card label="Sign-ins today" [value]="s.loginsToday" [clickable]="canSignIns" (activate)="go('sign-ins')"/>
-    <ea-counter-card label="Failed sign-ins today" [value]="s.failedLoginsToday" [tone]="s.failedLoginsToday ? 'amber' : null"
+    <app-counter-card label="Changes today" [value]="s.actionsToday" [sub]="s.actionsTotal + ' in total'" [clickable]="canLogs" (activate)="go('logs')"/>
+    <app-counter-card label="People who made changes today" [value]="s.actorsToday" [clickable]="canLogs" (activate)="go('logs')"/>
+    <app-counter-card label="Sign-ins today" [value]="s.loginsToday" [clickable]="canSignIns" (activate)="go('sign-ins')"/>
+    <app-counter-card label="Failed sign-ins today" [value]="s.failedLoginsToday" [tone]="s.failedLoginsToday ? 'amber' : null"
                      [clickable]="canSignIns" (activate)="go('sign-ins')"/>
-    <ea-counter-card label="Errors today" [value]="s.errorsToday" [tone]="s.errorsToday ? 'rose' : null" [clickable]="canErrors" (activate)="go('errors')"/>
-    <ea-counter-card label="Unresolved errors" [value]="s.unresolvedErrors" [tone]="s.unresolvedErrors ? 'rose' : 'green'"
+    <app-counter-card label="Errors today" [value]="s.errorsToday" [tone]="s.errorsToday ? 'rose' : null" [clickable]="canErrors" (activate)="go('errors')"/>
+    <app-counter-card label="Unresolved errors" [value]="s.unresolvedErrors" [tone]="s.unresolvedErrors ? 'rose' : 'green'"
                      [clickable]="canErrors" (activate)="go('errors')"/>
   </div>
 } @else { <p class="muted">Loading…</p> }

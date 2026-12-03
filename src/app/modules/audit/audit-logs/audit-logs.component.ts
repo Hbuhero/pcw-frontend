@@ -1,22 +1,24 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {
-  ButtonComponent, DataColumn, DataTableComponent, DrawerComponent, InputComponent, SearchFieldComponent, SelectComponent, SelectOption,
-} from '../../../shared/ui';
+import {MatButtonModule} from '@angular/material/button';
+import {MatFormFieldModule} from '@angular/material/form-field';
+import {MatIconModule} from '@angular/material/icon';
+import {MatInputModule} from '@angular/material/input';
+import {MatSelectModule} from '@angular/material/select';
+import {DataTableComponent} from '../../../shared/components/data-table/data-table.component';
+import {DataColumn} from '../../../shared/components/data-table/data-table.model';
+import {SearchFieldComponent} from '../../../shared/components/search-field/search-field.component';
+import {SelectOption} from '../../../shared/interfaces/data.interfaces';
+import {DialogService} from '../../../services/dialog.service';
+import {AuditLog} from './audit-log.model';
+import {AuditLogDetailComponent} from './audit-log-detail/audit-log-detail.component';
 import {ApiService, errorMessage} from '../../../services/api.service';
 import {AccessService} from '../../../services/access.service';
 import {NotificationService} from '../../../services/notification.service';
 import {pagedList} from '../../../shared/components/admin/paged-list';
-import {ChangesComponent} from '../../../shared/components/admin/changes/changes.component';
-import {RecordHistoryComponent} from '../../../shared/components/admin/record-history/record-history.component';
 import {dateTime, saveBase64} from '../../../shared/helpers/format';
 import {AUDIT_LOGS_PAGE, AUDITED_ENTITIES, EXPORT_AUDIT_LOGS} from '../../../store/entities/audit/audit.graphql';
 import {dayRange} from '../../../shared/helpers/date-range';
 
-interface AuditLog {
-  uid: string; actorUid: string | null; actorEmail: string; actorName: string; action: string; entity: string; appLabel: string; modelName: string;
-  objectUid: string | null; objectRepr: string; changes: unknown; requestId: string; ipAddress: string | null; userAgent: string; createdAt: string;
-}
 
 const ACTIONS = ['Created', 'Updated', 'SoftDeleted', 'Restored', 'Deactivated', 'Activated', 'Deleted'];
 
@@ -24,8 +26,7 @@ const ACTIONS = ['Created', 'Updated', 'SoftDeleted', 'Restored', 'Deactivated',
 @Component({
   selector: 'pcw-audit-logs-page',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, DataTableComponent, DrawerComponent, InputComponent, SearchFieldComponent, SelectComponent,
-    ChangesComponent, RecordHistoryComponent],
+  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, DataTableComponent, SearchFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audit-logs.component.html',
   styleUrl: './audit-logs.component.scss',
@@ -34,7 +35,7 @@ export class AuditLogsComponent {
   protected readonly access = inject(AccessService);
   private readonly api = inject(ApiService);
   private readonly toast = inject(NotificationService);
-  protected readonly dateTime = dateTime;
+  private readonly dialog = inject(DialogService);
 
   protected readonly entity = signal<string | null>(null); protected readonly action = signal<string | null>(null);
   protected readonly from = signal(''); protected readonly to = signal('');
@@ -47,10 +48,9 @@ export class AuditLogsComponent {
   protected readonly actionOptions: SelectOption<string | null>[] = [{value: null, label: 'Any'}, ...ACTIONS.map(a => ({value: a, label: a.replace(/([a-z])([A-Z])/g, '$1 $2')}))];
   protected readonly formats: SelectOption<string>[] = [{value: 'EXCEL', label: 'Excel'}, {value: 'CSV', label: 'CSV'}, {value: 'PDF', label: 'PDF'}];
   protected readonly format = signal('EXCEL'); protected readonly exporting = signal(false);
-  protected readonly selected = signal<AuditLog | null>(null);
 
   protected readonly columns: DataColumn[] = [
-    {key: 'when', label: 'When'}, {key: 'who', label: 'By'}, {key: 'action', label: 'Action'}, {key: 'record', label: 'Record', flex: 2},
+    {key: 'when', label: 'When'}, {key: 'who', label: 'By'}, {key: 'action', label: 'Action'}, {key: 'record', label: 'Record'},
   ];
   protected readonly rows = computed(() => this.logs.rows().map(log => ({
     uid: log.uid, log, when: dateTime(log.createdAt), who: {text: log.actorName || log.actorEmail || 'The system', sub: log.ipAddress || undefined},
@@ -64,6 +64,9 @@ export class AuditLogsComponent {
 
   protected set(target: {set(value: never): void}, value: unknown): void { target.set(value as never); void this.logs.refresh(); }
 
+  protected open(log: AuditLog): void {
+    void this.dialog.sheet({component: AuditLogDetailComponent, data: log, width: '560px'});
+  }
   protected async export(): Promise<void> {
     this.exporting.set(true);
     try {

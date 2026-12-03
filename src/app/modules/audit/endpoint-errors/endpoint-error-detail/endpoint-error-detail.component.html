@@ -1,0 +1,32 @@
+<app-modal-header [title]="log.errorType || 'Error'" [sub]="log.operationName || log.path || null"/>
+<mat-dialog-content>
+  <div class="stack">
+    <app-status-chip [tone]="log.isResolved ? 'green' : 'rose'">{{ log.isResolved ? 'Resolved' : 'Open' }}</app-status-chip>
+    <p class="message">{{ log.errorMessage || 'No message.' }}</p>
+    <dl class="facts">
+      <dt>When</dt><dd>{{ dateTime(log.createdAt) }}</dd>
+      <dt>Request</dt><dd>{{ log.method }} {{ log.path }} → {{ log.statusCode }} · {{ log.durationMs }} ms</dd>
+      <dt>Request id</dt><dd class="mono">{{ log.requestId }}</dd>
+      <dt>Signed in as</dt><dd>{{ log.userEmail || 'Nobody' }}</dd>
+      @if (log.isResolved) {
+        <dt>Resolved</dt><dd>{{ dateTime(log.resolvedAt) }}@if (log.resolvedByName) { by {{ log.resolvedByName }} }@if (log.resolutionNote) { — {{ log.resolutionNote }} }</dd>
+      }
+    </dl>
+    @if (log.traceback) { <h3>Traceback</h3><pre class="code">{{ log.traceback }}</pre> }
+    @if (variables) { <h3>Variables</h3><pre class="code">{{ variables }}</pre> }
+  </div>
+</mat-dialog-content>
+@if (canManage) {
+  <mat-dialog-actions class="footer">
+    @if (!log.isResolved) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="note">
+        <mat-label>Resolution note</mat-label>
+        <textarea matInput rows="2" [formControl]="note" placeholder="What fixed it, or why it can be ignored"></textarea>
+      </mat-form-field>
+      <button mat-stroked-button type="button" [disabled]="!!busy()" (click)="resolve(true)">{{ busy() === 'similar' ? 'Resolving…' : 'Resolve all like this' }}</button>
+      <button mat-flat-button type="button" [disabled]="!!busy()" (click)="resolve(false)">{{ busy() === 'resolve' ? 'Resolving…' : 'Resolve' }}</button>
+    } @else {
+      <button mat-stroked-button type="button" [disabled]="!!busy()" (click)="reopen()"><mat-icon svgIcon="undo"/>{{ busy() === 'reopen' ? 'Reopening…' : 'Reopen' }}</button>
+    }
+  </mat-dialog-actions>
+}

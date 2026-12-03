@@ -1,0 +1,17 @@
+<app-modal-header [title]="log.objectRepr || 'Change'" [sub]="log.action + ' · ' + dateTime(log.createdAt)"/>
+<mat-dialog-content>
+  <div class="stack">
+    <dl class="facts">
+      <dt>By</dt><dd>{{ log.actorName || log.actorEmail || 'The system' }}@if (log.actorName && log.actorEmail) { ({{ log.actorEmail }}) }</dd>
+      <dt>Record</dt><dd>{{ log.entity }}@if (log.objectUid) { · <span class="mono">{{ log.objectUid }}</span> }</dd>
+      <dt>From</dt><dd>{{ log.ipAddress || '—' }}</dd>
+      <dt>Request</dt><dd class="mono">{{ log.requestId || '—' }}</dd>
+    </dl>
+    <h3>What changed</h3>
+    <pcw-changes [changes]="$any(log.changes)"/>
+    @if (log.objectUid) {
+      <h3>Everything that happened to this record</h3>
+      <pcw-record-history [entity]="log.entity" [objectUid]="log.objectUid"/>
+    }
+  </div>
+</mat-dialog-content>
