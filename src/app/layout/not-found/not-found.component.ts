@@ -4,7 +4,7 @@ import {NoDataComponent} from '../../shared/components/no-data/no-data.component
 
 /** Unknown address. */
 @Component({
-  selector: 'ea-not-found-page',
+  selector: 'pcw-not-found-page',
   standalone: true,
   imports: [NoDataComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,

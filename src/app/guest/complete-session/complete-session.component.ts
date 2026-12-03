@@ -1,7 +1,9 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
+import {FormBuilder, Validators} from '@angular/forms';
 import {Router} from '@angular/router';
-import {ButtonComponent, InputComponent} from '../../shared/ui';
+import {FORM_IMPORTS} from '../../shared/material-module/form-imports';
+import {AppValidators} from '../../shared/validators/input-validators';
+import {readyToSubmit} from '../../shared/helpers/forms';
 import {AccessService, MFA_ENROLMENT_REQUIRED, PASSWORD_CHANGE_REQUIRED} from '../../services/access.service';
 import {AccountService} from '../../services/account.service';
 import {ApiService, errorMessage} from '../../services/api.service';
@@ -21,7 +23,7 @@ type Step = 'password' | 'mfa' | 'consents' | 'done';
 @Component({
   selector: 'pcw-complete-session-page',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, InputComponent, MfaSetupComponent, GuestCardComponent],
+  imports: [...FORM_IMPORTS, MfaSetupComponent, GuestCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './complete-session.component.html',
   styleUrl: './complete-session.component.scss',
@@ -50,7 +52,11 @@ export class CompleteSessionComponent {
     consents: null, done: null,
   })[this.step()]);
 
-  protected readonly oldPassword = signal(''); protected readonly newPassword = signal(''); protected readonly confirmPassword = signal('');
+  protected readonly form = inject(FormBuilder).nonNullable.group({
+    oldPassword: ['', Validators.required],
+    newPassword: ['', [Validators.required, AppValidators.password]],
+    confirmPassword: ['', Validators.required],
+  }, {validators: AppValidators.passwordMatch('newPassword', 'confirmPassword')});
   protected readonly busy = signal(false); protected readonly error = signal<string | null>(null);
 
   constructor() { void this.next(); }
@@ -62,10 +68,11 @@ export class CompleteSessionComponent {
     if (this.step() === 'done') await this.router.navigateByUrl('/');
   }
 
-  protected async changePassword(): Promise<void> {
-    if (this.busy()) return;
+  protected async changePassword(form: HTMLElement): Promise<void> {
+    if (this.busy() || !readyToSubmit(this.form, form)) return;
+    const {oldPassword, newPassword, confirmPassword} = this.form.getRawValue();
     this.busy.set(true); this.error.set(null);
-    try { await this.account.changePassword(this.oldPassword(), this.newPassword(), this.confirmPassword()); await this.next(); }
+    try { await this.account.changePassword(oldPassword, newPassword, confirmPassword); await this.next(); }
     catch (e) { this.error.set(errorMessage(e)); } finally { this.busy.set(false); }
   }
 

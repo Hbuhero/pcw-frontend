@@ -1,11 +1,12 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
+import {FormBuilder, Validators} from '@angular/forms';
 import {Router, RouterLink} from '@angular/router';
-import {ButtonComponent, InputComponent} from '../../shared/ui';
+import {FORM_IMPORTS} from '../../shared/material-module/form-imports';
+import {AppValidators} from '../../shared/validators/input-validators';
+import {readyToSubmit} from '../../shared/helpers/forms';
 import {AuthService} from '../../services/auth.service';
 import {ApiService} from '../../services/api.service';
 import {InactivityTimerService} from '../../services/inactivity-timer.service';
-import {focusFirstInvalid} from '../../shared/ui/forms/validation-summary.component';
 import {SIGN_IN_PROVIDERS} from '../../store/entities/account/account.graphql';
 import {GuestCardComponent} from '../guest-card/guest-card.component';
 
@@ -13,9 +14,9 @@ import {GuestCardComponent} from '../guest-card/guest-card.component';
 const OTP_REQUIRED = 8014;
 
 @Component({
-  selector: 'ea-login-page',
+  selector: 'pcw-login-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, InputComponent, ButtonComponent, GuestCardComponent],
+  imports: [...FORM_IMPORTS, RouterLink, GuestCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
@@ -26,12 +27,12 @@ export class LoginComponent {
   private readonly router = inject(Router);
   private readonly inactivity = inject(InactivityTimerService);
 
-  protected username = '';
-  protected password = '';
-  protected otp = '';
+  protected readonly form = inject(FormBuilder).nonNullable.group({
+    username: ['', AppValidators.requiredText],
+    password: ['', Validators.required],
+    otp: [''],
+  });
   protected readonly busy = signal(false);
-  protected readonly touched = signal(false);
-  protected readonly submitted = signal(false);
   protected readonly serverError = signal<string | null>(null);
   protected readonly needsOtp = signal(false);
   private readonly providers = signal<Array<{key: string; label: string}>>([]);
@@ -42,22 +43,15 @@ export class LoginComponent {
     this.api.list<{key: string; label: string}>(SIGN_IN_PROVIDERS).then(list => this.providers.set(list), () => undefined);
   }
 
-  protected userError(): string | null {
-    return (this.submitted() || this.touched()) && !this.username.trim() ? 'Enter your username or official email.' : null;
-  }
-
-  protected passError(): string | null {
-    return this.submitted() && !this.password ? 'Enter your password.' : null;
-  }
-
   protected async submit(nativeForm: HTMLElement): Promise<void> {
     if (this.busy()) return;
-    this.submitted.set(true);
     this.serverError.set(null);
-    if (this.userError() || this.passError()) { focusFirstInvalid(nativeForm); return; }
+    if (!readyToSubmit(this.form, nativeForm)) return;
+    const {username, password, otp} = this.form.getRawValue();
     this.busy.set(true);
+    this.form.disable();
     try {
-      const res = await this.auth.login({username: this.username.trim(), password: this.password, otp: this.otp.trim()});
+      const res = await this.auth.login({username: username.trim(), password, otp: otp.trim()});
       if (res?.access_token) {
         // The boot initializer only starts the timer for a session restored on reload.
         this.inactivity.startTimer();
@@ -67,12 +61,20 @@ export class LoginComponent {
       }
     } catch (e: unknown) {
       const error = e as {status?: number; error?: {code?: number; message?: string}};
-      if (error?.error?.code === OTP_REQUIRED) this.needsOtp.set(true);
+      if (error?.error?.code === OTP_REQUIRED) this.askForOtp();
       this.serverError.set(
         error?.status === 0 ? 'The sign-in service cannot be reached. Check your connection and try again.'
           : error?.error?.message || 'Sign-in could not be completed. Check your details and try again.');
     } finally {
       this.busy.set(false);
+      this.form.enable();
     }
+  }
+
+  /** The account has two-factor sign-in: the code becomes required for the next attempt. */
+  private askForOtp(): void {
+    this.needsOtp.set(true);
+    this.form.controls.otp.setValidators(AppValidators.requiredText);
+    this.form.controls.otp.updateValueAndValidity();
   }
 }

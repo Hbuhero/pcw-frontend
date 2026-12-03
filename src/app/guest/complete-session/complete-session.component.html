@@ -1,17 +1,33 @@
 <pcw-guest-card wide [title]="title()" [sub]="sub()">
   @switch (step()) {
     @case ('password') {
-      <form (ngSubmit)="changePassword()" novalidate>
+      <form #nativeForm [formGroup]="form" (ngSubmit)="changePassword(nativeForm)" novalidate>
         <div class="fields">
-          <ea-input label="Current password" type="password" icon="lock" name="old" autocomplete="current-password" [disabled]="busy()" [(ngModel)]="oldPassword"/>
-          <ea-input label="New password" type="password" icon="lock" name="new" autocomplete="new-password" [disabled]="busy()" [(ngModel)]="newPassword"
-                    hint="Mix upper- and lower-case letters, a digit and a symbol."/>
-          <ea-input label="Repeat new password" type="password" icon="lock" name="confirm" autocomplete="new-password" [disabled]="busy()" [(ngModel)]="confirmPassword"
-                    [error]="confirmPassword() && confirmPassword() !== newPassword() ? 'The two passwords are different.' : null"/>
+          <mat-form-field appearance="outline">
+            <mat-label>Current password</mat-label>
+            <mat-icon matPrefix svgIcon="lock"/>
+            <input matInput #pw0 type="password" formControlName="oldPassword" autocomplete="current-password" required/>
+            <app-password-toggle matSuffix [input]="pw0"/>
+            <mat-error>{{ form.controls.oldPassword | fieldError }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>New password</mat-label>
+            <mat-icon matPrefix svgIcon="lock"/>
+            <input matInput #pw1 type="password" formControlName="newPassword" autocomplete="new-password" required/>
+            <app-password-toggle matSuffix [input]="pw1"/>
+            <mat-hint>Mix upper- and lower-case letters, a digit and a symbol.</mat-hint>
+            <mat-error>{{ form.controls.newPassword | fieldError }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Repeat new password</mat-label>
+            <mat-icon matPrefix svgIcon="lock"/>
+            <input matInput #pw2 type="password" formControlName="confirmPassword" autocomplete="new-password" required/>
+            <app-password-toggle matSuffix [input]="pw2"/>
+            <mat-error>{{ form.controls.confirmPassword | fieldError }}</mat-error>
+          </mat-form-field>
         </div>
         @if (error()) { <p class="server-error" role="alert">{{ error() }}</p> }
-        <ea-button type="submit" [block]="true" [busy]="busy()"
-                   [disabled]="!oldPassword() || !newPassword() || newPassword() !== confirmPassword()">Change password</ea-button>
+        <button mat-flat-button type="submit" class="block" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Change password' }}</button>
       </form>
     }
     @case ('mfa') { <pcw-mfa-setup (finished)="next()"/> }
@@ -19,7 +35,7 @@
       <div class="body">
         <p class="hint">Portico's terms or privacy notice changed since you last agreed ({{ consents().join(', ') }}). Read them and accept to carry on.</p>
         @if (error()) { <p class="server-error" role="alert">{{ error() }}</p> }
-        <ea-button [block]="true" [busy]="busy()" (pressed)="accept()">I accept</ea-button>
+        <button mat-flat-button type="button" class="block" [disabled]="busy()" (click)="accept()">I accept</button>
       </div>
     }
     @case ('done') { <p class="hint" role="status">Opening Portico…</p> }

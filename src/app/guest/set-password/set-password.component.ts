@@ -1,7 +1,9 @@
 import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
+import {FormBuilder, Validators} from '@angular/forms';
 import {ActivatedRoute, RouterLink} from '@angular/router';
-import {ButtonComponent, InputComponent} from '../../shared/ui';
+import {FORM_IMPORTS} from '../../shared/material-module/form-imports';
+import {AppValidators} from '../../shared/validators/input-validators';
+import {readyToSubmit} from '../../shared/helpers/forms';
 import {ApiService, errorMessage} from '../../services/api.service';
 import {SET_PASSWORD} from '../../store/entities/account/account.graphql';
 import {GuestCardComponent} from '../guest-card/guest-card.component';
@@ -14,7 +16,7 @@ import {GuestCardComponent} from '../guest-card/guest-card.component';
 @Component({
   selector: 'pcw-set-password-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, InputComponent, ButtonComponent, GuestCardComponent],
+  imports: [...FORM_IMPORTS, RouterLink, GuestCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './set-password.component.html',
   styleUrl: './set-password.component.scss',
@@ -22,16 +24,19 @@ import {GuestCardComponent} from '../guest-card/guest-card.component';
 export class SetPasswordComponent {
   private readonly api = inject(ApiService);
   private readonly token = inject(ActivatedRoute).snapshot.paramMap.get('token') ?? '';
-  protected readonly password = signal(''); protected readonly confirm = signal('');
-  protected readonly busy = signal(false); protected readonly submitted = signal(false);
+  protected readonly form = inject(FormBuilder).nonNullable.group({
+    newPassword: ['', [Validators.required, AppValidators.password]],
+    confirmPassword: ['', Validators.required],
+  }, {validators: AppValidators.passwordMatch('newPassword', 'confirmPassword')});
+  protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null); protected readonly done = signal<string | null>(null);
 
-  protected async submit(): Promise<void> {
-    this.submitted.set(true); this.error.set(null);
-    if (!this.password() || this.confirm() !== this.password() || this.busy()) return;
+  protected async submit(form: HTMLElement): Promise<void> {
+    this.error.set(null);
+    if (this.busy() || !readyToSubmit(this.form, form)) return;
     this.busy.set(true);
     try {
-      const {message} = await this.api.run(SET_PASSWORD, {input: {token: this.token, newPassword: this.password(), confirmPassword: this.confirm()}});
+      const {message} = await this.api.run(SET_PASSWORD, {input: {token: this.token, ...this.form.getRawValue()}});
       this.done.set(message || 'Your password is set. You can sign in now.');
     } catch (e) { this.error.set(errorMessage(e)); } finally { this.busy.set(false); }
   }

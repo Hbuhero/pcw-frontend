@@ -6,3 +6,6 @@ form, .body { display: flex; flex-direction: column; gap: 20px; }
 .foot { font-size: 13px; color: var(--text-3); text-align: center; line-height: 1.5; }
 .foot a, a.link { color: var(--color-accent-ink); font-weight: 500; }
 .hint { margin: 0; font-size: 13px; color: var(--text-3); line-height: 1.5; }
+mat-form-field { width: 100%; }
+.fields { gap: 4px; }
+button.block { width: 100%; min-height: 48px; }

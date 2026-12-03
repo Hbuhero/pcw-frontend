@@ -1,19 +1,32 @@
 <pcw-guest-card title="Sign in to your desk" sub="Use your staff account. Your role loads after sign-in.">
-  <form #nativeForm (ngSubmit)="submit(nativeForm)" [attr.aria-busy]="busy()" novalidate>
+  <form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" [attr.aria-busy]="busy()" novalidate>
     <div class="fields">
-      <ea-input label="Username or official email" icon="user" name="username" autocomplete="username"
-                [required]="true" [disabled]="busy()" [(ngModel)]="username" [error]="userError()" (blurred)="touched.set(true)"/>
-      <ea-input label="Password" icon="lock" name="password" autocomplete="current-password"
-                type="password" [required]="true" [disabled]="busy()" [(ngModel)]="password" [error]="passError()"/>
+      <mat-form-field appearance="outline">
+        <mat-label>Username or official email</mat-label>
+        <mat-icon matPrefix svgIcon="user"/>
+        <input matInput formControlName="username" autocomplete="username" required/>
+        <mat-error>{{ form.controls.username | fieldError }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Password</mat-label>
+        <mat-icon matPrefix svgIcon="lock"/>
+        <input matInput #pw type="password" formControlName="password" autocomplete="current-password" required/>
+        <app-password-toggle matSuffix [input]="pw"/>
+        <mat-error>{{ form.controls.password | fieldError }}</mat-error>
+      </mat-form-field>
       @if (needsOtp()) {
-        <ea-input label="Two-factor code" icon="lock" name="otp" autocomplete="one-time-code"
-                  hint="From your authenticator app, or one of your recovery codes."
-                  [required]="true" [disabled]="busy()" [(ngModel)]="otp"/>
+        <mat-form-field appearance="outline">
+          <mat-label>Two-factor code</mat-label>
+          <mat-icon matPrefix svgIcon="key"/>
+          <input matInput formControlName="otp" autocomplete="one-time-code" required/>
+          <mat-hint>From your authenticator app, or one of your recovery codes.</mat-hint>
+          <mat-error>{{ form.controls.otp | fieldError }}</mat-error>
+        </mat-form-field>
       }
     </div>
     @if (directory()) { <p class="hint">Directory (LDAP) accounts sign in here with their directory username and password.</p> }
     @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
-    <ea-button type="submit" [block]="true" [busy]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</ea-button>
+    <button mat-flat-button type="submit" class="block" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
     <div class="foot"><a routerLink="/auth/forgot-password">Forgotten your password?</a></div>
   </form>
 </pcw-guest-card>
