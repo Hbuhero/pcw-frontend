@@ -1,0 +1,12 @@
+<app-modal-header title="Send a test email" [sub]="server.name"/>
+<form #nativeForm [formGroup]="form" (ngSubmit)="send(nativeForm)" novalidate>
+  <mat-dialog-content>
+    <mat-form-field appearance="outline">
+      <mat-label>Send to</mat-label>
+      <input matInput type="email" formControlName="to" autocomplete="email" required/>
+      <mat-error>{{ form.controls.to | fieldError }}</mat-error>
+    </mat-form-field>
+    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" saveText="Send" saveIcon="send" [savingData]="sending()" loadingMessage=""/>
+</form>

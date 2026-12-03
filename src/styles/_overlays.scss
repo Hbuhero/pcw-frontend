@@ -45,3 +45,10 @@
 // A dialog's <form> wraps content and save area; it must pass the flex column down.
 .pcw-dialog form { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
 .pcw-dialog .server-error { margin: 8px 0 0; color: var(--color-danger); font-size: 14px; }
+
+// Dialog form helpers: a note under a field or checkbox, a row of radios, a checkbox on its own line.
+.pcw-dialog .field-note { margin: -4px 0 12px; font-size: 12px; line-height: 16px; color: var(--color-text-secondary); }
+.pcw-dialog .check-note { display: block; margin: -6px 0 12px 40px; font-size: 12px; line-height: 16px; color: var(--color-text-secondary); }
+.pcw-dialog mat-radio-group { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 12px; }
+.pcw-dialog mat-checkbox.line { display: block; margin-bottom: 8px; }
+.pcw-dialog .mat-mdc-dialog-content code { font-size: 13px; }

@@ -5,3 +5,4 @@
 button { min-height: 44px; }
 mat-progress-spinner { display: inline-block; margin-right: 6px; vertical-align: middle; }
 @media (max-width: 767px) { :host { padding: 14px 16px; } button { flex: 1 1 auto; } }
+.start { margin-right: auto; display: flex; gap: 10px; } .start:empty { display: none; }

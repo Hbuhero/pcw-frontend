@@ -4,6 +4,10 @@ import {DialogPosition, MatDialog, MatDialogConfig, MatDialogRef} from '@angular
 import {filter, lastValueFrom} from 'rxjs';
 import {Tone} from '../shared/helpers/tone';
 import {ConfirmationDialogComponent} from '../shared/components/confirmation-dialog/confirmation-dialog.component';
+import {requestClose} from '../shared/helpers/dialog-close';
+
+export type {DialogCloseGuard} from '../shared/helpers/dialog-close';
+export {requestClose} from '../shared/helpers/dialog-close';
 
 /** NCC's DialogData, plus the PCW tone/labels the confirmation dialog draws with. */
 export interface DialogButtons {
@@ -34,15 +38,11 @@ export interface DialogInput<D = unknown> {
   position?: DialogPosition;
   /** Default true: a stray click on the backdrop never throws away a half-filled form. */
   disableClose?: boolean;
+  /** Default true. False when a route guard should decide instead (the sheet holds a draft). */
+  closeOnNavigation?: boolean;
 }
 
-/**
- * A dialog component that implements this can refuse Escape while it is busy, e.g.
- * `canClose = () => !this.saving();` so a half-sent save isn't abandoned.
- */
-export interface DialogCloseGuard {
-  canClose(): boolean;
-}
+export type SheetInput<D = unknown> = Omit<DialogInput<D>, 'position' | 'height'> & {side?: 'left' | 'right'};
 
 /** App-wide MatDialog defaults (provided as MAT_DIALOG_DEFAULT_OPTIONS in AppModule). */
 export const DIALOG_DEFAULTS: MatDialogConfig = {
@@ -87,6 +87,7 @@ export class DialogService {
       height: input.height,
       position: input.position,
       disableClose: input.disableClose ?? true,
+      closeOnNavigation: input.closeOnNavigation ?? true,
       panelClass: ['pcw-dialog', ...(input.panelClass ?? [])],
     });
     if (input.disableClose ?? true) this.escapeCloses(ref);
@@ -94,7 +95,12 @@ export class DialogService {
   }
 
   /** A full-height panel from the side: detail views and filters (PCW's drawers). */
-  sheet<R = unknown, D = unknown>(input: Omit<DialogInput<D>, 'position' | 'height'> & {side?: 'left' | 'right'}): Promise<R | undefined> {
+  sheet<R = unknown, D = unknown>(input: SheetInput<D>): Promise<R | undefined> {
+    return lastValueFrom(this.sheetRef<R, D>(input).afterClosed());
+  }
+
+  /** sheet() returning the MatDialogRef, e.g. so a route guard can ask the open sheet's canClose(). */
+  sheetRef<R = unknown, D = unknown>(input: SheetInput<D>): MatDialogRef<unknown, R> {
     const side = input.side ?? 'right';
     const ref = this.dialog.open<unknown, D, R>(input.component, {
       ...DIALOG_DEFAULTS,
@@ -105,10 +111,11 @@ export class DialogService {
       maxHeight: '100dvh',
       position: side === 'right' ? {right: '0', top: '0'} : {left: '0', top: '0'},
       disableClose: input.disableClose ?? true,
+      closeOnNavigation: input.closeOnNavigation ?? true,
       panelClass: ['pcw-sheet', `pcw-sheet-${side}`, ...(input.panelClass ?? [])],
     });
     if (input.disableClose ?? true) this.escapeCloses(ref);
-    return lastValueFrom(ref.afterClosed());
+    return ref;
   }
 
   /** Yes/no question; resolves true only on confirm. NCC signature. */
@@ -133,12 +140,8 @@ export class DialogService {
     this.dialog.closeAll();
   }
 
-  /** disableClose switches Escape off along with the backdrop; this turns Escape back on. */
+  /** disableClose switches Escape off along with the backdrop; this turns Escape back on, through the guard. */
   private escapeCloses(ref: MatDialogRef<unknown, unknown>): void {
-    ref.keydownEvents().pipe(filter(e => e.key === 'Escape' && !e.defaultPrevented)).subscribe(() => {
-      const guard = ref.componentInstance as Partial<DialogCloseGuard> | null;
-      if (guard?.canClose && !guard.canClose()) return;
-      ref.close();
-    });
+    ref.keydownEvents().pipe(filter(e => e.key === 'Escape' && !e.defaultPrevented)).subscribe(() => void requestClose(ref));
   }
 }

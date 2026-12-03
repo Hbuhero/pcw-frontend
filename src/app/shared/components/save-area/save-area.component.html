@@ -9,6 +9,7 @@
   <button mat-stroked-button type="button" (click)="onCancelShowCancelConfirm()">Keep editing</button>
   <button mat-flat-button type="button" color="warn" (click)="onClose(false)">Discard</button>
 } @else {
+  <span class="start"><ng-content select="[saveAreaStart]"/></span>
   @if (savingData() && loadingMessage()) { <p class="question busy" role="status">{{ loadingMessage() }}</p> }
   @if (showCancel()) {
     <button mat-stroked-button type="button" [disabled]="cancelDisabled() || savingData()" (click)="onClose(true)">

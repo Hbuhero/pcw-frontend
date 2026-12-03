@@ -1,9 +1,14 @@
 <section class="card stack">
   <div class="toolbar">
-    <ea-search-field class="grow" label="Search" placeholder="File name" width="100%" [ngModel]="list.search()" (ngModelChange)="list.setSearch($event)"/>
-    <ea-select label="Kind" placeholder="Any" [options]="kindOptions" [ngModel]="kind()" (ngModelChange)="setKind($event)"/>
+    <app-search-field class="grow" label="Search" placeholder="File name" [value]="list.search()" (valueChange)="list.setSearch($event)"/>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Kind</mat-label>
+      <mat-select [value]="kind()" (selectionChange)="setKind($event.value)">
+        @for (o of kindOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
   </div>
-  <ea-data-table label="Files" [columns]="columns" [rows]="rows()" [rowActions]="actions" (menuAction)="act($any($event))"
+  <app-data-table label="Files" [columns]="columns" [rows]="rows()" [rowActions]="actions" (menuAction)="act($any($event))"
     [loading]="list.loading()" [error]="list.error()" (retry)="list.reload()"
     [total]="list.total()" [page]="list.page()" [pageSize]="list.size()" (pageChange)="list.setPage($event)"
     [pageSizeOptions]="[20, 50, 100]" (pageSizeChange)="list.setSize($event)" emptyTitle="No files match"/>

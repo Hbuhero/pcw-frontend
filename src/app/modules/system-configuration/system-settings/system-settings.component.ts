@@ -1,8 +1,16 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {
-  ButtonComponent, CheckboxComponent, InputComponent, SearchFieldComponent, SelectComponent, SelectOption, StatusChipComponent, TextareaComponent,
-} from '../../../shared/ui';
+import {FormControl, FormRecord, ReactiveFormsModule, ValidatorFn, Validators} from '@angular/forms';
+import {MatButtonModule} from '@angular/material/button';
+import {MatFormFieldModule} from '@angular/material/form-field';
+import {MatIconModule} from '@angular/material/icon';
+import {MatInputModule} from '@angular/material/input';
+import {MatSelectModule} from '@angular/material/select';
+import {MatSlideToggleModule} from '@angular/material/slide-toggle';
+import {SearchFieldComponent} from '../../../shared/components/search-field/search-field.component';
+import {StatusChipComponent} from '../../../shared/components/status-chip/status-chip.component';
+import {FieldErrorPipe} from '../../../shared/pipes/field-error.pipe';
+import {AppValidators} from '../../../shared/validators/input-validators';
+import {numberValidator} from '../../../shared/validators/number.validator';
 import {ApiService, errorMessage} from '../../../services/api.service';
 import {AccessService} from '../../../services/access.service';
 import {NotificationService} from '../../../services/notification.service';
@@ -13,7 +21,7 @@ export interface SystemSetting {
   key: string; group: string; name: string; description: string; type: SettingType; value: unknown; defaultValue: unknown;
   isChanged: boolean; choices: string[] | null; minimum: number | null; maximum: number | null; public: boolean;
 }
-type Draft = string | boolean;
+export type Draft = string | boolean;
 
 /** What the editor holds for a value: text for everything but yes/no; a list is one item per line. */
 export function toDraft(setting: SystemSetting, value: unknown = setting.value): Draft {
@@ -39,11 +47,26 @@ export function fromDraft(setting: SystemSetting, draft: Draft): {value?: unknow
   }
 }
 
-/** Runtime settings from every app's settings catalogue, grouped as the backend groups them. */
+/** The validators a setting's type implies. The backend checks again; these only save a round trip. */
+function validatorsFor(s: SystemSetting): ValidatorFn[] {
+  switch (s.type) {
+    case 'INTEGER': return [Validators.required, numberValidator({integer: true, min: s.minimum ?? undefined, max: s.maximum ?? undefined})];
+    case 'EMAIL': return [AppValidators.email];
+    case 'URL': return [AppValidators.domain];
+    default: return [];
+  }
+}
+
+/**
+ * Runtime settings from every app's settings catalogue, grouped as the backend groups them. Each
+ * setting is its own control in one FormRecord and saves on its own; a rejected value shows the
+ * backend's message under the field as a `server` error.
+ */
 @Component({
   selector: 'pcw-system-settings-page',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, CheckboxComponent, InputComponent, SearchFieldComponent, SelectComponent, StatusChipComponent, TextareaComponent],
+  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatSlideToggleModule,
+    SearchFieldComponent, StatusChipComponent, FieldErrorPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './system-settings.component.html',
   styleUrl: './system-settings.component.scss',
@@ -54,8 +77,7 @@ export class SystemSettingsComponent {
   private readonly toast = inject(NotificationService);
 
   protected readonly settings = signal<SystemSetting[]>([]);
-  protected readonly drafts = signal<Record<string, Draft>>({});
-  protected readonly errors = signal<Record<string, string>>({});
+  protected readonly controls = new FormRecord<FormControl<Draft>>({});
   protected readonly filter = signal('');
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -77,20 +99,25 @@ export class SystemSettingsComponent {
   private async load(): Promise<void> {
     try {
       const list = await this.api.list<SystemSetting>(SYSTEM_SETTINGS);
-      this.settings.set(list); this.drafts.set(Object.fromEntries(list.map(s => [s.key, toDraft(s)])));
+      for (const s of list) {
+        const control = new FormControl<Draft>(toDraft(s), {nonNullable: true, validators: validatorsFor(s)});
+        if (!this.canManage()) control.disable();
+        this.controls.setControl(s.key, control);
+      }
+      this.settings.set(list);
     } catch (e) { this.error.set(errorMessage(e)); } finally { this.loading.set(false); }
   }
 
-  protected edit(key: string, value: Draft): void {
-    this.drafts.update(d => ({...d, [key]: value}));
-    if (this.errors()[key]) this.errors.update(({[key]: _, ...rest}) => rest);
-  }
-  protected dirty(s: SystemSetting): boolean { return this.drafts()[s.key] !== toDraft(s); }
-  protected discard(s: SystemSetting): void { this.edit(s.key, toDraft(s)); }
+  protected control(s: SystemSetting): FormControl<Draft> { return this.controls.controls[s.key]; }
+  protected dirty(s: SystemSetting): boolean { return this.control(s).value !== toDraft(s); }
+  protected discard(s: SystemSetting): void { this.control(s).reset(toDraft(s)); }
 
   protected async save(s: SystemSetting): Promise<void> {
-    const {value, error} = fromDraft(s, this.drafts()[s.key]);
-    if (error) { this.errors.update(e => ({...e, [s.key]: error})); return; }
+    const control = this.control(s);
+    control.markAsTouched();
+    if (control.invalid) return;
+    const {value, error} = fromDraft(s, control.value);
+    if (error) { control.setErrors({server: error}); return; }
     await this.apply(s.key, () => this.api.run<SystemSetting>(UPDATE_SYSTEM_SETTING, {key: s.key, value}));
   }
   protected async reset(s: SystemSetting): Promise<void> {
@@ -99,15 +126,17 @@ export class SystemSettingsComponent {
 
   private async apply(key: string, call: () => Promise<{data: SystemSetting; message: string}>): Promise<void> {
     this.busy.set(key);
+    const control = this.controls.controls[key];
     try {
       const {data, message} = await call();
       this.settings.update(list => list.map(s => s.key === key ? data : s));
-      this.edit(key, toDraft(data)); this.toast.successSnackbar(message);
-    } catch (e) { this.errors.update(errs => ({...errs, [key]: errorMessage(e)})); this.toast.errorSnackbar(errorMessage(e)); }
-    finally { this.busy.set(null); }
+      control.reset(toDraft(data)); this.toast.successSnackbar(message);
+    } catch (e) {
+      control.setErrors({server: errorMessage(e)}); control.markAsTouched();
+      this.toast.errorSnackbar(errorMessage(e));
+    } finally { this.busy.set(null); }
   }
 
-  protected choices(s: SystemSetting): SelectOption<string>[] { return (s.choices ?? []).map(c => ({value: c, label: c})); }
   protected inputType(s: SystemSetting): string { return s.type === 'INTEGER' ? 'number' : s.type === 'EMAIL' ? 'email' : s.type === 'URL' ? 'url' : 'text'; }
   protected range(s: SystemSetting): string | null {
     if (s.type !== 'INTEGER') return null;

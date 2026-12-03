@@ -8,3 +8,4 @@
 .editor { display:grid; gap:8px; align-content:start; }
 .row-actions { display:flex; justify-content:flex-end; gap:8px; }
 @media (max-width:767px) { .setting { grid-template-columns:minmax(0,1fr); } }
+.editor mat-form-field { width:100%; }

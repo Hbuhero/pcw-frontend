@@ -1,0 +1,48 @@
+<app-modal-header [title]="template ? 'Edit template' : 'Add template'"/>
+<form #nativeForm [formGroup]="form" (ngSubmit)="save(nativeForm)" novalidate>
+  <mat-dialog-content>
+    <div class="form-grid">
+      <mat-form-field appearance="outline" class="span-2">
+        <mat-label>Name</mat-label>
+        <input matInput formControlName="name" required/>
+        <mat-error>{{ form.controls.name | fieldError }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Kind of message</mat-label>
+        <mat-select formControlName="category" required>
+          @for (c of categories; track c.code) { <mat-option [value]="c.code">{{ c.name }}</mat-option> }
+        </mat-select>
+        @if (categoryHint(); as h) { <mat-hint>{{ h }}</mat-hint> }
+        <mat-error>{{ form.controls.category | fieldError }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Channel</mat-label>
+        <mat-select formControlName="channel">
+          @for (c of channels; track c.value) { <mat-option [value]="c.value">{{ c.label }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      @if (channel() !== 'SMS') {
+        <mat-form-field appearance="outline" class="span-2">
+          <mat-label>{{ channel() === 'EMAIL' ? 'Subject' : 'Title' }}</mat-label>
+          <input matInput formControlName="subject"/>
+        </mat-form-field>
+      }
+      <mat-form-field appearance="outline" class="span-2">
+        <mat-label>Message</mat-label>
+        <textarea matInput formControlName="body" rows="8" required></textarea>
+        @if (channel() === 'SMS') { <mat-hint>{{ body().length }} characters; a text is 160.</mat-hint> }
+        <mat-error>{{ form.controls.body | fieldError }}</mat-error>
+      </mat-form-field>
+    </div>
+    <mat-checkbox class="line" formControlName="isActive">In use</mat-checkbox>
+    <span class="check-note">When off, the built-in wording is used.</span>
+    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" saveText="Save" [savingData]="saving()" [cancelDisabled]="deleting()" loadingMessage="">
+    @if (template) {
+      <button saveAreaStart mat-button type="button" class="danger" [disabled]="deleting() || saving()" (click)="remove()">
+        <mat-icon svgIcon="trash"/>{{ deleting() ? 'Deleting…' : 'Delete' }}
+      </button>
+    }
+  </app-save-area>
+</form>

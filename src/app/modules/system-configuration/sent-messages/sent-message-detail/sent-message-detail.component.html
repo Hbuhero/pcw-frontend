@@ -1,0 +1,20 @@
+<app-modal-header [title]="m.subject || m.title || 'Message'" [sub]="outcome.label + ' · ' + dateTime(m.createdAt)"/>
+<mat-dialog-content>
+  <div class="stack">
+    <dl class="facts">
+      <dt>To</dt><dd>{{ m.receiverName || m.fullName || '—' }}@if (address) { · {{ address }} }</dd>
+      <dt>Channel</dt><dd>{{ channel }}</dd>
+      <dt>Kind</dt><dd>{{ m.categoryName || m.category || '—' }}</dd>
+      <dt>Attempts</dt><dd>{{ m.attempts }}@if (m.sentTime) { · sent {{ dateTime(m.sentTime) }} }</dd>
+      @if (m.remarks) { <dt>Note</dt><dd>{{ m.remarks }}</dd> }
+      @if (m.url) { <dt>Link</dt><dd class="mono">{{ m.url }}</dd> }
+    </dl>
+    @if (m.isRedacted) { <p class="muted">The wording isn't kept for this kind of message because it held a code or other secret.</p> }
+    @else { <pre class="code">{{ m.message }}</pre> }
+  </div>
+</mat-dialog-content>
+@if (canResend) {
+  <mat-dialog-actions align="end">
+    <button mat-flat-button type="button" [disabled]="resending()" (click)="resend()"><mat-icon svgIcon="send"/>{{ resending() ? 'Sending…' : 'Send again' }}</button>
+  </mat-dialog-actions>
+}

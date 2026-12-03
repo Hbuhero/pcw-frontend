@@ -1,6 +1,7 @@
 import {ChangeDetectionStrategy, Component, inject, input, output, signal} from '@angular/core';
 import {MatButton} from '@angular/material/button';
-import {MatDialogRef, MatDialogState} from '@angular/material/dialog';
+import {MatDialogRef} from '@angular/material/dialog';
+import {requestClose} from '../../helpers/dialog-close';
 import {MatIcon} from '@angular/material/icon';
 import {MatProgressSpinner} from '@angular/material/progress-spinner';
 
@@ -80,6 +81,6 @@ export class SaveAreaComponent {
     }
     this.showCancelConfirm.set(false);
     this.cancel.emit();
-    if (this.ref?.getState() === MatDialogState.OPEN) this.ref.close();
+    if (this.ref) void requestClose(this.ref);
   }
 }

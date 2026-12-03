@@ -1,6 +1,6 @@
 <div class="toolbar">
   <p class="intro grow">Mail goes out through the default server. With none saved, the server in the environment settings is used.</p>
-  <ea-button size="md" icon="plus" (pressed)="edit.start()">Add server</ea-button>
+  <button mat-flat-button type="button" (click)="open(null)"><mat-icon svgIcon="plus"/>Add server</button>
 </div>
 @if (error()) { <p class="server-error" role="alert">{{ error() }}</p> }
 @else if (loading()) { <p class="muted">Loading…</p> }
@@ -8,60 +8,17 @@
   @for (s of servers(); track s.uid) {
     <section class="card record">
       <div class="stack-sm">
-        <div class="title"><strong>{{ s.name }}</strong>@if (s.isDefault) { <ea-status-chip tone="green">Default</ea-status-chip> }</div>
+        <div class="title"><strong>{{ s.name }}</strong>@if (s.isDefault) { <app-status-chip tone="green">Default</app-status-chip> }</div>
         <span class="mono">{{ s.host }}:{{ s.port }} · {{ s.useSsl ? 'SSL' : s.useTls ? 'TLS' : 'No encryption' }}</span>
         <span class="muted small">From {{ s.fromName ? s.fromName + ' <' + s.fromEmail + '>' : s.fromEmail }}@if (s.username) { · signs in as {{ s.username }} }</span>
       </div>
       <div class="actions">
-        <ea-button variant="ghost" size="sm" icon="trash" [busy]="busy() === s.uid" (pressed)="remove(s)">Delete</ea-button>
-        <ea-button variant="secondary" size="sm" icon="send" (pressed)="startTest(s)">Send a test</ea-button>
-        <ea-button variant="secondary" size="sm" icon="edit" (pressed)="open(s)">Edit</ea-button>
+        <button mat-button type="button" [disabled]="busy() === s.uid" (click)="remove(s)"><mat-icon svgIcon="trash"/>Delete</button>
+        <button mat-stroked-button type="button" (click)="test(s)"><mat-icon svgIcon="send"/>Send a test</button>
+        <button mat-stroked-button type="button" (click)="open(s)"><mat-icon svgIcon="edit"/>Edit</button>
       </div>
     </section>
   } @empty {
-    <ea-empty-data title="No mail server saved" body="Mail uses the server set in the environment. Add one to manage it here."/>
+    <app-empty-data emptyTitle="No mail server saved" emptyDescription="Mail uses the server set in the environment. Add one to manage it here."/>
   }
 }
-
-<ea-dialog [open]="edit.open()" [width]="600" [ariaLabel]="edit.uid() ? 'Edit mail server' : 'Add mail server'" (close)="edit.close()">
-  <ea-modal-header [title]="edit.uid() ? 'Edit mail server' : 'Add mail server'" (close)="edit.close()"/>
-  <form class="dialog-body" (ngSubmit)="save()" novalidate>
-    <ea-input label="Name" name="name" [required]="true" [(ngModel)]="edit.form.name" [error]="need(edit.form.name, 'Enter a name.')"/>
-    <div class="grid-3">
-      <ea-input class="span-2" label="Host" name="host" placeholder="smtp.example.com" [required]="true" [(ngModel)]="edit.form.host" [error]="need(edit.form.host, 'Enter the host.')"/>
-      <ea-input label="Port" name="port" type="number" [min]="1" [max]="65535" [required]="true" [(ngModel)]="edit.form.port" [error]="portError()"/>
-    </div>
-    <fieldset class="choice"><legend>Encryption</legend>
-      @for (option of securityOptions; track option.value) {
-        <label><input type="radio" name="security" [value]="option.value" [(ngModel)]="edit.form.security"/> {{ option.label }}</label>
-      }
-    </fieldset>
-    @if (edit.form.security !== 'none') { <ea-checkbox name="verifyTls" label="Check the server's certificate" sub="Turn off only for a server with a self-signed certificate." [(ngModel)]="edit.form.verifyTls"/> }
-    <div class="grid-2">
-      <ea-input label="Username" name="username" autocomplete="off" [(ngModel)]="edit.form.username"/>
-      <ea-input label="Password" name="password" type="password" autocomplete="new-password" [(ngModel)]="edit.form.password"
-        [hint]="hasPassword() ? 'Saved. Leave blank to keep it.' : null"/>
-    </div>
-    <div class="grid-2">
-      <ea-input label="From address" name="fromEmail" type="email" [required]="true" [(ngModel)]="edit.form.fromEmail" [error]="fromError()"/>
-      <ea-input label="From name" name="fromName" placeholder="Portico" [(ngModel)]="edit.form.fromName"/>
-    </div>
-    <ea-checkbox name="isDefault" label="Use for all outgoing mail" [(ngModel)]="edit.form.isDefault"/>
-    @if (edit.error()) { <p class="server-error" role="alert">{{ edit.error() }}</p> }
-    <div class="actions">
-      <ea-button variant="secondary" size="md" (pressed)="edit.close()">Cancel</ea-button>
-      <ea-button type="submit" size="md" [busy]="edit.saving()">Save</ea-button>
-    </div>
-  </form>
-</ea-dialog>
-
-<ea-dialog [open]="!!testing()" [width]="440" ariaLabel="Send a test email" (close)="testing.set(null)">
-  <ea-modal-header title="Send a test email" [sub]="testing()?.name ?? null" (close)="testing.set(null)"/>
-  <form class="dialog-body" (ngSubmit)="sendTest()" novalidate>
-    <ea-input label="Send to" name="to" type="email" [required]="true" [(ngModel)]="testTo" [error]="testTried() && !validEmail(testTo) ? 'Enter an email address.' : null"/>
-    <div class="actions">
-      <ea-button variant="secondary" size="md" (pressed)="testing.set(null)">Cancel</ea-button>
-      <ea-button type="submit" size="md" icon="send" [busy]="sending()">Send</ea-button>
-    </div>
-  </form>
-</ea-dialog>

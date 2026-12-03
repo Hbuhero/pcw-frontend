@@ -1,0 +1,17 @@
+<app-modal-header title="Send a test text" [sub]="gateway.name"/>
+<form #nativeForm [formGroup]="form" (ngSubmit)="send(nativeForm)" novalidate>
+  <mat-dialog-content>
+    <mat-form-field appearance="outline">
+      <mat-label>Phone number</mat-label>
+      <input matInput type="tel" formControlName="phone" placeholder="2557XXXXXXXX" autocomplete="off" required/>
+      <mat-error>{{ form.controls.phone | fieldError }}</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Message</mat-label>
+      <textarea matInput formControlName="message" rows="3"></textarea>
+      <mat-hint>Leave blank for the standard test message.</mat-hint>
+    </mat-form-field>
+    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" saveText="Send" saveIcon="send" [savingData]="sending()" loadingMessage=""/>
+</form>

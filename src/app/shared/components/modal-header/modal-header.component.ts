@@ -2,7 +2,8 @@ import {CdkDrag, CdkDragHandle} from '@angular/cdk/drag-drop';
 import {
   afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, output, signal,
 } from '@angular/core';
-import {MatDialogRef, MatDialogState} from '@angular/material/dialog';
+import {MatDialogRef} from '@angular/material/dialog';
+import {requestClose} from '../../helpers/dialog-close';
 import {MatIconButton} from '@angular/material/button';
 import {MatIcon} from '@angular/material/icon';
 import {MatTooltip} from '@angular/material/tooltip';
@@ -41,6 +42,6 @@ export class ModalHeaderComponent {
 
   closeOpenModal(): void {
     this.closeModal.emit(true);
-    if (this.ref?.getState() === MatDialogState.OPEN) this.ref.close();
+    if (this.ref) void requestClose(this.ref);
   }
 }

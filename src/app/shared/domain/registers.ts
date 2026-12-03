@@ -3,8 +3,8 @@ import {
   CURRENCY_DETAIL, CURRENCY_PAGE, CUSTOMER_DETAIL, CUSTOMER_PAGE, DEACTIVATE_CURRENCY, EQUIPMENT_DETAIL, EQUIPMENT_PAGE,
   OPERATOR_DETAIL, OPERATOR_PAGE, SAVE_CURRENCY, SAVE_CUSTOMER, SAVE_EQUIPMENT, SAVE_OPERATOR,
 } from '../../store/entities/registers/registers.graphql';
-import {DataColumn} from '../ui/data/lists.components';
-import {SelectOption} from '../ui/forms/forms.components';
+import {DataColumn} from '../components/data-table/data-table.model';
+import {SelectOption} from '../interfaces/data.interfaces';
 
 export type RegisterKey = 'customers' | 'equipment' | 'operators' | 'currencies';
 export interface RegisterField {

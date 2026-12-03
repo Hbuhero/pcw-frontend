@@ -1,45 +1,15 @@
 @if (stats(); as s) {
   <div class="stats">
-    <ea-counter-card label="Document types in use" [value]="s.definitionsActive" [sub]="s.definitionsTotal + ' set up, ' + s.definitionsInUse + ' with files'"/>
-    <ea-counter-card label="Files stored" [value]="s.filesTotal" [sub]="s.filesDocuments + ' documents, ' + s.filesImages + ' images'"/>
-    <ea-counter-card label="Storage used" [value]="fileSize(s.storageBytes)"/>
+    <app-counter-card label="Document types in use" [value]="s.definitionsActive" [sub]="s.definitionsTotal + ' set up, ' + s.definitionsInUse + ' with files'"/>
+    <app-counter-card label="Files stored" [value]="s.filesTotal" [sub]="s.filesDocuments + ' documents, ' + s.filesImages + ' images'"/>
+    <app-counter-card label="Storage used" [value]="fileSize(s.storageBytes)"/>
   </div>
 }
 <section class="card stack">
   <header>
     <div><h2>Document types</h2><p>What people are asked to attach, and what each accepts.</p></div>
-    @if (canManage()) { <ea-button size="md" icon="plus" (pressed)="edit.start()">Add document type</ea-button> }
+    @if (canManage()) { <button mat-flat-button type="button" (click)="open(null)"><mat-icon svgIcon="plus"/>Add document type</button> }
   </header>
-  <ea-data-table label="Document types" [columns]="columns" [rows]="rows()" [clickable]="canManage()" (rowClick)="open($any($event).definition)"
+  <app-data-table label="Document types" [columns]="columns" [rows]="rows()" [clickable]="canManage()" (rowClick)="open($any($event).definition)"
     [loading]="loading()" [error]="error()" (retry)="load()" [pageSize]="200" emptyTitle="No document types yet"/>
 </section>
-
-<ea-dialog [open]="edit.open()" [width]="620" [ariaLabel]="edit.uid() ? 'Edit document type' : 'Add document type'" (close)="edit.close()">
-  <ea-modal-header [title]="edit.uid() ? 'Edit document type' : 'Add document type'" (close)="edit.close()"/>
-  <form class="dialog-body" (ngSubmit)="save()" novalidate>
-    <div class="grid-2">
-      <ea-input label="Name (English)" name="nameEn" placeholder="Delivery note" [required]="true" [(ngModel)]="edit.form.nameEn"
-        [error]="edit.tried() && !edit.form.nameEn.trim() ? 'Enter a name.' : null"/>
-      <ea-input label="Name (Swahili)" name="nameSw" [(ngModel)]="edit.form.nameSw"/>
-    </div>
-    <div class="grid-2">
-      <ea-textarea label="Guidance (English)" name="descriptionEn" [rows]="2" [maxLength]="600" [(ngModel)]="edit.form.descriptionEn"/>
-      <ea-textarea label="Guidance (Swahili)" name="descriptionSw" [rows]="2" [maxLength]="600" [(ngModel)]="edit.form.descriptionSw"/>
-    </div>
-    <ea-radio-group label="Kind" name="kind" [options]="kinds" [ngModel]="edit.form.kind" (ngModelChange)="setKind($event)"/>
-    <div>
-      <p class="label">File types</p>
-      <ea-chip-group name="allowedExtensions" [multiple]="true" [options]="extensionOptions()" [(ngModel)]="edit.form.allowedExtensions"/>
-      <p class="small muted">None picked accepts every {{ edit.form.kind === 'Image' ? 'image' : 'document' }} type listed.</p>
-    </div>
-    <ea-input label="Largest file (MB)" name="maxSizeMb" type="number" [min]="1" [(ngModel)]="edit.form.maxSizeMb"
-      hint="Blank uses the system limit." [error]="sizeError()"/>
-    <ea-checkbox name="isActive" label="People can attach this" [(ngModel)]="edit.form.isActive"/>
-    @if (edit.error()) { <p class="server-error" role="alert">{{ edit.error() }}</p> }
-    <div class="actions">
-      @if (edit.uid()) { <ea-button class="left" variant="ghost" size="md" icon="trash" [busy]="deleting()" (pressed)="remove()">Delete</ea-button> }
-      <ea-button variant="secondary" size="md" (pressed)="edit.close()">Cancel</ea-button>
-      <ea-button type="submit" size="md" [busy]="edit.saving()">Save</ea-button>
-    </div>
-  </form>
-</ea-dialog>

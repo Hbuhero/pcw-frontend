@@ -1,0 +1,78 @@
+<app-modal-header [title]="title()"
+  [sub]="creating() ? 'Create a new register record' : (canManage ? 'Edit the record and review its status' : 'Read-only record')"/>
+<form #nativeForm [formGroup]="form" (ngSubmit)="save(nativeForm)" novalidate>
+  <mat-dialog-content>
+    @if (loading()) {
+      <p class="muted" role="status">Loading record…</p>
+    } @else if (loadError()) {
+      <p class="server-error" role="alert">{{ loadError() }}</p>
+      <button mat-stroked-button type="button" (click)="load()">Retry</button>
+    } @else {
+      <div class="body">
+        @if (!creating()) { <app-status-chip [tone]="inactive() ? 'neutral' : 'green'">{{ inactive() ? 'Inactive' : 'Active' }}</app-status-chip> }
+        @if (saveMessage()) { <p class="success" role="status">{{ saveMessage() }}</p> }
+        @if (saveError()) { <p class="server-error" role="alert">{{ saveError() }}</p> }
+        <div>
+          @for (field of definition.fields; track field.key) {
+            @switch (field.kind) {
+              @case ('textarea') {
+                <mat-form-field appearance="outline">
+                  <mat-label>{{ field.label }}</mat-label>
+                  <textarea matInput rows="3" [formControlName]="field.key"></textarea>
+                  <mat-error>{{ form.controls[field.key] | fieldError }}</mat-error>
+                </mat-form-field>
+              }
+              @case ('select') {
+                <mat-form-field appearance="outline">
+                  <mat-label>{{ field.label }}</mat-label>
+                  <mat-select [formControlName]="field.key" [required]="!!field.required">
+                    @for (o of field.options ?? []; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+                  </mat-select>
+                  @if (field.hint) { <mat-hint>{{ field.hint }}</mat-hint> }
+                  <mat-error>{{ form.controls[field.key] | fieldError }}</mat-error>
+                </mat-form-field>
+              }
+              @default {
+                <mat-form-field appearance="outline">
+                  <mat-label>{{ field.label }}</mat-label>
+                  <input matInput [type]="inputType(field.kind)" [formControlName]="field.key" [required]="!!field.required"
+                         [attr.min]="field.kind === 'number' ? 0 : null" [attr.step]="field.kind === 'number' ? 1 : null"/>
+                  @if (field.hint) { <mat-hint>{{ field.hint }}</mat-hint> }
+                  <mat-error>{{ form.controls[field.key] | fieldError }}</mat-error>
+                </mat-form-field>
+              }
+            }
+          }
+        </div>
+        @if (key === 'equipment' && !creating() && !inactive() && canManage) {
+          <section class="unavailable" [formGroup]="unavailable">
+            <h3>Record unavailability</h3>
+            <p>Use this when a machine cannot be assigned. It does not change rental billing.</p>
+            <mat-form-field appearance="outline">
+              <mat-label>Reason</mat-label>
+              <input matInput formControlName="reason"/>
+              <mat-error>{{ unavailable.controls.reason | fieldError }}</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Start time</mat-label>
+              <input matInput type="datetime-local" step="1" formControlName="at"/>
+              <mat-error>{{ unavailable.controls.at | fieldError }}</mat-error>
+            </mat-form-field>
+            <div class="row">
+              <button mat-stroked-button type="button" [disabled]="saving()" (click)="recordUnavailable()">Mark unavailable</button>
+              @if (openPeriodUid()) { <button mat-button type="button" [disabled]="saving()" (click)="endUnavailable()">End this unavailability</button> }
+            </div>
+          </section>
+        }
+      </div>
+    }
+  </mat-dialog-content>
+  @if (canManage && !loading() && !loadError()) {
+    <app-save-area [isSubmit]="true" [saveText]="creating() ? 'Create record' : 'Save changes'" [savingData]="saving()" cancelText="Close"
+                   loadingMessage="" [bordered]="true">
+      @if (!creating() && !inactive()) {
+        <button saveAreaStart mat-stroked-button type="button" class="danger" [disabled]="saving()" (click)="archive()">{{ definition.archiveVerb }}</button>
+      }
+    </app-save-area>
+  }
+</form>
