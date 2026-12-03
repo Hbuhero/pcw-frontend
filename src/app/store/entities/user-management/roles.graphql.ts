@@ -2,7 +2,7 @@ import gql from 'graphql-tag';
 
 export const ROLE_ROW_FIELDS = `uid name description isSystem active permissionCount userCount createdAt`;
 
-export const ROLES_PAGE = gql`query RolesPage($searchDto: SearchDataDto!, $filtering: RoleFilterInput) {
+export const ROLES_PAGE = gql`query RolesComponent($searchDto: SearchDataDto!, $filtering: RoleFilterInput) {
   getAllRolesPageable(searchDto: $searchDto, filtering: $filtering) {
     status code message content { ${ROLE_ROW_FIELDS} } page { number totalElements numberOfPages }
   }

@@ -5,7 +5,7 @@ export const USER_ROW_FIELDS = `uid email firstName middleName lastName fullName
 export const USER_DETAIL_FIELDS = `${USER_ROW_FIELDS} gender dateOfBirth photo isVerified mustChangePassword passwordChangedAt invitedAt
   updatedAt mfaRecoveryCodesRemaining pendingConsents hasPassword`;
 
-export const USERS_PAGE = gql`query UsersPage($searchDto: SearchDataDto!, $filtering: UserFilterInput) {
+export const USERS_PAGE = gql`query UsersComponent($searchDto: SearchDataDto!, $filtering: UserFilterInput) {
   getAllUsersPageable(searchDto: $searchDto, filtering: $filtering) {
     status code message content { ${USER_ROW_FIELDS} } page { number totalElements numberOfPages }
   }

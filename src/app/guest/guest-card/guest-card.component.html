@@ -1,0 +1,12 @@
+<section class="card" [attr.aria-labelledby]="'guest-title'">
+  <div class="brand">
+    <div class="mark"></div>
+    <div><div class="name">Portico</div><div class="line">Construction Works</div></div>
+  </div>
+  <div class="intro">
+    <h1 id="guest-title" class="title">{{ title() }}</h1>
+    @if (sub()) { <p class="sub">{{ sub() }}</p> }
+  </div>
+  <ng-content/>
+</section>
+<div class="legal">Portico Construction Works</div>

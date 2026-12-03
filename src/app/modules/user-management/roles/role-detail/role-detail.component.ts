@@ -1,0 +1,114 @@
+import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {ButtonComponent, ConfirmService, InputComponent, SearchFieldComponent, StatusChipComponent, TextareaComponent} from '../../../../shared/ui';
+import {ApiService, errorMessage} from '../../../../services/api.service';
+import {AccessService} from '../../../../services/access.service';
+import {NotificationService} from '../../../../services/notification.service';
+import {
+  ASSIGN_PERMISSIONS_TO_ROLE, DELETE_ROLE, PERMISSION_GROUPS, ROLE_DETAIL, UPDATE_ROLE,
+} from '../../../../store/entities/user-management/roles.graphql';
+
+interface Permission { uid: string; code: string; name: string; description: string; accessLevel: string | null; }
+interface PermissionGroup { uid: string; name: string; description: string; permissions: Permission[]; }
+interface Role {
+  uid: string; name: string; description: string; isSystem: boolean; active: boolean; permissionCount: number; userCount: number;
+  permissions: Array<{uid: string; code: string}>;
+}
+
+/** One role: its name and the permissions it grants, grouped as the backend groups them. */
+@Component({
+  selector: 'pcw-role-detail-page',
+  standalone: true,
+  imports: [FormsModule, RouterLink, ButtonComponent, InputComponent, SearchFieldComponent, StatusChipComponent, TextareaComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './role-detail.component.html',
+  styleUrl: './role-detail.component.scss',
+})
+export class RoleDetailComponent {
+  protected readonly access = inject(AccessService);
+  private readonly api = inject(ApiService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(NotificationService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly uid = inject(ActivatedRoute).snapshot.paramMap.get('uid') ?? '';
+
+  protected readonly role = signal<Role | null>(null);
+  protected readonly groups = signal<PermissionGroup[]>([]);
+  protected readonly error = signal<string | null>(null);
+  protected readonly busy = signal<string | null>(null);
+  protected readonly name = signal(''); protected readonly description = signal('');
+  protected readonly selected = signal(new Set<string>());
+  protected readonly filter = signal('');
+
+  protected readonly canEdit = computed(() => this.access.can('can_edit_role') && !this.role()?.isSystem);
+  protected readonly canAssign = computed(() => this.access.can('can_assign_role_permissions'));
+  protected readonly total = computed(() => this.groups().reduce((sum, g) => sum + g.permissions.length, 0));
+  protected readonly detailsChanged = computed(() => {
+    const r = this.role(); return !!r && (this.name().trim() !== r.name || this.description().trim() !== r.description);
+  });
+  protected readonly permissionsChanged = computed(() => {
+    const saved = (this.role()?.permissions ?? []).map(p => p.uid).sort().join(); return saved !== [...this.selected()].sort().join();
+  });
+  protected readonly visibleGroups = computed(() => {
+    const term = this.filter().trim().toLowerCase();
+    if (!term) return this.groups();
+    return this.groups()
+      .map(g => ({...g, permissions: g.permissions.filter(p => `${p.name} ${p.code} ${p.description}`.toLowerCase().includes(term))}))
+      .filter(g => g.permissions.length);
+  });
+
+  constructor() { void this.load(); }
+
+  private async load(): Promise<void> {
+    try {
+      const [role, groups] = await Promise.all([
+        this.api.one<Role>(ROLE_DETAIL, {uid: this.uid}),
+        this.api.list<PermissionGroup>(PERMISSION_GROUPS),
+      ]);
+      this.groups.set(groups); this.apply(role);
+    } catch (e) { this.error.set(errorMessage(e)); }
+  }
+
+  private apply(role: Role): void {
+    this.role.set(role); this.name.set(role.name); this.description.set(role.description ?? '');
+    this.selected.set(new Set((role.permissions ?? []).map(p => p.uid)));
+  }
+
+  protected allOn(group: PermissionGroup): boolean { return group.permissions.every(p => this.selected().has(p.uid)); }
+  protected toggle(uid: string, on: boolean): void {
+    this.selected.update(set => { const next = new Set(set); if (on) next.add(uid); else next.delete(uid); return next; });
+  }
+  protected toggleGroup(group: PermissionGroup, on: boolean): void { group.permissions.forEach(p => this.toggle(p.uid, on)); }
+  protected resetPermissions(): void { const r = this.role(); if (r) this.selected.set(new Set(r.permissions.map(p => p.uid))); }
+
+  protected async saveDetails(): Promise<void> {
+    this.busy.set('details');
+    try {
+      await this.api.run(UPDATE_ROLE, {input: {uid: this.uid, name: this.name().trim(), description: this.description().trim()}});
+      this.toast.successSnackbar('Role saved.'); this.apply(await this.api.one<Role>(ROLE_DETAIL, {uid: this.uid}));
+    } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.busy.set(null); }
+  }
+
+  protected async savePermissions(): Promise<void> {
+    const role = this.role(); if (!role) return;
+    if (role.userCount > 0 && !await this.confirm.ask({title: 'Change what this role allows?',
+      message: `This applies straight away to the ${role.userCount} ${role.userCount === 1 ? 'person' : 'people'} with this role.`, confirmLabel: 'Save permissions'})) return;
+    this.busy.set('permissions');
+    try {
+      const {message} = await this.api.run(ASSIGN_PERMISSIONS_TO_ROLE, {input: {uid: this.uid, permissionUids: [...this.selected()]}});
+      this.toast.successSnackbar(message); this.apply(await this.api.one<Role>(ROLE_DETAIL, {uid: this.uid}));
+    } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.busy.set(null); }
+  }
+
+  protected async remove(): Promise<void> {
+    const role = this.role(); if (!role) return;
+    if (!await this.confirm.ask({title: `Delete ${role.name}?`, message: role.userCount
+      ? `${role.userCount} ${role.userCount === 1 ? 'person loses' : 'people lose'} the permissions this role gives.` : 'Nobody has this role.', confirmLabel: 'Delete role'})) return;
+    this.busy.set('delete');
+    try {
+      const {message} = await this.api.run(DELETE_ROLE, {uid: this.uid});
+      this.toast.successSnackbar(message); void this.router.navigate(['/admin/roles']);
+    } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.busy.set(null); }
+  }
+}

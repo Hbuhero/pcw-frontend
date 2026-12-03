@@ -1,0 +1,4 @@
+@use '../../../shared/components/admin/admin';
+
+h3 { margin:8px 0 0; font-size:15px; font-weight:600; } .message { margin:0; font-weight:500; overflow-wrap:anywhere; }
+.dialog-body { display:grid; gap:16px; padding:0 24px 24px; max-height:70vh; overflow:auto; }

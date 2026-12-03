@@ -14,17 +14,17 @@ const firstSection: CanActivateFn = async () => {
 /** /admin/workflows/** */
 export const WORKFLOW_ROUTES: Routes = [
   {
-    path: '', loadComponent: () => import('./workflows-area.page').then(m => m.WorkflowsAreaPage),
+    path: '', loadComponent: () => import('./workflows.component').then(m => m.WorkflowsComponent),
     canActivate: [permissionGuard], data: data(WORKFLOW_PERMISSIONS),
     children: [
       {path: '', pathMatch: 'full', canActivate: [firstSection], children: []},
       {path: 'designs', canActivate: [permissionGuard], data: data('can_view_workflows'), title: 'Workflows · Portico',
-        loadComponent: () => import('./workflows.page').then(m => m.WorkflowsPage)},
+        loadComponent: () => import('./workflow-list/workflow-list.component').then(m => m.WorkflowListComponent)},
       {path: 'activity', canActivate: [permissionGuard], data: data('can_view_workflow_executions'), title: 'Workflow activity · Portico',
-        loadComponent: () => import('./workflow-activity.page').then(m => m.WorkflowActivityPage)},
+        loadComponent: () => import('./workflow-activity/workflow-activity.component').then(m => m.WorkflowActivityComponent)},
     ],
   },
   {path: 'designs/:uid', canActivate: [permissionGuard], data: data('can_view_workflows'), title: 'Workflow · Portico',
-    loadComponent: () => import('./workflow-detail.page').then(m => m.WorkflowDetailPage),
+    loadComponent: () => import('./workflow-list/workflow-detail/workflow-detail.component').then(m => m.WorkflowDetailComponent),
     canDeactivate: [(component: {canLeave: () => Promise<boolean>}) => component.canLeave()]},
 ];

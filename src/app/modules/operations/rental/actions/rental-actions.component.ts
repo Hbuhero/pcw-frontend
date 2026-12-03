@@ -15,7 +15,7 @@ export type RentalAction='EXTEND'|'CANCEL'|'END'|'RELEASE'|'RETURN';
 export interface RentalActionItem {action:RentalAction;label:string;tone?:'danger';}
 
 @Component({selector:'pcw-rental-actions',host:{'[class.dialogs-only]':'!showButtons()'},standalone:true,imports:[FormsModule,ButtonComponent,InputComponent,SelectComponent,TextareaComponent,DialogComponent,ModalHeaderComponent],
-  templateUrl:'./rental-actions.component.html',styles:[`:host{display:block;margin:16px 0}.actions,.footer{display:flex;gap:12px;flex-wrap:wrap}.body{padding:24px;display:grid;gap:16px}.error{color:var(--color-danger,#a32626)}.footer{justify-content:flex-end}:host(.dialogs-only){display:contents}`]})
+  templateUrl:'./rental-actions.component.html',styleUrl:'./rental-actions.component.scss'})
 export class RentalActionsComponent {
   readonly rental=input<RentalPreview|null>(null);
   /** False when a host (e.g. the work log's menu) lists the actions itself and only needs the dialogs. */

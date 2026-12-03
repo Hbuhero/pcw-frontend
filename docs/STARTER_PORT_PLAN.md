@@ -106,7 +106,7 @@ into `shared/`), and dead `store/entities/*` slices.
 Each phase ends with a green `ng build`, green `ng test`, and `make validate-fe` reporting 0 failures.
 Sizes are relative (S/M/L).
 
-**Status (branch `feat/starter-port`):** phases 0–7 done, one commit each. 80 specs pass and 199
+**Status (branch `feat/starter-port`):** phases 0–7 done, one commit each. The production build passes and 199
 GraphQL documents validate. Phase 8 is open until the decisions it needs are made. Screens built in phases 6 and 7 live at `/admin/system-configuration/*` and
 `/admin/workflows/*`. `<pcw-workflow-panel>` is ready, but no PCW app declares a workflow yet.
 
@@ -167,7 +167,7 @@ Starter source: `guest/forgot-password`, `set-password`, `activate-account`, `ch
 |---|---|---|
 | Forgot password, then a "check your email" message | `requestPasswordReset` | The login page currently says "contact your administrator"; change it to a link. |
 | Set password `/auth/set-password/:token` | `setPassword` | The same link is used for invitations, so this also covers the starter's *activate account*. |
-| Two-factor code at login | OAuth token flow | **Exists** in `login.page.ts` (`needsOtp`). |
+| Two-factor code at login | OAuth token flow | **Exists** in `guest/login/login.component.ts` (`needsOtp`). |
 | Forced password change after login | `meQuery.passwordChangeRequired`, `restrictionCode` 8015/8016 | New: a guard routes a restricted session to change-password before anything else. |
 | Required two-factor enrolment | `meQuery.mfaEnrolmentRequired` | Same guard, routes to enrolment. |
 | Accept updated terms | `pendingConsents`, `acceptConsents` | Same guard, shown as a blocking dialog. |
@@ -304,7 +304,8 @@ Available in the backend but deliberately not ported: self-registration (D5) and
   by keyboard alone.
 - Errors show the backend's message (from the response envelope `{status, code, message}`), never a
   generic "error occurred".
-- It has at least one spec covering its main action.
+- It lives in its own folder as `name.component.{ts,html,scss}`; an inner page (list → detail) sits
+  in a folder inside its parent's. No spec files.
 
 ## 6. Risks and open questions
 

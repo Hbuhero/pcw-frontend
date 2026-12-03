@@ -1,0 +1,54 @@
+<a routerLink="/admin/roles" class="back">← All roles</a>
+@if (error()) {
+  <p class="server-error" role="alert">{{ error() }}</p>
+} @else if (role(); as r) {
+  <section class="card stack">
+    <header>
+      <div><h2>{{ r.name }}</h2><p>{{ r.userCount }} {{ r.userCount === 1 ? 'person has' : 'people have' }} this role.</p></div>
+      @if (r.isSystem) { <ea-status-chip tone="neutral">Built in</ea-status-chip> }
+    </header>
+    @if (canEdit()) {
+      <div class="grid-2">
+        <ea-input label="Name" name="name" [(ngModel)]="name"/>
+        <ea-textarea label="What it is for" name="description" [rows]="2" [(ngModel)]="description"/>
+      </div>
+      <div class="actions">
+        @if (access.can('can_delete_role') && !r.isSystem) {
+          <ea-button variant="ghost" size="md" icon="trash" [disabled]="!!busy()" [busy]="busy() === 'delete'" (pressed)="remove()">Delete role</ea-button>
+        }
+        <ea-button variant="secondary" size="md" [disabled]="!detailsChanged() || !!busy()" [busy]="busy() === 'details'" (pressed)="saveDetails()">Save name</ea-button>
+      </div>
+    } @else if (r.description) { <p class="muted">{{ r.description }}</p> }
+  </section>
+
+  <section class="card stack">
+    <header>
+      <div><h2>Permissions</h2><p>{{ selected().size }} of {{ total() }} granted.</p></div>
+      <ea-search-field label="Filter" placeholder="Find a permission" [ngModel]="filter()" (ngModelChange)="filter.set($event)"/>
+    </header>
+    @for (group of visibleGroups(); track group.uid) {
+      <fieldset [disabled]="!canAssign()">
+        <legend>
+          <span>{{ group.name }}</span>
+          @if (canAssign()) {
+            <button type="button" class="link" (click)="toggleGroup(group, !allOn(group))">{{ allOn(group) ? 'Clear all' : 'Select all' }}</button>
+          }
+        </legend>
+        <div class="perms">
+          @for (permission of group.permissions; track permission.uid) {
+            <label class="perm">
+              <input type="checkbox" [checked]="selected().has(permission.uid)" (change)="toggle(permission.uid, $any($event.target).checked)"/>
+              <span><strong>{{ permission.name }}</strong><small>{{ permission.description || permission.code }}</small></span>
+            </label>
+          }
+        </div>
+      </fieldset>
+    }
+    @if (canAssign()) {
+      <div class="actions sticky">
+        <ea-button variant="secondary" size="md" [disabled]="!permissionsChanged()" (pressed)="resetPermissions()">Discard</ea-button>
+        <ea-button size="md" [disabled]="!permissionsChanged()" [busy]="busy() === 'permissions'" (pressed)="savePermissions()">Save permissions</ea-button>
+      </div>
+    }
+  </section>
+} @else { <p class="muted">Loading…</p> }

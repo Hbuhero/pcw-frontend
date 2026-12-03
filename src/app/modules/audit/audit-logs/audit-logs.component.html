@@ -1,0 +1,39 @@
+<section class="card stack">
+  <div class="toolbar">
+    <ea-search-field class="grow" label="Search" placeholder="Record, person or request id" width="100%" [ngModel]="logs.search()" (ngModelChange)="logs.setSearch($event)"/>
+    <ea-select label="Record type" placeholder="Any" [searchable]="true" [options]="entityOptions()" [ngModel]="entity()" (ngModelChange)="set(entity, $event)"/>
+    <ea-select label="Action" placeholder="Any" [options]="actionOptions" [ngModel]="action()" (ngModelChange)="set(action, $event)"/>
+    <ea-input label="From" type="date" [ngModel]="from()" (ngModelChange)="set(from, $event)"/>
+    <ea-input label="To" type="date" [ngModel]="to()" (ngModelChange)="set(to, $event)"/>
+  </div>
+  @if (access.can('can_export_audit_logs')) {
+    <div class="actions">
+      <ea-select label="Export as" [options]="formats" [(ngModel)]="format"/>
+      <ea-button variant="secondary" size="md" icon="download" [busy]="exporting()" (pressed)="export()">Export</ea-button>
+    </div>
+  }
+  <ea-data-table label="Change log" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="selected.set($any($event).log)"
+    [loading]="logs.loading()" [error]="logs.error()" (retry)="logs.reload()"
+    [total]="logs.total()" [page]="logs.page()" [pageSize]="logs.size()" (pageChange)="logs.setPage($event)"
+    [pageSizeOptions]="[20, 50, 100]" (pageSizeChange)="logs.setSize($event)" emptyTitle="Nothing matches these filters"/>
+</section>
+
+<ea-drawer [open]="!!selected()" [title]="selected()?.objectRepr || 'Change'" [sub]="selected() ? selected()!.action + ' · ' + dateTime(selected()!.createdAt) : null"
+           [width]="560" (close)="selected.set(null)">
+  @if (selected(); as log) {
+    <div class="stack">
+      <dl class="facts">
+        <dt>By</dt><dd>{{ log.actorName || log.actorEmail || 'The system' }}@if (log.actorName && log.actorEmail) { ({{ log.actorEmail }}) }</dd>
+        <dt>Record</dt><dd>{{ log.entity }}@if (log.objectUid) { · <span class="mono">{{ log.objectUid }}</span> }</dd>
+        <dt>From</dt><dd>{{ log.ipAddress || '—' }}</dd>
+        <dt>Request</dt><dd class="mono">{{ log.requestId || '—' }}</dd>
+      </dl>
+      <h3>What changed</h3>
+      <pcw-changes [changes]="$any(log.changes)"/>
+      @if (log.objectUid) {
+        <h3>Everything that happened to this record</h3>
+        <pcw-record-history [entity]="log.entity" [objectUid]="log.objectUid"/>
+      }
+    </div>
+  }
+</ea-drawer>

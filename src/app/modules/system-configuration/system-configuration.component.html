@@ -1,0 +1,8 @@
+<nav class="sections" aria-label="System configuration sections">
+  @for (section of sections(); track section.path) {
+    <a [routerLink]="section.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <strong>{{ section.title }}</strong><span>{{ section.sub }}</span>
+    </a>
+  }
+</nav>
+<section class="workspace"><router-outlet/></section>

@@ -21,21 +21,21 @@ const child = (path: string, load: Routes[number]['loadComponent'], extra: Parti
 /** /admin/system-configuration/** */
 export const SYSTEM_CONFIGURATION_ROUTES: Routes = [
   {
-    path: '', loadComponent: () => import('./system-configuration.page').then(m => m.SystemConfigurationPage),
+    path: '', loadComponent: () => import('./system-configuration.component').then(m => m.SystemConfigurationComponent),
     canActivate: [permissionGuard], data: {title: 'System configuration', navKey: 'system-settings', permission: CONFIGURATION_PERMISSIONS},
     children: [
       {path: '', pathMatch: 'full', canActivate: [firstSection], children: []},
-      child('settings', () => import('./settings/system-settings.page').then(m => m.SystemSettingsPage)),
-      child('currencies', () => import('./register.page').then(m => m.RegisterPage), {
+      child('settings', () => import('./system-settings/system-settings.component').then(m => m.SystemSettingsComponent)),
+      child('currencies', () => import('./register/register.component').then(m => m.RegisterComponent), {
         data: {register: 'currencies'}, canDeactivate: [(component: {canLeave: () => Promise<boolean>}) => component.canLeave()],
       }),
-      child('email', () => import('./messaging/email-servers.page').then(m => m.EmailServersPage)),
-      child('sms', () => import('./messaging/sms-gateways.page').then(m => m.SmsGatewaysPage)),
-      child('templates', () => import('./messaging/message-templates.page').then(m => m.MessageTemplatesPage)),
-      child('messages', () => import('./messaging/sent-messages.page').then(m => m.SentMessagesPage)),
-      child('directory', () => import('./directory/company-directory.page').then(m => m.CompanyDirectoryPage)),
-      child('attachments', () => import('./files/attachment-rules.page').then(m => m.AttachmentRulesPage)),
-      child('files', () => import('./files/all-files.page').then(m => m.AllFilesPage)),
+      child('email', () => import('./email-servers/email-servers.component').then(m => m.EmailServersComponent)),
+      child('sms', () => import('./sms-gateways/sms-gateways.component').then(m => m.SmsGatewaysComponent)),
+      child('templates', () => import('./message-templates/message-templates.component').then(m => m.MessageTemplatesComponent)),
+      child('messages', () => import('./sent-messages/sent-messages.component').then(m => m.SentMessagesComponent)),
+      child('directory', () => import('./company-directory/company-directory.component').then(m => m.CompanyDirectoryComponent)),
+      child('attachments', () => import('./attachment-rules/attachment-rules.component').then(m => m.AttachmentRulesComponent)),
+      child('files', () => import('./all-files/all-files.component').then(m => m.AllFilesComponent)),
     ],
   },
 ];

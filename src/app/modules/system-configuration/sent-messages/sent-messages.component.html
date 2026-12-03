@@ -1,0 +1,34 @@
+<section class="card stack">
+  <div class="toolbar">
+    <ea-search-field class="grow" label="Search" placeholder="Recipient, address or subject" width="100%" [ngModel]="list.search()" (ngModelChange)="list.setSearch($event)"/>
+    <ea-select label="Channel" placeholder="Any" [options]="channelOptions" [ngModel]="channel()" (ngModelChange)="set(channel, $event)"/>
+    <ea-select label="Result" placeholder="Any" [options]="statusOptions" [ngModel]="status()" (ngModelChange)="set(status, $event)"/>
+    <ea-input label="From" type="date" [ngModel]="from()" (ngModelChange)="set(from, $event)"/>
+    <ea-input label="To" type="date" [ngModel]="to()" (ngModelChange)="set(to, $event)"/>
+  </div>
+  <ea-data-table label="Sent messages" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="selected.set($any($event).item)"
+    [loading]="list.loading()" [error]="list.error()" (retry)="list.reload()"
+    [total]="list.total()" [page]="list.page()" [pageSize]="list.size()" (pageChange)="list.setPage($event)"
+    [pageSizeOptions]="[20, 50, 100]" (pageSizeChange)="list.setSize($event)" emptyTitle="No messages match"/>
+</section>
+
+<ea-drawer [open]="!!selected()" [title]="selected()?.subject || selected()?.title || 'Message'" [sub]="selected() ? outcome(selected()!).label + ' · ' + dateTime(selected()!.createdAt) : null"
+           [width]="560" (close)="selected.set(null)">
+  @if (selected(); as m) {
+    <div class="stack">
+      <dl class="facts">
+        <dt>To</dt><dd>{{ m.receiverName || m.fullName || '—' }}@if (address(m)) { · {{ address(m) }} }</dd>
+        <dt>Channel</dt><dd>{{ channelLabel(m.channel) }}</dd>
+        <dt>Kind</dt><dd>{{ m.categoryName || m.category || '—' }}</dd>
+        <dt>Attempts</dt><dd>{{ m.attempts }}@if (m.sentTime) { · sent {{ dateTime(m.sentTime) }} }</dd>
+        @if (m.remarks) { <dt>Note</dt><dd>{{ m.remarks }}</dd> }
+        @if (m.url) { <dt>Link</dt><dd class="mono">{{ m.url }}</dd> }
+      </dl>
+      @if (m.isRedacted) { <p class="muted">The wording isn't kept for this kind of message because it held a code or other secret.</p> }
+      @else { <pre class="code">{{ m.message }}</pre> }
+      @if (canResend() && m.status !== 'PENDING' && !m.isRedacted) {
+        <div class="actions"><ea-button size="md" icon="send" [busy]="resending()" (pressed)="resend(m)">Send again</ea-button></div>
+      }
+    </div>
+  }
+</ea-drawer>

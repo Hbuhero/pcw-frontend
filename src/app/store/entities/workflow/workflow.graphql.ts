@@ -4,7 +4,7 @@ export const WORKFLOW_ROW_FIELDS = `uid key name description status isSystem ste
 export const WORKFLOW_DESIGN_FIELDS = `${WORKFLOW_ROW_FIELDS}
   steps { uid name order entityStatus slaHours transitions { uid action requiresComment toStepUid toStepName isTerminal roles { uid name } } }`;
 
-export const WORKFLOWS_PAGE = gql`query WorkflowsPage($searchDto: SearchDataDto!, $filtering: WorkflowFilterInput) {
+export const WORKFLOWS_PAGE = gql`query WorkflowListComponent($searchDto: SearchDataDto!, $filtering: WorkflowFilterInput) {
   getWorkflowsPageable(searchDto: $searchDto, filtering: $filtering) {
     status code message content { ${WORKFLOW_ROW_FIELDS} } page { number totalElements numberOfPages }
   }

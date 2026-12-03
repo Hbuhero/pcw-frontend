@@ -1,0 +1,11 @@
+<div class="notice" role="status">
+  <strong>Save these recovery codes now.</strong>
+  <span>Each one signs you in once if you lose your phone. They won't be shown again.</span>
+</div>
+<ul class="codes" aria-label="Recovery codes">
+  @for (code of codes(); track code) { <li>{{ code }}</li> }
+</ul>
+<div class="actions">
+  <ea-button variant="secondary" size="md" icon="copy" (pressed)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</ea-button>
+  <ea-button variant="secondary" size="md" icon="download" (pressed)="download()">Download</ea-button>
+</div>

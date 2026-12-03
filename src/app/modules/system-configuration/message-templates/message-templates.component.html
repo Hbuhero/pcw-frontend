@@ -1,0 +1,35 @@
+<p class="intro">Each kind of message has built-in wording. Add a template to change it for one channel. Words in braces, like <code>&#123;name&#125;</code>, are filled in when the message is sent.</p>
+<section class="card stack">
+  <div class="toolbar">
+    <ea-search-field class="grow" label="Search" placeholder="Template or message kind" width="100%" [ngModel]="filter()" (ngModelChange)="filter.set($event)"/>
+    <ea-select label="Channel" placeholder="Any" [options]="channelFilter" [ngModel]="channel()" (ngModelChange)="channel.set($event)"/>
+    <ea-button size="md" icon="plus" (pressed)="edit.start()">Add template</ea-button>
+  </div>
+  <ea-data-table label="Message templates" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="open($any($event).template)"
+    [loading]="loading()" [error]="error()" (retry)="load()" [pageSize]="200" emptyTitle="No templates" emptyBody="Every message uses its built-in wording."/>
+</section>
+
+<ea-dialog [open]="edit.open()" [width]="640" [ariaLabel]="edit.uid() ? 'Edit template' : 'Add template'" (close)="edit.close()">
+  <ea-modal-header [title]="edit.uid() ? 'Edit template' : 'Add template'" (close)="edit.close()"/>
+  <form class="dialog-body" (ngSubmit)="save()" novalidate>
+    <ea-input label="Name" name="name" [required]="true" [(ngModel)]="edit.form.name" [error]="edit.tried() && !edit.form.name.trim() ? 'Enter a name.' : null"/>
+    <div class="grid-2">
+      <ea-select label="Kind of message" name="category" [searchable]="true" [required]="true" [options]="categoryOptions()" [(ngModel)]="edit.form.category"
+        [hint]="categoryHint()" [error]="edit.tried() && !edit.form.category ? 'Choose the kind of message.' : null"/>
+      <ea-select label="Channel" name="channel" [options]="channels" [(ngModel)]="edit.form.channel"/>
+    </div>
+    @if (edit.form.channel !== 'SMS') {
+      <ea-input [label]="edit.form.channel === 'EMAIL' ? 'Subject' : 'Title'" name="subject" [(ngModel)]="edit.form.subject"/>
+    }
+    <ea-textarea label="Message" name="body" [rows]="8" [required]="true" [(ngModel)]="edit.form.body"
+      [hint]="edit.form.channel === 'SMS' ? edit.form.body.length + ' characters; a text is 160.' : null"
+      [error]="edit.tried() && !edit.form.body.trim() ? 'Write the message.' : null"/>
+    <ea-checkbox name="isActive" label="In use" sub="When off, the built-in wording is used." [(ngModel)]="edit.form.isActive"/>
+    @if (edit.error()) { <p class="server-error" role="alert">{{ edit.error() }}</p> }
+    <div class="actions">
+      @if (edit.uid()) { <ea-button class="left" variant="ghost" size="md" icon="trash" [busy]="deleting()" (pressed)="remove()">Delete</ea-button> }
+      <ea-button variant="secondary" size="md" (pressed)="edit.close()">Cancel</ea-button>
+      <ea-button type="submit" size="md" [busy]="edit.saving()">Save</ea-button>
+    </div>
+  </form>
+</ea-dialog>

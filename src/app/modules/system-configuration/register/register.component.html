@@ -1,0 +1,73 @@
+<div class="page-intro"><p>{{ definition.intro }}</p>
+  @if(canView() && canManage()) { <ea-button icon="plus" (pressed)="create()">Add {{ definition.singular }}</ea-button> }
+</div>
+@if(access.loading()) { <p role="status" class="notice">Checking your access…</p> }
+@else if(!canView()) { <ea-empty-data title="View access required" body="Your account cannot open this register."/> }
+@else {
+  <div class="toolbar">
+    <ea-search-field label="Search {{ definition.title.toLowerCase() }}" [ngModel]="search()" (ngModelChange)="searchChanged($event)"/>
+    <ea-checkbox label="Include inactive records" [ngModel]="includeInactive()" (ngModelChange)="toggleInactive($event)"/>
+  </div>
+  <ea-data-table [mobileCards]="true" [label]="definition.title" [columns]="definition.columns" [rows]="displayRows()"
+    [cardTitleKey]="definition.title === 'Equipment' || definition.title === 'Currencies' ? 'name' : 'name'"
+    [cardMetaKey]="definition.title === 'Equipment' || definition.title === 'Currencies' ? 'code' : 'uid'"
+    [clickable]="true" [loading]="loading()" [error]="listError()" (retry)="load()"
+    [page]="page()" [pageSize]="15" [total]="total()" (pageChange)="setPage($event)"
+    [sort]="sort()" (sortChange)="sortBy($event)" (rowClick)="open($event)"
+    [emptyTitle]="search() ? 'No matching records' : 'No records yet'"
+    [emptyBody]="search() ? 'Try another name or code.' : 'Add the first record to begin.'"/>
+  @if(key === 'equipment') {
+    <section class="availability"><div class="section-heading"><div><h2>Equipment availability</h2>
+      <p>Readiness and physical possession are independent. Both must be clear before assigning equipment.</p></div>
+      <ea-button variant="secondary" (pressed)="loadAvailability()">Refresh</ea-button></div>
+      <ea-data-table [mobileCards]="true" label="Equipment availability" [columns]="availabilityColumns"
+        [rows]="availabilityRows()" [rowKey]="availabilityKey" [loading]="availabilityLoading()"
+        [error]="availabilityError()" (retry)="loadAvailability()" [total]="availabilityTotal()"
+        [page]="availabilityPage()" [pageSize]="15" (pageChange)="setAvailabilityPage($event)"
+        cardTitleKey="name" cardMetaKey="code"/>
+    </section>
+  }
+}
+<ea-drawer [open]="drawerOpen()" [title]="creating() ? 'Add ' + definition.singular : selectedName()"
+  [sub]="creating() ? 'Create a new register record' : (canManage() ? 'Edit the record and review its status' : 'Read-only record')"
+  [width]="540" (close)="closeDrawer()">
+  <div class="drawer-body">
+    @if(detailLoading()) { <p role="status">Loading record…</p> }
+    @else if(detailError()) {
+      <p class="error" role="alert">{{ detailError() }}</p>
+      <ea-button variant="secondary" (pressed)="open(selected()!)">Retry</ea-button>
+    }
+    @else {
+      @if(!creating()) { <ea-status-chip [tone]="isInactive() ? 'neutral' : 'green'">{{ isInactive() ? 'Inactive' : 'Active' }}</ea-status-chip> }
+      @if(saveMessage()) { <p class="success" role="status">{{ saveMessage() }}</p> }
+      @if(saveError()) { <p class="error" role="alert">{{ saveError() }}</p> }
+      <form #editor (ngSubmit)="save(editor)" novalidate>
+        @if(issues().length) { <pcw-validation-summary [issues]="issues()" (focusField)="focusField(editor,$event)"/> }
+        @for(field of definition.fields; track field.key) {
+          <div [attr.data-field]="field.key">
+            @switch(field.kind) {
+              @case('textarea') { <ea-textarea [label]="field.label" [readonly]="!canManage() || saving()" [ngModel]="draft[field.key]" (ngModelChange)="draft[field.key]=$event" [ngModelOptions]="{standalone:true}"/> }
+              @case('select') { <ea-select [label]="field.label" [options]="field.options || []" [required]="!!field.required"
+                [readonly]="!canManage() || saving()" [ngModel]="draft[field.key]" (ngModelChange)="draft[field.key]=$event" [ngModelOptions]="{standalone:true}" [error]="fieldError(field.key)"/> }
+              @default { <ea-input [label]="field.label" [type]="field.kind === 'email' ? 'email' : field.kind === 'number' ? 'number' : 'text'"
+                [hint]="field.hint || null" [required]="!!field.required" [readonly]="!canManage() || saving() || (!!field.immutable && !creating())"
+                [min]="field.kind === 'number' ? 0 : null" [step]="field.kind === 'number' ? 1 : null"
+                [ngModel]="draft[field.key]" (ngModelChange)="draft[field.key]=$event" [ngModelOptions]="{standalone:true}" [error]="fieldError(field.key)"/> }
+            }
+          </div>
+        }
+        @if(canManage()) { <div class="drawer-actions"><ea-button type="submit" [busy]="saving()">{{ creating() ? 'Create record' : 'Save changes' }}</ea-button>
+          @if(!creating() && !isInactive()) { <ea-button variant="secondary" [disabled]="saving()" (pressed)="archive()">{{ definition.archiveVerb }}</ea-button> }
+        </div> }
+      </form>
+      @if(key === 'equipment' && !creating() && !isInactive() && canManage()) {
+        <section class="unavailable"><h3>Record unavailability</h3><p>Use this when a machine cannot be assigned. It does not change rental billing.</p>
+          <ea-input label="Reason" [ngModel]="unavailableReason" (ngModelChange)="unavailableReason=$event"/>
+          <ea-input label="Start time" type="datetime-local" step="1" [ngModel]="unavailableAt" (ngModelChange)="unavailableAt=$event"/>
+          <ea-button variant="secondary" [busy]="saving()" (pressed)="recordUnavailable()">Mark unavailable</ea-button>
+          @if(openPeriodUid()) { <ea-button variant="ghost" [busy]="saving()" (pressed)="endUnavailable()">End this unavailability</ea-button> }
+        </section>
+      }
+    }
+  </div>
+</ea-drawer>

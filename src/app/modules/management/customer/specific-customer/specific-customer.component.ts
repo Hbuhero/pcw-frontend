@@ -1,6 +1,6 @@
 import {Component, inject} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
-import {ReferenceDetailComponent} from '../../../../shared/components/reference/reference-detail.component';
+import {ReferenceDetailComponent} from '../../../../shared/components/reference/reference-detail/reference-detail.component';
 import {CUSTOMER_API} from '../../../../store/entities/customer/customer.graphql';
 
 @Component({selector:'pcw-specific-customer',standalone:true,imports:[ReferenceDetailComponent],templateUrl:'./specific-customer.component.html',styleUrl:'./specific-customer.component.scss'})

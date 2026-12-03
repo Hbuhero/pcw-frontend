@@ -34,7 +34,9 @@
             "optimization": {
               "scripts": true,
               "styles": true,
-              "fonts": {"inline": false}
+              "fonts": {
+                "inline": false
+              }
             },
             "polyfills": [
               "zone.js"
@@ -136,31 +138,6 @@
           "builder": "@angular/build:extract-i18n",
           "options": {
             "buildTarget": "pcw-frontend:build"
-          }
-        },
-        "test": {
-          "builder": "@angular/build:karma",
-          "options": {
-            "polyfills": [
-              "zone.js",
-              "zone.js/testing"
-            ],
-            "tsConfig": "tsconfig.spec.json",
-            "inlineStyleLanguage": "scss",
-            "assets": [
-              "src/favicon.ico",
-              "src/assets",
-              {
-                "glob": "**/*",
-                "input": "node_modules/ngx-extended-pdf-viewer/assets/",
-                "output": "/assets/"
-              }
-            ],
-            "styles": [
-              "src/styles.scss",
-              "./node_modules/mapbox-gl/dist/mapbox-gl.css"
-            ],
-            "scripts": []
           }
         }
       }

@@ -1,0 +1,64 @@
+<section class="card stack">
+  <div class="toolbar">
+    <ea-search-field class="grow" label="Operation" placeholder="e.g. createUpdateRental" width="100%" [ngModel]="operation()" (ngModelChange)="setOperation($event)"/>
+    <ea-select label="State" [options]="stateOptions" [ngModel]="state()" (ngModelChange)="set(state, $event)"/>
+    <ea-select label="Kind" placeholder="Any" [options]="kindOptions" [ngModel]="kind()" (ngModelChange)="set(kind, $event)"/>
+    <ea-input label="From" type="date" [ngModel]="from()" (ngModelChange)="set(from, $event)"/>
+    <ea-input label="To" type="date" [ngModel]="to()" (ngModelChange)="set(to, $event)"/>
+  </div>
+  @if (canManage) {
+    <div class="actions">
+      <ea-button variant="secondary" size="md" icon="users" (pressed)="openRecipients()">Report recipients</ea-button>
+      <ea-button variant="secondary" size="md" icon="send" [busy]="busy() === 'report'" (pressed)="sendReport()">Send the report now</ea-button>
+    </div>
+  }
+  <ea-data-table label="Errors" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="open($any($event).log)"
+    [loading]="logs.loading()" [error]="logs.error()" (retry)="logs.reload()"
+    [total]="logs.total()" [page]="logs.page()" [pageSize]="logs.size()" (pageChange)="logs.setPage($event)"
+    emptyTitle="No errors here" emptyBody="Nothing has failed with these filters."/>
+</section>
+
+<ea-drawer [open]="!!selected()" [title]="selected()?.errorType || 'Error'" [sub]="selected()?.operationName || selected()?.path || null" [width]="640" (close)="selected.set(null)">
+  @if (selected(); as log) {
+    <div class="stack">
+      <ea-status-chip [tone]="log.isResolved ? 'green' : 'rose'">{{ log.isResolved ? 'Resolved' : 'Open' }}</ea-status-chip>
+      <p class="message">{{ log.errorMessage || 'No message.' }}</p>
+      <dl class="facts">
+        <dt>When</dt><dd>{{ dateTime(log.createdAt) }}</dd>
+        <dt>Request</dt><dd>{{ log.method }} {{ log.path }} → {{ log.statusCode }} · {{ log.durationMs }} ms</dd>
+        <dt>Request id</dt><dd class="mono">{{ log.requestId }}</dd>
+        <dt>Signed in as</dt><dd>{{ log.userEmail || 'Nobody' }}</dd>
+        @if (log.isResolved) {
+          <dt>Resolved</dt><dd>{{ dateTime(log.resolvedAt) }}@if (log.resolvedByName) { by {{ log.resolvedByName }} }@if (log.resolutionNote) { — {{ log.resolutionNote }} }</dd>
+        }
+      </dl>
+      @if (log.traceback) { <h3>Traceback</h3><pre class="code">{{ log.traceback }}</pre> }
+      @if (variables(log)) { <h3>Variables</h3><pre class="code">{{ variables(log) }}</pre> }
+    </div>
+  }
+  @if (canManage && selected(); as log) {
+    <div footer class="stack">
+      @if (!log.isResolved) {
+        <ea-textarea label="Resolution note" placeholder="What fixed it, or why it can be ignored" [rows]="2" [(ngModel)]="note"/>
+        <div class="actions">
+          <ea-button variant="secondary" size="md" [busy]="busy() === 'similar'" [disabled]="!!busy()" (pressed)="resolve(log, true)">Resolve all like this</ea-button>
+          <ea-button size="md" [busy]="busy() === 'resolve'" [disabled]="!!busy()" (pressed)="resolve(log, false)">Resolve</ea-button>
+        </div>
+      } @else {
+        <div class="actions"><ea-button variant="secondary" size="md" icon="undo" [busy]="busy() === 'reopen'" (pressed)="reopen(log)">Reopen</ea-button></div>
+      }
+    </div>
+  }
+</ea-drawer>
+
+<ea-dialog [open]="recipientsOpen()" [width]="560" ariaLabel="Error report recipients" (close)="recipientsOpen.set(false)">
+  <ea-modal-header title="Daily error report" sub="Who receives the summary of new and unresolved errors." (close)="recipientsOpen.set(false)"/>
+  <div class="dialog-body">
+    <ea-search-field label="Find people" placeholder="Name or email" width="100%" [ngModel]="peopleSearch()" (ngModelChange)="searchPeople($event)"/>
+    <ea-chip-group [multiple]="true" [options]="peopleChips()" [ngModel]="recipientUids()" (ngModelChange)="recipientUids.set($event)"/>
+    <div class="actions">
+      <ea-button variant="secondary" size="md" (pressed)="recipientsOpen.set(false)">Cancel</ea-button>
+      <ea-button size="md" [busy]="busy() === 'recipients'" (pressed)="saveRecipients()">Save recipients</ea-button>
+    </div>
+  </div>
+</ea-dialog>

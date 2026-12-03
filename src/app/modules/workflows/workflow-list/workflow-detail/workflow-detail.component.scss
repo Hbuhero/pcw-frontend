@@ -1,0 +1,20 @@
+@use '../../../../shared/components/admin/admin';
+
+.back { color:var(--color-accent-ink); text-decoration:none; font-size:14px; font-weight:500; }
+.card > header h2 { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.link { color:var(--color-accent-ink); font-size:14px; font-weight:500; text-decoration:none; }
+.dialog-body { display:grid; gap:16px; padding:0 24px 24px; }
+.step { display:grid; gap:12px; padding:16px; border:1px solid var(--color-border); border-radius:10px; }
+.step.flagged { border-color:var(--color-danger); }
+.step-head { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
+.step-head .grow { flex:1 1 220px; min-width:0; } .step-head p { margin:4px 0 0; }
+.number { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:var(--color-surface-subtle); font-weight:600; font-size:13px; align-self:center; flex:none; }
+.tools { display:flex; gap:2px; align-self:center; }
+.transitions { list-style:none; margin:0; padding:0 0 0 40px; display:grid; gap:10px; }
+.transitions li { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; padding-top:10px; border-top:1px dashed var(--color-border); }
+.transitions li:first-child { border-top:0; padding-top:0; }
+.transitions li > span { display:grid; gap:2px; }
+.roles { display:grid; gap:6px; flex:1 1 260px; min-width:0; } .label { font-weight:500; font-size:14px; }
+.problem { margin:0; font-size:13px; color:var(--color-danger); } .problem.soft { color:var(--color-warning, #b45309); }
+.sticky { position:sticky; bottom:0; padding:12px 0 0; background:var(--color-surface); }
+@media (max-width:767px) { .transitions { padding-left:0; } }

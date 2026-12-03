@@ -1,0 +1,28 @@
+<pcw-guest-card wide [title]="title()" [sub]="sub()">
+  @switch (step()) {
+    @case ('password') {
+      <form (ngSubmit)="changePassword()" novalidate>
+        <div class="fields">
+          <ea-input label="Current password" type="password" icon="lock" name="old" autocomplete="current-password" [disabled]="busy()" [(ngModel)]="oldPassword"/>
+          <ea-input label="New password" type="password" icon="lock" name="new" autocomplete="new-password" [disabled]="busy()" [(ngModel)]="newPassword"
+                    hint="Mix upper- and lower-case letters, a digit and a symbol."/>
+          <ea-input label="Repeat new password" type="password" icon="lock" name="confirm" autocomplete="new-password" [disabled]="busy()" [(ngModel)]="confirmPassword"
+                    [error]="confirmPassword() && confirmPassword() !== newPassword() ? 'The two passwords are different.' : null"/>
+        </div>
+        @if (error()) { <p class="server-error" role="alert">{{ error() }}</p> }
+        <ea-button type="submit" [block]="true" [busy]="busy()"
+                   [disabled]="!oldPassword() || !newPassword() || newPassword() !== confirmPassword()">Change password</ea-button>
+      </form>
+    }
+    @case ('mfa') { <pcw-mfa-setup (finished)="next()"/> }
+    @case ('consents') {
+      <div class="body">
+        <p class="hint">Portico's terms or privacy notice changed since you last agreed ({{ consents().join(', ') }}). Read them and accept to carry on.</p>
+        @if (error()) { <p class="server-error" role="alert">{{ error() }}</p> }
+        <ea-button [block]="true" [busy]="busy()" (pressed)="accept()">I accept</ea-button>
+      </div>
+    }
+    @case ('done') { <p class="hint" role="status">Opening Portico…</p> }
+  }
+  <div class="foot"><button type="button" class="signout" (click)="signOut()">Sign out instead</button></div>
+</pcw-guest-card>

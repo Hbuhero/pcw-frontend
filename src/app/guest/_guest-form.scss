@@ -1,0 +1,8 @@
+// Form layout shared by the sign-in pages.
+form, .body { display: flex; flex-direction: column; gap: 20px; }
+.fields { display: flex; flex-direction: column; gap: 14px; }
+.server-error { margin: 0; color: var(--color-danger); font-size: 14px; }
+.done { margin: 0; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--color-success); font-size: 14px; line-height: 20px; }
+.foot { font-size: 13px; color: var(--text-3); text-align: center; line-height: 1.5; }
+.foot a, a.link { color: var(--color-accent-ink); font-weight: 500; }
+.hint { margin: 0; font-size: 13px; color: var(--text-3); line-height: 1.5; }

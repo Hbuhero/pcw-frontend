@@ -1,0 +1,10 @@
+@use '../../../shared/components/admin/admin';
+
+.card > header { margin-bottom:4px; }
+.setting { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,360px); gap:12px 32px; padding:16px 0; border-top:1px solid var(--color-border); }
+.setting:first-of-type { border-top:0; }
+.about strong { font-weight:600; font-size:14px; margin-right:8px; }
+.about p { margin:4px 0 0; color:var(--color-text-secondary); font-size:14px; line-height:20px; }
+.editor { display:grid; gap:8px; align-content:start; }
+.row-actions { display:flex; justify-content:flex-end; gap:8px; }
+@media (max-width:767px) { .setting { grid-template-columns:minmax(0,1fr); } }

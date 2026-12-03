@@ -1,0 +1,54 @@
+<div class="toolbar">
+  <p class="intro grow">People whose email ends in a directory's domain sign in with their company password. Bring people in ahead of their first sign-in with “Import people”.</p>
+  @if (canManage()) { <ea-button size="md" icon="plus" (pressed)="edit.start()">Add directory</ea-button> }
+</div>
+@if (error()) { <p class="server-error" role="alert">{{ error() }}</p> }
+@else if (loading()) { <p class="muted">Loading…</p> }
+@else {
+  @for (d of directories(); track d.uid) {
+    <section class="card record">
+      <div class="stack-sm">
+        <div class="title"><strong>{{ d.name }}</strong>
+          <ea-status-chip [tone]="d.isActive ? 'green' : 'neutral'">{{ d.isActive ? 'In use' : 'Off' }}</ea-status-chip></div>
+        <span class="mono">{{ d.ldapUrl }}</span>
+        <span class="muted small">&#64;{{ d.emailDomain }} · searches {{ d.searchBase }}@if (d.defaultRole) { · new people get {{ d.defaultRole.name }} }</span>
+      </div>
+      <div class="actions">
+        @if (canManage()) { <ea-button variant="ghost" size="sm" icon="trash" [busy]="busy() === 'delete:' + d.uid" (pressed)="remove(d)">Delete</ea-button> }
+        @if (canPull()) { <ea-button variant="secondary" size="sm" icon="download" [disabled]="!d.isActive" [busy]="busy() === 'pull:' + d.uid" (pressed)="pull(d)">Import people</ea-button> }
+        @if (canManage()) { <ea-button variant="secondary" size="sm" icon="edit" (pressed)="open(d)">Edit</ea-button> }
+      </div>
+    </section>
+  } @empty {
+    <ea-empty-data title="No directory connected" body="Everyone signs in with a Portico password."/>
+  }
+}
+
+<ea-dialog [open]="edit.open()" [width]="600" [ariaLabel]="edit.uid() ? 'Edit directory' : 'Add directory'" (close)="edit.close()">
+  <ea-modal-header [title]="edit.uid() ? 'Edit directory' : 'Add directory'" (close)="edit.close()"/>
+  <form class="dialog-body" (ngSubmit)="save()" novalidate>
+    <div class="grid-2">
+      <ea-input label="Name" name="name" [required]="true" [(ngModel)]="edit.form.name" [error]="need(edit.form.name, 'Enter a name.')"/>
+      <ea-input label="Email domain" name="emailDomain" placeholder="example.co.tz" [required]="true" [(ngModel)]="edit.form.emailDomain"
+        [error]="need(edit.form.emailDomain, 'Enter the domain people sign in with.')"/>
+    </div>
+    <ea-input label="Server address" name="ldapUrl" placeholder="ldaps://dc1.example.co.tz:636" [required]="true" [(ngModel)]="edit.form.ldapUrl" [error]="urlError()"/>
+    <div class="grid-2">
+      <ea-input label="Service account (bind DN)" name="bindDn" autocomplete="off" [(ngModel)]="edit.form.bindDn"/>
+      <ea-input label="Service account password" name="bindPassword" type="password" autocomplete="new-password" [(ngModel)]="edit.form.bindPassword"
+        [hint]="hasPassword() ? 'Saved. Leave blank to keep it.' : null"/>
+    </div>
+    <ea-input label="Search base" name="searchBase" placeholder="OU=Staff,DC=example,DC=co,DC=tz" [required]="true" [(ngModel)]="edit.form.searchBase"
+      [error]="need(edit.form.searchBase, 'Enter where to look for people.')"/>
+    <div class="grid-2">
+      <ea-input label="Email attribute" name="emailAttribute" [(ngModel)]="edit.form.emailAttribute" hint="Usually mail or userPrincipalName."/>
+      <ea-select label="Role for new people" name="defaultRole" placeholder="None" [options]="roleOptions()" [(ngModel)]="edit.form.defaultRoleUid"/>
+    </div>
+    <ea-checkbox name="isActive" label="In use" sub="When off, these people can't sign in with their company password." [(ngModel)]="edit.form.isActive"/>
+    @if (edit.error()) { <p class="server-error" role="alert">{{ edit.error() }}</p> }
+    <div class="actions">
+      <ea-button variant="secondary" size="md" (pressed)="edit.close()">Cancel</ea-button>
+      <ea-button type="submit" size="md" [busy]="edit.saving()">Save</ea-button>
+    </div>
+  </form>
+</ea-dialog>

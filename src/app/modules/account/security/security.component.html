@@ -1,0 +1,70 @@
+<section class="card" aria-labelledby="mfa-heading">
+  <header>
+    <div><h2 id="mfa-heading">Two-factor sign-in</h2><p>A code from your phone, asked for after your password.</p></div>
+    <ea-status-chip [tone]="session()?.mfaEnabled ? 'green' : 'neutral'">{{ session()?.mfaEnabled ? 'On' : 'Off' }}</ea-status-chip>
+  </header>
+  @if (session()?.mfaEnabled) {
+    @if (newCodes().length) {
+      <pcw-recovery-codes [codes]="newCodes()"/>
+    } @else {
+      <p class="muted">{{ session()?.recoveryCodesRemaining ?? 0 }} recovery codes left.</p>
+    }
+    <div class="actions">
+      <ea-button variant="secondary" size="md" icon="refresh" (pressed)="askOtp('regenerate')">New recovery codes</ea-button>
+      <ea-button variant="ghost" size="md" (pressed)="askOtp('disable')">Turn off</ea-button>
+    </div>
+  } @else {
+    <pcw-mfa-setup (finished)="mfaFinished()"/>
+  }
+</section>
+
+<section class="card" aria-labelledby="sessions-heading">
+  <header>
+    <div><h2 id="sessions-heading">Where you're signed in</h2><p>Sign out anywhere you don't recognise.</p></div>
+    <ea-button variant="secondary" size="md" icon="logout" [disabled]="otherSessions() === 0" [busy]="busy() === 'all'" (pressed)="revokeOthers()">
+      Sign out other devices
+    </ea-button>
+  </header>
+  <ea-data-table label="Sessions" [columns]="sessionColumns" [rows]="sessionRows()" [loading]="sessionsLoading()" [error]="sessionsError()"
+                 emptyTitle="No active sessions" (retry)="loadSessions()" [rowActions]="sessionActions" (menuAction)="revoke($event.row)"/>
+</section>
+
+<section class="card" aria-labelledby="email-heading">
+  <header><div><h2 id="email-heading">Sign-in email</h2><p>Currently <strong>{{ access.profile()?.email }}</strong>.</p></div></header>
+  @if (session()?.pendingEmail || emailStep() === 'confirm') {
+    <form class="toolbar" (ngSubmit)="confirmEmail()" novalidate>
+      <ea-input class="grow" [label]="'Code sent to ' + (session()?.pendingEmail || newEmail())" name="emailOtp" autocomplete="one-time-code"
+                [disabled]="busy() === 'email'" [(ngModel)]="emailOtp" [error]="emailError()"/>
+      <ea-button type="submit" size="md" [busy]="busy() === 'email'" [disabled]="!emailOtp().trim()">Confirm new email</ea-button>
+    </form>
+  } @else {
+    <form class="toolbar" (ngSubmit)="requestEmail()" novalidate>
+      <ea-input class="grow" label="New email" type="email" name="newEmail" autocomplete="email" [disabled]="busy() === 'email'"
+                [(ngModel)]="newEmail" [error]="emailError()"/>
+      <ea-button type="submit" size="md" icon="mail" [busy]="busy() === 'email'" [disabled]="!newEmail().includes('@')">Send code</ea-button>
+    </form>
+  }
+</section>
+
+<section class="card" aria-labelledby="data-heading">
+  <header>
+    <div><h2 id="data-heading">Your data</h2><p>A copy of what Portico holds about you, as a JSON file.</p></div>
+    <ea-button variant="secondary" size="md" icon="download" [busy]="busy() === 'export'" (pressed)="exportData()">Download my data</ea-button>
+  </header>
+</section>
+
+<ea-dialog [open]="!!otpAction()" [width]="440" ariaLabel="Confirm with a two-factor code" (close)="otpAction.set(null)">
+  <ea-modal-header [title]="otpAction() === 'disable' ? 'Turn off two-factor sign-in' : 'New recovery codes'"
+                   sub="Enter the code from your authenticator app." (close)="otpAction.set(null)"/>
+  <form class="dialog-body" (ngSubmit)="submitOtp()" novalidate>
+    <ea-input label="Six-digit code" name="otp" autocomplete="one-time-code" [maxLength]="8" [disabled]="busy() === 'otp'"
+              [(ngModel)]="otp" [error]="otpError()"/>
+    @if (otpAction() === 'regenerate') { <p class="muted small">Your current recovery codes stop working.</p> }
+    <div class="actions">
+      <ea-button variant="secondary" size="md" (pressed)="otpAction.set(null)">Cancel</ea-button>
+      <ea-button type="submit" size="md" [busy]="busy() === 'otp'" [disabled]="otp().trim().length < 6">
+        {{ otpAction() === 'disable' ? 'Turn off' : 'Create new codes' }}
+      </ea-button>
+    </div>
+  </form>
+</ea-dialog>

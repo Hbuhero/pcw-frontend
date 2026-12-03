@@ -1,0 +1,22 @@
+@if (loading()) {
+  <p class="muted">Loading history…</p>
+} @else if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+} @else if (!entries().length) {
+  <p class="muted">No changes recorded for this record.</p>
+} @else {
+  <ol class="timeline">
+    @for (entry of entries(); track entry.uid) {
+      <li>
+        <details>
+          <summary>
+            <strong>{{ entry.action }}</strong>
+            <span>by {{ entry.actorName || entry.actorEmail || 'the system' }}</span>
+            <time [attr.datetime]="entry.createdAt">{{ dateTime(entry.createdAt) }}</time>
+          </summary>
+          <pcw-changes [changes]="$any(entry.changes)"/>
+        </details>
+      </li>
+    }
+  </ol>
+}

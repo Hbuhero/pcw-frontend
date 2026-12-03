@@ -1,0 +1,5 @@
+table { width:100%; border-collapse:collapse; font-size:13px; line-height:18px; table-layout:fixed; }
+th, td { padding:6px 8px; text-align:left; vertical-align:top; border-top:1px solid var(--color-border); overflow-wrap:anywhere; }
+thead th { border-top:0; color:var(--color-text-secondary); font-weight:600; font-size:12px; }
+tbody th { font-weight:500; width:30%; } .from { color:var(--color-text-secondary); text-decoration:line-through; text-decoration-color:var(--color-border); }
+.none { margin:0; color:var(--color-text-secondary); font-size:13px; }

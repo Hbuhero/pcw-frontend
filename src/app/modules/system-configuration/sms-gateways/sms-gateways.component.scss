@@ -1,0 +1,4 @@
+@use '../../../shared/components/admin/admin';
+@use '../config';
+
+.warn { color:var(--color-danger); }

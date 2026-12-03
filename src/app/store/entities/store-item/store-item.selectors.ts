@@ -1,7 +1,7 @@
 import {createSelector} from '@ngrx/store';
 
 import * as fromStoreItemReducer from './store-item.reducer';
-import {AppState} from "../../index";
+import {AppState} from "../..";
 import {StoreItemEntity} from "./store-item.model";
 
 export const currentState = (state: AppState) => (state[fromStoreItemReducer.storeItemsFeatureKey]);

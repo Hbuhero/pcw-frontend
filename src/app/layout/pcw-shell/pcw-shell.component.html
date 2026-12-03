@@ -1,0 +1,55 @@
+<a class="skip" href="#main-content" (click)="focusMain($event)">Skip to main content</a>
+<aside class="rail"><ea-sidebar [modules]="modules()" [prefix]="prefix()" [active]="context().key"/></aside>
+<div class="main">
+  <ea-top-bar>
+    <div left class="context">
+      <ea-icon-button class="menu-trigger" icon="menu" label="Open navigation" (pressed)="navOpen.set(true)"/>
+      <nav aria-label="Breadcrumb"><a [routerLink]="prefix() + '/dashboard'">Portico</a><span aria-hidden="true">/</span><span aria-current="page">{{ context().title }}</span></nav>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="header-button" [attr.aria-label]="theme.isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
+        [attr.title]="theme.isDark() ? 'Switch to light theme' : 'Switch to dark theme'" (click)="theme.toggle()">
+        <ea-icon [name]="theme.isDark() ? 'sun' : 'moon'" [size]="20" color="var(--color-text)"/>
+      </button>
+      @if (!preview()) { <pcw-notification-bell/> }
+      <div class="account">
+        <button type="button" class="account-trigger" [attr.title]="accountName()" [attr.aria-expanded]="accountOpen()" aria-controls="account-menu"
+          (click)="accountOpen.set(!accountOpen())">
+          @if (preview()) { <span class="preview-avatar" aria-hidden="true">P</span> } @else { <pcw-user-avatar [size]="32"/> }
+          <span class="account-name">{{ shortName() }}</span>
+          <ea-icon name="chevronDown" [size]="16" color="var(--color-text-secondary)"/>
+        </button>
+        @if (accountOpen()) {
+          <div id="account-menu" class="account-panel">
+            @if (preview()) {
+              <p>Development-only role preview</p>
+              <ea-button variant="secondary" (pressed)="changePreviewRole()">{{ role() === 'SUPER_ADMIN' ? 'Show data-entry view' : 'Show super-admin view' }}</ea-button>
+            } @else {
+              <div class="who">
+                <pcw-user-avatar [size]="40"/>
+                <div><strong>{{ accountName() }}</strong><span>{{ access.profile()?.email }}</span></div>
+              </div>
+              <ul class="menu">
+                <li><a [routerLink]="prefix() + '/admin/profile'" (click)="accountOpen.set(false)"><ea-icon name="user" [size]="18"/>My profile</a></li>
+                @if (access.profile()?.hasPassword !== false) {
+                  <li><button type="button" (click)="openChangePassword()"><ea-icon name="lock" [size]="18"/>Change password</button></li>
+                }
+                <li class="separator"><button type="button" class="danger" (click)="signOut()"><ea-icon name="logout" [size]="18"/>Log out</button></li>
+              </ul>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </ea-top-bar>
+  <main id="main-content" tabindex="-1">
+    @if (preview()) { <div class="preview-note">Development preview · Fictional data · No persistence</div> }
+    @if (!preview() && access.error()) { <div class="access-error" role="alert">{{ access.error() }} <ea-button variant="ghost" (pressed)="retryAccess()">Retry access check</ea-button></div> }
+    <div class="page-heading"><h1>{{ context().title }}</h1></div>
+    <router-outlet/>
+  </main>
+</div>
+<pcw-change-password-dialog [open]="passwordOpen()" (close)="passwordOpen.set(false)"/>
+<ea-drawer [open]="navOpen()" title="Navigation" side="left" [width]="280" (close)="navOpen.set(false)">
+  <ea-sidebar [modules]="modules()" [prefix]="prefix()" [active]="context().key" (select)="navOpen.set(false)"/>
+</ea-drawer>

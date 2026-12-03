@@ -1,0 +1,34 @@
+<section class="card stack">
+  <div class="toolbar">
+    <ea-checkbox class="grow" label="Unread only" [ngModel]="unreadOnly()" (ngModelChange)="setUnreadOnly($event)"/>
+    <ea-button variant="secondary" size="md" icon="check" [disabled]="inbox.unread() === 0" (pressed)="markAll()">Mark all as read</ea-button>
+  </div>
+  @if (list.error()) {
+    <p class="server-error" role="alert">{{ list.error() }} <button type="button" class="link" (click)="list.reload()">Retry</button></p>
+  } @else if (!list.loading() && !list.rows().length) {
+    <p class="muted empty">{{ unreadOnly() ? 'You have read everything.' : 'You have no notifications.' }}</p>
+  } @else {
+    <ul class="feed" [attr.aria-busy]="list.loading()">
+      @for (item of list.rows(); track item.uid) {
+        <li>
+          <button type="button" class="item" [class.unread]="!item.isRead" (click)="open(item)">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="copy">
+              <strong>{{ item.title || item.categoryName || 'Notification' }}</strong>
+              <span class="message">{{ item.message }}</span>
+            </span>
+            <time [attr.datetime]="item.createdAt" [title]="dateTime(item.createdAt)">{{ relativeTime(item.createdAt) }}</time>
+            @if (!item.isRead) { <span class="sr-only">Unread</span> }
+          </button>
+        </li>
+      }
+    </ul>
+    @if (list.total() > list.rows().length || list.page() > 1) {
+      <div class="actions pager">
+        <ea-button variant="ghost" size="md" [disabled]="list.page() <= 1" (pressed)="list.setPage(list.page() - 1)">Newer</ea-button>
+        <span class="muted small">Page {{ list.page() }} of {{ pages() }}</span>
+        <ea-button variant="ghost" size="md" [disabled]="list.page() >= pages()" (pressed)="list.setPage(list.page() + 1)">Older</ea-button>
+      </div>
+    }
+  }
+</section>

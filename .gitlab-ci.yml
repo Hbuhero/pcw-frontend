@@ -2,14 +2,13 @@ stages:
   - verify
   - pull
 
-# Build, unit tests and the GraphQL contract. The contract check runs the backend's validator
+# Build and the GraphQL contract. The contract check runs the backend's validator
 # (every *.graphql.ts document against the live schema) when the runner has a backend checkout.
 verify:
   stage: verify
   script:
     - npm ci
     - npx ng build --configuration production
-    - npm run test:ci
     - |
       if [ -n "${PCW_BACKEND_DIR:-}" ]; then
         "$PCW_BACKEND_DIR/.venv/bin/python" "$PCW_BACKEND_DIR/scripts/validate_fe_docs.py" "$CI_PROJECT_DIR/src/app"

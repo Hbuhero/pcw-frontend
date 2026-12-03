@@ -1,0 +1,63 @@
+<div class="toolbar">
+  <p class="intro grow">Text messages go out through the default gateway. Any setting left blank here is taken from the environment.</p>
+  <ea-button size="md" icon="plus" (pressed)="create()">Add gateway</ea-button>
+</div>
+@if (error()) { <p class="server-error" role="alert">{{ error() }}</p> }
+@else if (loading()) { <p class="muted">Loading…</p> }
+@else {
+  @for (g of gateways(); track g.uid) {
+    <section class="card record">
+      <div class="stack-sm">
+        <div class="title">
+          <strong>{{ g.name }}</strong>
+          @if (g.isDefault) { <ea-status-chip tone="green">Default</ea-status-chip> }
+          <ea-status-chip [tone]="g.isReady ? 'green' : 'amber'">{{ g.isReady ? 'Ready' : 'Not ready' }}</ea-status-chip>
+        </div>
+        <span class="muted small">{{ providerName(g.provider) }}@if (g.senderId) { · sends as {{ g.senderId }} }</span>
+        @if (g.missingSettings.length) { <span class="small warn">Missing: {{ g.missingSettings.join(', ') }}</span> }
+        @if (g.envFallbacks.length) { <span class="muted small">From the environment: {{ g.envFallbacks.join(', ') }}</span> }
+      </div>
+      <div class="actions">
+        <ea-button variant="ghost" size="sm" icon="trash" [busy]="busy() === g.uid" (pressed)="remove(g)">Delete</ea-button>
+        <ea-button variant="secondary" size="sm" icon="send" (pressed)="startTest(g)">Send a test</ea-button>
+        <ea-button variant="secondary" size="sm" icon="edit" (pressed)="open(g)">Edit</ea-button>
+      </div>
+    </section>
+  } @empty {
+    <ea-empty-data title="No SMS gateway saved" body="Text messages use the gateway set in the environment, if any."/>
+  }
+}
+
+<ea-dialog [open]="edit.open()" [width]="600" [ariaLabel]="edit.uid() ? 'Edit SMS gateway' : 'Add SMS gateway'" (close)="edit.close()">
+  <ea-modal-header [title]="edit.uid() ? 'Edit SMS gateway' : 'Add SMS gateway'" (close)="edit.close()"/>
+  <form class="dialog-body" (ngSubmit)="save()" novalidate>
+    <div class="grid-2">
+      <ea-input label="Name" name="name" [required]="true" [(ngModel)]="edit.form.name" [error]="edit.tried() && !edit.form.name.trim() ? 'Enter a name.' : null"/>
+      <ea-select label="Provider" name="provider" [required]="true" [options]="providerOptions()" [(ngModel)]="edit.form.provider"
+        [error]="edit.tried() && !edit.form.provider ? 'Choose a provider.' : null"/>
+    </div>
+    @for (f of fields; track f.key) {
+      <ea-input [label]="f.label" [name]="f.field" [type]="f.type" autocomplete="off" [(ngModel)]="$any(edit.form)[f.field]" [hint]="hint(f.key)"/>
+    }
+    <ea-input label="Username" name="username" autocomplete="off" [(ngModel)]="edit.form.username"/>
+    <ea-checkbox name="isDefault" label="Use for all text messages" [(ngModel)]="edit.form.isDefault"/>
+    @if (edit.error()) { <p class="server-error" role="alert">{{ edit.error() }}</p> }
+    <div class="actions">
+      <ea-button variant="secondary" size="md" (pressed)="edit.close()">Cancel</ea-button>
+      <ea-button type="submit" size="md" [busy]="edit.saving()">Save</ea-button>
+    </div>
+  </form>
+</ea-dialog>
+
+<ea-dialog [open]="!!testing()" [width]="440" ariaLabel="Send a test text" (close)="testing.set(null)">
+  <ea-modal-header title="Send a test text" [sub]="testing()?.name ?? null" (close)="testing.set(null)"/>
+  <form class="dialog-body" (ngSubmit)="sendTest()" novalidate>
+    <ea-input label="Phone number" name="phone" type="tel" placeholder="2557XXXXXXXX" [required]="true" [(ngModel)]="testPhone"
+      [error]="testTried() && !testPhone.trim() ? 'Enter a phone number.' : null"/>
+    <ea-textarea label="Message" name="message" [rows]="3" hint="Leave blank for the standard test message." [(ngModel)]="testMessage"/>
+    <div class="actions">
+      <ea-button variant="secondary" size="md" (pressed)="testing.set(null)">Cancel</ea-button>
+      <ea-button type="submit" size="md" icon="send" [busy]="sending()">Send</ea-button>
+    </div>
+  </form>
+</ea-dialog>

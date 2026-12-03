@@ -1,0 +1,20 @@
+<section class="card stack">
+  <pcw-tabs label="Activity" [options]="views" [active]="view()" (activeChange)="view.set($any($event))"/>
+  @switch (view()) {
+    @case ('logins') {
+      <ea-data-table label="Sign-ins" [columns]="loginColumns" [rows]="loginRows()" [loading]="logins.loading()" [error]="logins.error()"
+        [total]="logins.total()" [page]="logins.page()" [pageSize]="logins.size()" (pageChange)="logins.setPage($event)" (retry)="logins.reload()"
+        emptyTitle="No sign-ins yet"/>
+    }
+    @case ('security') {
+      <ea-data-table label="Security events" [columns]="eventColumns" [rows]="eventRows()" [loading]="events.loading()" [error]="events.error()"
+        [total]="events.total()" [page]="events.page()" [pageSize]="events.size()" (pageChange)="events.setPage($event)" (retry)="events.reload()"
+        emptyTitle="No security events"/>
+    }
+    @case ('changes') {
+      <ea-data-table label="Changes" [columns]="changeColumns" [rows]="changeRows()" [loading]="changes.loading()" [error]="changes.error()"
+        [total]="changes.total()" [page]="changes.page()" [pageSize]="changes.size()" (pageChange)="changes.setPage($event)" (retry)="changes.reload()"
+        emptyTitle="No changes recorded"/>
+    }
+  }
+</section>

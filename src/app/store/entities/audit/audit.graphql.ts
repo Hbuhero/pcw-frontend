@@ -5,7 +5,7 @@ export const AUDIT_LOG_FIELDS = `uid actorUid actorEmail actorName action entity
 export const AUDIT_STATS = gql`query AuditStats {
   getAuditStats { status code message data { actionsToday actionsTotal actorsToday loginsToday failedLoginsToday errorsToday unresolvedErrors } }
 }`;
-export const AUDIT_LOGS_PAGE = gql`query AuditLogsPage($searchDto: SearchDataDto!, $filtering: AuditLogFilterInput) {
+export const AUDIT_LOGS_PAGE = gql`query AuditLogsComponent($searchDto: SearchDataDto!, $filtering: AuditLogFilterInput) {
   getAuditLogsPageable(searchDto: $searchDto, filtering: $filtering) {
     status code message content { ${AUDIT_LOG_FIELDS} } page { number totalElements numberOfPages }
   }

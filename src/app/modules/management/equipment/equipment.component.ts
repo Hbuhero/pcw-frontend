@@ -1,5 +1,5 @@
 import {Component} from '@angular/core';
-import {ReferenceWorkspaceComponent} from '../../../shared/components/reference/reference-workspace.component';
+import {ReferenceWorkspaceComponent} from '../../../shared/components/reference/reference-workspace/reference-workspace.component';
 import {EQUIPMENT_API} from '../../../store/entities/equipment/equipment.graphql';
 
 @Component({

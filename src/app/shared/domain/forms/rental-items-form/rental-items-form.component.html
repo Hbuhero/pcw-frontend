@@ -1,0 +1,37 @@
+<form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" novalidate [attr.aria-busy]="busy()">
+  <p class="hint">Fields marked * are required.</p>
+  @if(issues().length) { <pcw-validation-summary [issues]="issues()" (focusField)="focus(nativeForm,$event)"/> }
+  @if(serverError()) { <p class="error" role="alert">{{ serverError() }}</p> }
+  @if(readonly()) { <p class="hint">View access · Operational actions are omitted.</p> }
+  <div class="fields">
+    <ea-select data-field="customerUid" label="Customer" formControlName="customerUid" [options]="customers()" [searchable]="true" [required]="true"
+      [readonly]="readonly()" [error]="headerError('customerUid')" (searchChange)="customerSearch.emit($event)"/>
+    <ea-input data-field="startDate" label="Rental start date" type="date" formControlName="startDate" [required]="true"
+      [readonly]="readonly()" [error]="headerError('startDate')"/>
+    <ea-select data-field="operatorPaymentMode" label="Operator payment arrangement" formControlName="operatorPaymentMode" [options]="paymentModes"
+      [readonly]="readonly()" [required]="true"/>
+  </div>
+  <section data-field="items"><h2>Equipment items</h2><p class="hint">Rates are supplied metadata, not negotiated amounts. Each item keeps its own operator and start date.</p>
+    @for(item of draftItems();track item.key;let i=$index) {
+      <div class="item" [formGroup]="item.form">
+        <div class="item-heading"><h3>Item {{ i + 1 }}</h3>
+          @if(!readonly()) { <ea-button variant="ghost" [disabled]="busy()" (pressed)="removeItem(item.key)">Remove item {{ i+1 }}</ea-button> }
+        </div>
+        <div class="fields">
+          <ea-select [attr.data-field]="item.key + '-equipmentUid'" label="Equipment" formControlName="equipmentUid"
+            [options]="equipmentOptions(item)" [searchable]="true" [required]="true" [readonly]="readonly()"
+            [error]="itemError(item,'equipmentUid')" (searchChange)="equipmentSearch.emit($event)"/>
+          <div class="rate"><span>Daily rate (read-only)</span><pcw-money [value]="equipment(item.form.controls.equipmentUid.value)?.dailyRate ?? null"
+            [currency]="equipment(item.form.controls.equipmentUid.value)?.currency || ''"/></div>
+          <ea-select [attr.data-field]="item.key + '-operatorUid'" label="Operator" formControlName="operatorUid" [options]="operators()" [required]="true"
+            [readonly]="readonly()" [error]="itemError(item,'operatorUid')"/>
+          <ea-input [attr.data-field]="item.key + '-startDate'" label="Item start date (optional)" type="date" formControlName="startDate" hint="Leave empty to use the rental start date."
+            [readonly]="readonly()" [error]="itemError(item,'startDate')"/>
+        </div>
+      </div>
+    } @empty { <p [class.error]="attempted()">Add at least one equipment item.</p> }
+    @if(!readonly()) { <ea-button variant="secondary" [disabled]="busy()" (pressed)="addItem()">Add equipment item</ea-button> }
+  </section>
+  <ea-textarea label="Notes (optional)" formControlName="notes" [readonly]="readonly()"/>
+  @if(!readonly()) { <ea-button type="submit" [busy]="busy()">{{ submitLabel() }}</ea-button> }
+</form>

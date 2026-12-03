@@ -1,0 +1,23 @@
+<section class="card stack">
+  <pcw-tabs label="Workflow activity" [options]="views" [active]="view()" (activeChange)="switchView($any($event))"/>
+  <div class="toolbar">
+    @if (workflowOptions().length > 1) {
+      <ea-select label="Workflow" placeholder="Any" [searchable]="true" [options]="workflowOptions()" [ngModel]="workflowUid()" (ngModelChange)="set(workflowUid, $event)"/>
+    }
+    @if (view() === 'items') {
+      <ea-select label="State" placeholder="Any" [options]="statusOptions" [ngModel]="status()" (ngModelChange)="set(status, $event)"/>
+      <ea-checkbox label="Overdue only" [ngModel]="overdue()" (ngModelChange)="set(overdue, $event)"/>
+    } @else {
+      <ea-select label="Action" placeholder="Any" [options]="actionOptions" [ngModel]="action()" (ngModelChange)="set(action, $event)"/>
+      <ea-input label="From" type="date" [ngModel]="from()" (ngModelChange)="set(from, $event)"/>
+      <ea-input label="To" type="date" [ngModel]="to()" (ngModelChange)="set(to, $event)"/>
+    }
+  </div>
+  @if (view() === 'items') {
+    <ea-data-table label="Records in workflows" [columns]="itemColumns" [rows]="itemRows()" [loading]="items.loading()" [error]="items.error()" (retry)="items.reload()"
+      [total]="items.total()" [page]="items.page()" [pageSize]="items.size()" (pageChange)="items.setPage($event)" emptyTitle="Nothing matches"/>
+  } @else {
+    <ea-data-table label="Workflow history" [columns]="eventColumns" [rows]="eventRows()" [loading]="events.loading()" [error]="events.error()" (retry)="events.reload()"
+      [total]="events.total()" [page]="events.page()" [pageSize]="events.size()" (pageChange)="events.setPage($event)" emptyTitle="Nothing matches"/>
+  }
+</section>

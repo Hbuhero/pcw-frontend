@@ -1,0 +1,20 @@
+<form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" novalidate [attr.aria-busy]="busy()">
+  <p class="hint">Fields marked * are required.</p>
+  @if(issues().length) { <pcw-validation-summary [issues]="issues()" (focusField)="focus(nativeForm,$event)"/> }
+  @if(serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  @if(readonly()) { <p class="hint">View access · Fields cannot be edited.</p> }
+  <div class="fields">
+    <ea-input data-field="code" label="Equipment code" formControlName="code" [required]="true" [readonly]="readonly()" [error]="error('code')"/>
+    <ea-input data-field="name" label="Equipment name" formControlName="name" [required]="true" [readonly]="readonly()" [error]="error('name')"/>
+    <ea-input data-field="dailyRate" label="Daily rate" formControlName="dailyRate" type="text" [required]="true" hint="Enter the exact amount using the selected currency’s precision."
+      [readonly]="readonly()" [error]="error('dailyRate')"/>
+    <ea-select data-field="currency" label="Currency" formControlName="currency" [options]="currencyOptions()"
+      [searchable]="true" [required]="true" [loading]="currenciesLoading()" placeholder="Choose a currency"
+      [readonly]="readonly() || currenciesLoading()" [error]="error('currency')"/>
+  </div>
+  <ea-textarea label="Description (optional)" formControlName="description" [readonly]="readonly()"/>
+  @if(!readonly()) { <div class="actions">
+    <ea-button type="submit" [busy]="busy()" [disabled]="currenciesLoading() || saveDisabled()">{{ submitLabel() }}</ea-button>
+    @if(showCancel()) { <ea-button variant="secondary" [disabled]="busy()" (pressed)="cancelled.emit()">Cancel</ea-button> }
+  </div> }
+</form>

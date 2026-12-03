@@ -1,6 +1,6 @@
 import {Component, EventEmitter, inject, Input, OnInit, Output, signal, ViewChild} from '@angular/core';
 import {ReferenceRow} from '../../../../shared/components/reference/reference-store.service';
-import {EquipmentFormComponent} from '../../../../shared/domain/forms/equipment-form.component';
+import {EquipmentFormComponent} from '../../../../shared/domain/forms/equipment-form/equipment-form.component';
 import {EquipmentDraft} from '../../../../store/entities/equipment/equipment.model';
 import {Currency} from '../../../../shared/domain/interfaces';
 import {CurrencyCatalogueService} from '../../../../shared/domain/currency-catalogue.service';
