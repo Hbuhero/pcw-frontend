@@ -1,5 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import {ActionButton} from "../../common/interfaces/global-interfaces";
+import {ActionButton} from "../interfaces/global-interfaces";
 
 @Pipe({
     name: 'showOtherButtons',

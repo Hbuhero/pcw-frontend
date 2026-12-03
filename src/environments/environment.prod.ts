@@ -1,4 +1,4 @@
-import { EnvInterface } from "../app/common/interfaces/global-interfaces";
+import { EnvInterface } from "../app/shared/interfaces/global-interfaces";
 
 export const environment: EnvInterface = {
   production: true,

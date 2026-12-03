@@ -1,5 +1,5 @@
-import {REGISTER_DEFINITIONS} from '../../../pcw/data/registers';
-import {ReferenceApi} from '../../../pcw/reference/reference-api.model';
+import {REGISTER_DEFINITIONS} from '../../../shared/domain/registers';
+import {ReferenceApi} from '../../../shared/components/reference/reference-api.model';
 import {StoreItemEntity} from '../store-item/store-item.model';
 import {CustomerInput} from './customer.model';
 

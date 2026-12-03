@@ -1,2 +1,2 @@
-import {Operator, OperatorFilterInput, OperatorInput} from '../../../pcw/interfaces/registers.interfaces';
+import {Operator, OperatorFilterInput, OperatorInput} from '../../../shared/domain/interfaces/registers.interfaces';
 export type {Operator, OperatorFilterInput, OperatorInput};

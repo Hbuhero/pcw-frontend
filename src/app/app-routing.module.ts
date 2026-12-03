@@ -2,9 +2,9 @@ import {NgModule} from '@angular/core';
 import {RouterModule, Routes} from '@angular/router';
 import {BeforeLoginGuard} from './guards/before-login.guard';
 import {AfterLoginGuard} from './guards/after-login.guard';
-import {PCW_SHELL_ROUTE, PCW_DEVELOPMENT_ROUTE} from './pcw/pcw.routes';
-import {LoginPage} from './pcw/pages/login.page';
-import {NotFoundPage} from './pcw/pages/status.pages';
+import {PCW_SHELL_ROUTE, PCW_DEVELOPMENT_ROUTE} from './app-routes.staff';
+import {LoginPage} from './guest/login.page';
+import {NotFoundPage} from './layout/status.pages';
 
 const routes: Routes = [
   {path: 'login', component: LoginPage, canActivate: [BeforeLoginGuard], title: 'Sign in · Portico Construction Works'},

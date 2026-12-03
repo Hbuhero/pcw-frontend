@@ -3,7 +3,7 @@ import {Injectable} from '@angular/core';
 import {MatDialog, MatDialogConfig, MatDialogRef} from '@angular/material/dialog';
 import moment from 'moment';
 import {BehaviorSubject, Observable} from "rxjs";
-import {OpenDialog} from "../common/interfaces/global-interfaces";
+import {OpenDialog} from "../shared/interfaces/global-interfaces";
 
 @Injectable({
   providedIn: 'root',

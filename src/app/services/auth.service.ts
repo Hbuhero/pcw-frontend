@@ -4,7 +4,7 @@ import {Injectable, inject} from '@angular/core';
 import {HttpClient, HttpHeaders, HttpParams} from '@angular/common/http';
 import {firstValueFrom} from 'rxjs';
 import {NotificationService} from './notification.service';
-import {AuthTokenModel} from '../common/interfaces/global-interfaces';
+import {AuthTokenModel} from '../shared/interfaces/global-interfaces';
 import {StorageService} from './storage.service';
 import {Router} from '@angular/router';
 import {Store} from '@ngrx/store';

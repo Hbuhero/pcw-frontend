@@ -29,7 +29,7 @@ import {TableConfiguration, UserTypesControl,} from './paginated-table-configura
 import {NotificationService} from '../../../../services/notification.service';
 import {GraphqlService} from '../../../../services/graphql.service';
 import {SettingsService} from '../../../../services/settings.service';
-import {AccountTypeEnum, BaseResponse,} from '../../../../common/interfaces/global-interfaces';
+import {AccountTypeEnum, BaseResponse,} from '../../../interfaces/global-interfaces';
 import {Action, Store} from '@ngrx/store';
 import {Actions, ofType} from '@ngrx/effects';
 import {StorageService} from '../../../../services/storage.service';
@@ -37,7 +37,7 @@ import _ from 'lodash';
 import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
 import {TableConf} from '../paginated-data-table-configs/paginated-data-table-configs.component';
 import {DataService} from '../../../../services/data.service';
-import {ActionButton} from '../../../../common/interfaces/data.interfaces';
+import {ActionButton} from '../../../interfaces/data.interfaces';
 import {FieldConfig} from '../../dynamic-forms-components/field.interface';
 import {ExportService} from '../../../../services/export.service';
 import {AppState} from "../../../../store";

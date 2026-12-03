@@ -33,7 +33,7 @@ import {FieldRequestInput} from "../../paginated-table/paginated-data-table/fiel
 import {GraphqlService} from "../../../../services/graphql.service";
 import {SettingsService} from "../../../../services/settings.service";
 import {fadeIn} from "../../../animations/router-animation";
-import {BaseResponse} from "../../../../common/interfaces/global-interfaces";
+import {BaseResponse} from "../../../interfaces/global-interfaces";
 
 @Component({
     selector: 'app-paginated-select',

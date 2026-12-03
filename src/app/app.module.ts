@@ -16,7 +16,7 @@ import {NgxPermissionsModule, NgxPermissionsService} from 'ngx-permissions';
 import {TranslateHttpLoader} from '@ngx-translate/http-loader';
 import {TranslateLoader, TranslateModule} from '@ngx-translate/core';
 import {CONFIGURATION_TOKEN} from './app.tokens';
-import {PcwAccessService} from './pcw/data/pcw-access.service';
+import {PcwAccessService} from './services/access.service';
 import {AuthService} from './services/auth.service';
 import {InactivityTimerService} from './services/inactivity-timer.service';
 import {provideNgxMask} from 'ngx-mask';

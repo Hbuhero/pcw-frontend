@@ -1,4 +1,4 @@
-import {AccountTypeEnum} from "../../../../common/interfaces/global-interfaces";
+import {AccountTypeEnum} from "../../../interfaces/global-interfaces";
 
 export interface TableConfiguration {
   tableColumns: TableColumn[];

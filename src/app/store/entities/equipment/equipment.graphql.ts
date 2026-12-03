@@ -1,9 +1,9 @@
 import gql from 'graphql-tag';
-import {REGISTER_DEFINITIONS} from '../../../pcw/data/registers';
-import {ReferenceApi} from '../../../pcw/reference/reference-api.model';
+import {REGISTER_DEFINITIONS} from '../../../shared/domain/registers';
+import {ReferenceApi} from '../../../shared/components/reference/reference-api.model';
 import {StoreItemEntity} from '../store-item/store-item.model';
 import {EquipmentInput} from './equipment.model';
-import {Currency} from '../../../pcw/interfaces';
+import {Currency} from '../../../shared/domain/interfaces';
 
 /** Serialize the selected catalogue model for the backend's currency-code input. */
 function currencyCode(value: Currency | string | null | undefined): string | null {

@@ -12,7 +12,7 @@ import {
   TENTHS,
   UNCOUNTABLE_WORDS
 } from "../shared/constants/data.constants";
-import {ValueType} from "../common/interfaces/data.interfaces";
+import {ValueType} from "../shared/interfaces/data.interfaces";
 
 @Injectable({
   providedIn: 'root',

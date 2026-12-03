@@ -1,5 +1,5 @@
 import {Component, inject, Input} from '@angular/core';
-import {ActionButton} from '../../../../common/interfaces/data.interfaces';
+import {ActionButton} from '../../../interfaces/data.interfaces';
 import {NotificationService} from '../../../../services/notification.service';
 
 /**

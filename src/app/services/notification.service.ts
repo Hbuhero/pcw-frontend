@@ -6,7 +6,7 @@ import {MatSnackBar, MatSnackBarConfig} from '@angular/material/snack-bar';
 import {MatDialog} from '@angular/material/dialog';
 import {ResponseCodeService} from './response-code.service';
 import moment from 'moment';
-import {DialogData} from '../common/interfaces/global-interfaces';
+import {DialogData} from '../shared/interfaces/global-interfaces';
 import {ConfirmService} from '../shared/ui/overlays/overlays.components';
 
 type SnackKind = 'ok' | 'warn' | 'bad' | 'info';
