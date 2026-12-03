@@ -1,51 +1,51 @@
 import {ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal, viewChild} from '@angular/core';
-import {FormsModule} from '@angular/forms';
+import {ComponentType} from '@angular/cdk/portal';
+import {ReactiveFormsModule} from '@angular/forms';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {ButtonComponent} from '../../../shared/ui/actions/actions.components';
-import {CheckboxComponent, InputComponent, RadioGroupComponent, SelectComponent, SelectOption, TextareaComponent} from '../../../shared/ui/forms/forms.components';
-import {ConfirmService, DialogComponent, ModalHeaderComponent} from '../../../shared/ui/overlays/overlays.components';
+import {MatButtonModule} from '@angular/material/button';
+import {MatFormFieldModule} from '@angular/material/form-field';
+import {MatIconModule} from '@angular/material/icon';
+import {MatSelectModule} from '@angular/material/select';
+import {SelectSearchComponent} from '../../../shared/components/select-search/select-search.component';
+import {SelectOption} from '../../../shared/interfaces/data.interfaces';
+import {optionSearch} from '../../../shared/helpers/option-search';
 import {AccessService} from '../../../services/access.service';
+import {DialogService} from '../../../services/dialog.service';
 import {ApiError} from '../../../services/api.service';
 import {RentalService} from '../data/rental.service';
 import {RentalPreview} from '../../../store/entities/rental/rental.model';
 import {RentalActionsComponent} from '../rental/actions/rental-actions.component';
 import {darDate} from '../../../shared/domain/operational-date';
 import {
-  BILLABLE, EquipmentChoice, MARK_CYCLE, MONTHS, RentalChoice, SheetDraft, SheetLine, SheetUnit, Worksheet,
-  addDays, dayLabel, draftSize, emptyDraft, extraKey, longDate, markKey, monthEnd, monthStart, parseIso, remarkKey, validIso,
+  BILLABLE, MARK_CYCLE, MONTHS, RentalChoice, SheetDraft, SheetLine, SheetUnit, Worksheet,
+  dayLabel, draftSize, emptyDraft, extraKey, longDate, markKey, monthEnd, monthStart, parseIso, remarkKey, validIso,
 } from '../../../shared/domain/worksheet.model';
 import {
   GridCell, SheetColumn, effective, extraHourRate, isOffHire, money, monthModel, offHireLabel, rateText, siteAt, tripDescription, unitLabel,
 } from '../../../shared/domain/worksheet-calc';
 import {WorksheetCommand, WorksheetService} from '../data/worksheet.service';
 import {WorksheetExportComponent} from './worksheet-export/worksheet-export.component';
+import {WorksheetDialogData, WorksheetDialogResult} from './dialogs/worksheet-dialog';
+import {MachineDialogComponent, MachineDialogData} from './dialogs/machine-dialog/machine-dialog.component';
+import {OffHireDialogComponent, OffHireDialogData} from './dialogs/off-hire-dialog/off-hire-dialog.component';
+import {TripDialogComponent, TripDialogData} from './dialogs/trip-dialog/trip-dialog.component';
+import {RemarkDialogComponent, RemarkDialogData} from './dialogs/remark-dialog/remark-dialog.component';
+import {ExtraHoursDialogComponent, ExtraHoursDialogData} from './dialogs/extra-hours-dialog/extra-hours-dialog.component';
+import {SiteMoveDialogComponent, SiteMoveDialogData} from './dialogs/site-move-dialog/site-move-dialog.component';
+import {ExportDialogComponent, ExportDialogData, ExportRequest} from './dialogs/export-dialog/export-dialog.component';
 
-type DialogKind = 'machine' | 'replace' | 'offHire' | 'backOnHire' | 'trip' | 'remark' | 'extRate' | 'extDay' | 'site' | 'save' | 'export';
-type Pending = {kind: 'export'} | {kind: 'print'} | {kind: 'rental'; uid: string} | null;
-interface DialogState {kind: DialogKind; title: string; sub?: string; line?: SheetLine; unit?: SheetUnit; date?: string; itemUid?: string | null; pending?: Pending;}
-interface DialogForm {
-  equipmentUid: string | null; dailyRate: string; startDate: string; lastDay: string; backDay: string;
-  tripCount: string; price: string; origin: string; destination: string; text: string; rate: string;
-  hours: string; dayPrice: string; siteChoice: string | null; newSite: string;
-  exportKind: 'report' | 'invoice'; withPrices: boolean; range: 'month' | 'rental' | 'custom'; from: string; to: string;
-}
 interface MenuState {column: SheetColumn; top: number; left: number;}
 interface MenuAction {label: string; tone?: 'danger'; run: () => void;}
 interface RentalMenuState {top: number; left: number;}
-
-const NEW_SITE = '__new__';
-const blankForm = (): DialogForm => ({
-  equipmentUid: null, dailyRate: '', startDate: '', lastDay: '', backDay: '', tripCount: '1', price: '', origin: '', destination: '',
-  text: '', rate: '', hours: '', dayPrice: '', siteChoice: NEW_SITE, newSite: '',
-  exportKind: 'report', withPrices: true, range: 'month', from: '', to: '',
-});
+/** The fields every work-sheet dialog gets from the page; each dialog's own data adds the rest. */
+type OwnData<D extends WorksheetDialogData> = Omit<D, 'sheet' | 'minDate'>;
 
 /**
  * The monthly work sheet: one rental, one month, every machine a column, every day a row.
  *
  * Grid taps and typed hours are kept as a draft and saved together ("Save changes"), so
- * marking a month is instant; anything entered in a dialog is saved when the dialog is
- * confirmed. Every write carries the sheet's revision, so two people editing the same
+ * marking a month is instant; each dialog (./dialogs) validates its own form and saves its one
+ * command when confirmed. Every write carries the sheet's revision, so two people editing the same
  * rental cannot silently overwrite each other — the second is asked to reload, and the
  * draft survives the reload.
  */
@@ -53,15 +53,15 @@ const blankForm = (): DialogForm => ({
   selector: 'pcw-work-log-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonComponent, InputComponent, SelectComponent, TextareaComponent, CheckboxComponent, RadioGroupComponent,
-    DialogComponent, ModalHeaderComponent, WorksheetExportComponent, RentalActionsComponent, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, SelectSearchComponent,
+    WorksheetExportComponent, RentalActionsComponent],
   templateUrl: './work-log.component.html',
   styleUrl: './work-log.component.scss',
 })
 export class WorkLogComponent {
   private readonly api = inject(WorksheetService);
   private readonly access = inject(AccessService);
-  private readonly confirm = inject(ConfirmService);
+  private readonly dialog = inject(DialogService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly rentalApi = inject(RentalService);
@@ -74,7 +74,6 @@ export class WorkLogComponent {
   protected readonly offHireLabel = offHireLabel;
   protected readonly dayLabel = dayLabel;
   protected readonly tripDescription = tripDescription;
-  protected readonly NEW_SITE = NEW_SITE;
 
   protected readonly today = darDate();
   /** Dialog entries are for the current month onward, as on paper. */
@@ -94,11 +93,6 @@ export class WorkLogComponent {
   protected readonly notice = signal<string | null>(null);
   protected readonly legendOpen = signal(false);
 
-  protected readonly dialog = signal<DialogState | null>(null);
-  protected readonly dialogBusy = signal(false);
-  protected readonly dialogError = signal<string | null>(null);
-  protected form: DialogForm = blankForm();
-  protected readonly equipment = signal<EquipmentChoice[]>([]);
   protected readonly menu = signal<MenuState | null>(null);
   /** The rental behind the sheet, for the hamburger menu's rental actions (managers only). */
   protected readonly rental = signal<RentalPreview | null>(null);
@@ -153,16 +147,8 @@ export class WorkLogComponent {
   protected readonly rentalOptions = computed<SelectOption<string>[]>(() => this.rentals().map(row => ({
     value: row.uid, label: row.title || row.reference, note: row.status === 'ENDED' ? 'Ended' : undefined,
   })));
-  protected readonly equipmentOptions = computed<SelectOption<string>[]>(() => this.equipment().map(row => ({
-    value: row.uid, label: `${row.code} — ${row.name}`, note: row.dailyRate === null ? undefined : `${row.currency || 'TZS'} ${money(row.dailyRate)}/day`,
-  })));
-  /** Every machine on the rental, for the lowbed dialog, with its state on the line. */
-  protected readonly tripEquipmentOptions = computed<SelectOption<string>[]>(() => (this.sheet()?.lines || []).flatMap(line => line.units.map(unit => ({
-    value: unit.equipmentUid, label: unitLabel(unit), note: unit.active ? 'Active' : unit.returnedOn ? 'Returned' : 'Inactive',
-  }))));
-  protected readonly siteOptions = computed<SelectOption<string>[]>(() => [
-    {value: NEW_SITE, label: 'Create new site'}, ...(this.sheet()?.sites || []).map(site => ({value: site, label: site})),
-  ]);
+  /** The picker lists the first page of rentals; typing asks the server for more. */
+  protected readonly rentalSearch = optionSearch(() => this.rentalOptions(), {selected: () => this.rentalUid(), remote: term => this.loadRentals(term)});
   protected readonly menuActions = computed<MenuAction[]>(() => {
     const menu = this.menu();
     return menu ? this.actionsFor(menu.column) : [];
@@ -183,7 +169,7 @@ export class WorkLogComponent {
   /** Route guard: leaving with unsaved grid edits asks first. */
   async canLeave(): Promise<boolean> {
     if (!this.unsaved()) return true;
-    return this.confirm.ask({title: 'Leave without saving?', message: `${this.unsaved()} unsaved change(s) on the work sheet will be lost.`,
+    return this.dialog.confirmation({title: 'Leave without saving?', message: `${this.unsaved()} unsaved change(s) on the work sheet will be lost.`,
       tone: 'rose', confirmLabel: 'Leave without saving', cancelLabel: 'Stay'});
   }
 
@@ -259,7 +245,7 @@ export class WorkLogComponent {
 
   protected async chooseRental(uid: string | null): Promise<void> {
     if (!uid || uid === this.rentalUid()) return;
-    if (this.unsaved()) { this.openDialog('save', {title: 'Save changes?', sub: 'Save this work sheet before opening another rental.', pending: {kind: 'rental', uid}}); return; }
+    if (this.unsaved() && !await this.saveFirst('Save this work sheet before opening another rental.', 'Discard and switch')) return;
     await this.switchRental(uid);
   }
 
@@ -380,11 +366,11 @@ export class WorkLogComponent {
   /** A stale revision reloads the saved sheet under the draft; anything else is shown. */
   private async failed(error: unknown, staleHint: string): Promise<void> {
     if (error instanceof ApiError && error.code === WorksheetService.STALE) {
-      await this.confirm.notify({title: 'Someone else changed this work sheet', message: `The latest version will be loaded. ${staleHint}`, tone: 'amber'});
+      await this.dialog.notify({title: 'Someone else changed this work sheet', message: `The latest version will be loaded. ${staleHint}`, tone: 'amber'});
       await this.reload();
       return;
     }
-    await this.confirm.notify({title: 'Could not save', message: (error as Error).message, tone: 'rose'});
+    await this.dialog.notify({title: 'Could not save', message: (error as Error).message, tone: 'rose'});
   }
 
   private flash(text: string): void {
@@ -394,80 +380,85 @@ export class WorkLogComponent {
 
   // ── Dialogs ───────────────────────────────────────────────────────────────
 
-  private openDialog(kind: DialogKind, state: Omit<DialogState, 'kind'>, form: Partial<DialogForm> = {}): void {
-    this.menu.set(null);
-    this.form = {...blankForm(), ...form};
-    this.dialogError.set(null);
-    this.dialog.set({kind, ...state});
+  /**
+   * Asked before leaving the grid with unsaved edits: save them, go on without them, or stay.
+   * Resolves true when the caller should go on.
+   */
+  private async saveFirst(message: string, skipLabel: string): Promise<boolean> {
+    const n = this.unsaved();
+    const choice = await this.dialog.choose<'skip'>({title: 'Save changes?', tone: 'amber', icon: 'save',
+      message: `${message} ${n} ${n === 1 ? 'change' : 'changes'} on the grid ${n === 1 ? 'is' : 'are'} not saved yet.`,
+      buttons: [{title: 'Cancel', value: false}, {title: skipLabel, value: 'skip'}, {title: 'Save changes', value: true}]});
+    if (choice === true) return this.save();
+    return choice === 'skip';
   }
 
-  protected closeDialog(): void { if (!this.dialogBusy()) this.dialog.set(null); }
-
-  protected async searchEquipment(search: string): Promise<void> {
-    try { this.equipment.set(await this.api.equipment(search)); } catch (error) { this.dialogError.set((error as Error).message); }
+  /** Open a work-sheet dialog for this sheet; on success reload and say what changed. */
+  private async openSheetDialog<D extends WorksheetDialogData>(component: ComponentType<unknown>, data: OwnData<D>, width = '560px'): Promise<void> {
+    const sheet = this.sheet();
+    if (!sheet) return;
+    this.menu.set(null); this.rentalMenu.set(null);
+    const result = await this.dialog.open<WorksheetDialogResult, D>({component, width, data: {...data, sheet, minDate: this.minDate} as D});
+    if (!result) return;
+    if ('stale' in result) { await this.failed(result.stale, 'Then try again.'); return; }
+    await this.reload();
+    this.flash(result.done);
   }
 
   protected openMachine(): void {
-    this.openDialog('machine', {title: 'Add a machine to this rental', sub: 'The machine gets its own rental line and daily rate.'},
-      {startDate: this.dialogStart()});
-    void this.searchEquipment('');
-  }
-
-  protected equipmentPicked(uid: string | null): void {
-    this.form.equipmentUid = uid;
-    const choice = this.equipment().find(row => row.uid === uid);
-    if (this.dialog()?.kind === 'machine' && choice?.dailyRate != null && !this.form.dailyRate) this.form.dailyRate = String(choice.dailyRate);
+    void this.openSheetDialog<MachineDialogData>(MachineDialogComponent, {mode: 'add', startDate: this.dialogStart(),
+      title: 'Add a machine to this rental', sub: 'The machine gets its own rental line and daily rate.'}, '600px');
   }
 
   protected openReplace(line: SheetLine, unit: SheetUnit): void {
-    this.openDialog('replace', {title: `Add a replacement for ${unitLabel(unit)}`, line, unit,
-      sub: `It joins the same rental line and is billed at ${this.rateFor(line) === null ? 'the agreed' : 'TZS ' + money(this.rateFor(line)!)} a day.`},
-    {startDate: this.dialogStart()});
-    void this.searchEquipment('');
+    void this.openSheetDialog<MachineDialogData>(MachineDialogComponent, {mode: 'replace', line, startDate: this.dialogStart(),
+      title: `Add a replacement for ${unitLabel(unit)}`,
+      sub: `It joins the same rental line and is billed at ${this.rateFor(line) === null ? 'the agreed' : 'TZS ' + money(this.rateFor(line)!)} a day.`}, '600px');
   }
 
   protected openOffHire(line: SheetLine): void {
-    this.openDialog('offHire', {title: `Record a return for ${unitLabel(line)}`, line,
-      sub: 'Days between the two dates are off hire and are not billed. Leave the second date empty if the machine has not come back yet.'},
-    {lastDay: this.dialogStart()});
+    void this.openSheetDialog<OffHireDialogData>(OffHireDialogComponent, {mode: 'return', line, lastDay: this.dialogStart(),
+      title: `Record a return for ${unitLabel(line)}`,
+      sub: 'Days between the two dates are off hire and are not billed. Leave the second date empty if the machine has not come back yet.'});
   }
 
   protected openBackOnHire(line: SheetLine): void {
     const open = this.sheet()!.offHires.find(row => row.itemUid === line.itemUid && !row.endDate);
-    this.openDialog('backOnHire', {title: `${unitLabel(line)} back on hire`, line,
-      sub: `Off hire since ${open ? dayLabel(open.startDate) : '—'}. Choose the day it is back on site.`}, {backDay: this.today});
+    void this.openSheetDialog<OffHireDialogData>(OffHireDialogComponent, {mode: 'back', line, backDay: this.today,
+      title: `${unitLabel(line)} back on hire`, sub: `Off hire since ${open ? dayLabel(open.startDate) : '—'}. Choose the day it is back on site.`}, '480px');
   }
 
   protected openTrip(date?: string): void {
-    this.openDialog('trip', {title: 'Log a lowbed trip', sub: 'Record the equipment, route, number of trips, and price per trip.'},
-      {startDate: date && date >= this.minDate ? date : this.dialogStart()});
+    void this.openSheetDialog<TripDialogData>(TripDialogComponent, {tripDate: date && date >= this.minDate ? date : this.dialogStart(),
+      title: 'Log a lowbed trip', sub: 'Record the equipment, route, number of trips, and price per trip.'}, '600px');
   }
 
   protected openRemark(cell: GridCell): void {
     if (!this.canEdit()) return;
     const itemUid = cell.column.line?.itemUid ?? null;
     const text = this.eff()!.remarks.get(remarkKey(itemUid, cell.date)) || '';
-    this.openDialog('remark', {title: text ? 'Edit day remark' : 'Add day remark', itemUid, date: cell.date,
-      sub: `${cell.column.line ? cell.column.line.name : 'Lowbed'} · ${longDate(cell.date)}`}, {text});
+    void this.openSheetDialog<RemarkDialogData>(RemarkDialogComponent, {itemUid, date: cell.date, text,
+      title: text ? 'Edit day remark' : 'Add day remark', sub: `${cell.column.line ? cell.column.line.name : 'Lowbed'} · ${longDate(cell.date)}`}, '480px');
   }
 
   protected openExtRate(line: SheetLine): void {
-    this.openDialog('extRate', {title: `Extra-hour price for ${unitLabel(line)}`, line,
-      sub: `Default: TZS ${rateText((this.rateFor(line) || 0) / 8)} per hour (daily rate ÷ 8). Enter a custom hourly price for this line, or leave it empty to use the default. Day charges still take priority.`},
-    {rate: line.extraHourRate === null ? '' : String(line.extraHourRate)});
+    void this.openSheetDialog<ExtraHoursDialogData>(ExtraHoursDialogComponent, {mode: 'rate', line,
+      rate: line.extraHourRate === null ? '' : String(line.extraHourRate), title: `Extra-hour price for ${unitLabel(line)}`,
+      sub: `Default: TZS ${rateText((this.rateFor(line) || 0) / 8)} per hour (daily rate ÷ 8). Enter a custom hourly price for this line, or leave it empty to use the default. Day charges still take priority.`}, '480px');
   }
 
   protected openExtDay(cell: GridCell): void {
     if (!this.canEdit() || cell.kind !== 'ext') return;
     if (this.unsaved()) {
-      void this.confirm.notify({title: 'Save the grid first', message: 'Save your changes, then set this day\'s extra-hours charge.', tone: 'amber'});
+      void this.dialog.notify({title: 'Save the grid first', message: 'Save your changes, then set this day\'s extra-hours charge.', tone: 'amber'});
       return;
     }
     const line = cell.column.line!;
     const saved = this.sheet()!.extraHours.find(row => row.itemUid === line.itemUid && row.workDate === cell.date);
-    this.openDialog('extDay', {title: `Extra hours on ${dayLabel(cell.date)}`, line, date: cell.date,
-      sub: `${unitLabel(line)} · enter the extra hours and one total charge for them. Leave the charge empty to use TZS ${rateText(extraHourRate(line, this.rateFor(line) || 0))} per hour.`},
-    {hours: saved ? String(saved.hours) : '', dayPrice: saved?.dayPrice == null ? '' : String(saved.dayPrice)});
+    void this.openSheetDialog<ExtraHoursDialogData>(ExtraHoursDialogComponent, {mode: 'day', line, date: cell.date,
+      hours: saved ? String(saved.hours) : '', dayPrice: saved?.dayPrice == null ? '' : String(saved.dayPrice),
+      title: `Extra hours on ${dayLabel(cell.date)}`,
+      sub: `${unitLabel(line)} · enter the extra hours and one total charge for them. Leave the charge empty to use TZS ${rateText(extraHourRate(line, this.rateFor(line) || 0))} per hour.`}, '520px');
   }
 
   protected extKey(event: KeyboardEvent, cell: GridCell): void {
@@ -475,14 +466,20 @@ export class WorkLogComponent {
   }
 
   protected openSite(line: SheetLine, unit: SheetUnit): void {
-    this.openDialog('site', {title: `Change site for ${unitLabel(unit)}`, line, unit,
-      sub: 'Choose the day the equipment moved. Its work mark for that day stays as entered.'},
-    {startDate: monthStart(this.year(), this.month()) < unit.startDate ? unit.startDate : monthStart(this.year(), this.month())});
+    const first = monthStart(this.year(), this.month());
+    void this.openSheetDialog<SiteMoveDialogData>(SiteMoveDialogComponent, {line, unit, movedOn: first < unit.startDate ? unit.startDate : first,
+      title: `Change site for ${unitLabel(unit)}`, sub: 'Choose the day the equipment moved. Its work mark for that day stays as entered.'});
   }
 
-  protected openExport(): void {
-    this.openDialog('export', {title: 'Export', sub: 'A printable monthly report or an invoice. In the print window, choose Save as PDF.'},
-      {withPrices: this.reportPrices(), from: monthStart(this.year(), this.month()), to: monthEnd(this.year(), this.month())});
+  protected async openExport(): Promise<void> {
+    this.menu.set(null); this.rentalMenu.set(null);
+    const request = await this.dialog.open<ExportRequest, ExportDialogData>({component: ExportDialogComponent, width: '520px',
+      data: {monthLabel: this.monthLabel(), withPrices: this.reportPrices(), from: monthStart(this.year(), this.month()), to: monthEnd(this.year(), this.month())}});
+    if (!request) return;
+    this.reportPrices.set(request.withPrices);
+    this.exportRequest = request;
+    if (this.unsaved() && !await this.saveFirst('Save the work sheet before exporting, so the export matches what is stored.', 'Export without saving')) return;
+    await this.showExport();
   }
 
   /** A dialog's default date: today in the current month, else the 1st of the shown month (never earlier than this month). */
@@ -491,109 +488,7 @@ export class WorkLogComponent {
     return first <= this.today ? this.today : first;
   }
 
-  private fail(message: string): void { this.dialogError.set(message); }
-
-  private async command(command: WorksheetCommand, done: string): Promise<void> {
-    const sheet = this.sheet();
-    if (!sheet) return;
-    this.dialogBusy.set(true); this.dialogError.set(null);
-    try {
-      await this.api.run(sheet, command);
-      this.dialogBusy.set(false); this.dialog.set(null);
-      await this.reload();
-      this.flash(done);
-    } catch (error) {
-      this.dialogBusy.set(false);
-      if (error instanceof ApiError && error.code === WorksheetService.STALE) { this.dialog.set(null); await this.failed(error, 'Then try again.'); }
-      else this.fail((error as Error).message);
-    }
-  }
-
-  protected async confirmDialog(): Promise<void> {
-    const state = this.dialog(), form = this.form;
-    if (!state || this.dialogBusy()) return;
-    const decimal = (value: string) => value.trim() !== '' && Number.isFinite(Number(value)) && Number(value) >= 0;
-    switch (state.kind) {
-      case 'machine': {
-        if (!form.equipmentUid) return this.fail('Choose the equipment to add.');
-        if (form.dailyRate.trim() && !decimal(form.dailyRate)) return this.fail('Enter a valid daily rate of 0 or more.');
-        if (!validIso(form.startDate) || form.startDate < this.minDate) return this.fail('Choose a start date in the current month or later.');
-        return this.command({field: 'addWorksheetMachine', input: {equipmentUid: form.equipmentUid, dailyRate: form.dailyRate.trim() || null, startDate: form.startDate}}, 'Machine added to the rental.');
-      }
-      case 'replace': {
-        if (!form.equipmentUid) return this.fail('Choose the replacement equipment.');
-        if (!validIso(form.startDate) || form.startDate < this.minDate) return this.fail('Choose a start date in the current month or later.');
-        return this.command({field: 'replaceWorksheetMachine', input: {itemUid: state.line!.itemUid, equipmentUid: form.equipmentUid, startDate: form.startDate}}, 'Replacement added.');
-      }
-      case 'offHire': {
-        if (!validIso(form.lastDay) || form.lastDay < this.minDate) return this.fail('Choose a last day in the current month or later.');
-        if (form.backDay && !validIso(form.backDay)) return this.fail('Choose a valid back-on-site date.');
-        if (form.backDay && addDays(form.backDay, -1) < addDays(form.lastDay, 1)) return this.fail('Back on site must be at least two days after the last day on site.');
-        return this.command({field: 'recordWorksheetOffHire', input: {itemUid: state.line!.itemUid, lastDayOnSite: form.lastDay, backOnSite: form.backDay || null}}, 'Return recorded.');
-      }
-      case 'backOnHire':
-        if (!validIso(form.backDay) || form.backDay < this.minDate) return this.fail('Choose a back-on-site date in the current month or later.');
-        return this.command({field: 'recordWorksheetBackOnHire', input: {itemUid: state.line!.itemUid, backOnSite: form.backDay}}, 'Back on hire recorded.');
-      case 'trip': {
-        const count = Number(form.tripCount);
-        if (!validIso(form.startDate) || form.startDate < this.minDate) return this.fail('Choose a trip date in the current month or later.');
-        if (!form.equipmentUid) return this.fail('Select rental equipment to ship.');
-        if (!Number.isSafeInteger(count) || count < 1) return this.fail('Enter a whole number of trips greater than zero.');
-        if (!decimal(form.price)) return this.fail('Enter a price per trip of 0 or more.');
-        if (!form.origin.trim() || !form.destination.trim()) return this.fail('Enter both the origin and destination.');
-        return this.command({field: 'logWorksheetTrip', input: {tripDate: form.startDate, equipmentUid: form.equipmentUid, tripCount: count,
-          pricePerTrip: form.price.trim(), origin: form.origin.trim(), destination: form.destination.trim()}}, 'Lowbed trip saved.');
-      }
-      case 'remark':
-        return this.command({field: 'setWorksheetRemark', input: {itemUid: state.itemUid ?? null, workDate: state.date!, text: form.text.trim()}},
-          form.text.trim() ? 'Remark saved.' : 'Remark removed.');
-      case 'extRate':
-        if (form.rate.trim() && !decimal(form.rate)) return this.fail('Enter an hourly price of 0 or more.');
-        return this.command({field: 'setWorksheetExtraHourRate', input: {itemUid: state.line!.itemUid, rate: form.rate.trim() || null}}, 'Extra-hour price saved.');
-      case 'extDay': {
-        const hours = Number(form.hours);
-        if (!form.hours.trim() || !Number.isFinite(hours) || hours <= 0 || hours > 16 || (hours * 2) % 1) return this.fail('Enter extra hours from 0.5 to 16 in half-hour steps.');
-        if (form.dayPrice.trim() && !decimal(form.dayPrice)) return this.fail('Enter a total charge for this day of 0 or more.');
-        return this.command({field: 'setWorksheetExtraHoursDay', input: {itemUid: state.line!.itemUid, workDate: state.date!, hours: form.hours.trim(), dayPrice: form.dayPrice.trim() || null}}, 'Day price saved.');
-      }
-      case 'site': {
-        const name = form.siteChoice === NEW_SITE ? form.newSite.trim() : form.siteChoice || '';
-        if (!validIso(form.startDate)) return this.fail('Choose a valid move date.');
-        if (!name) return this.fail('Enter a site name.');
-        return this.command({field: 'moveWorksheetSite', input: {itemUid: state.line!.itemUid, equipmentUid: state.unit!.equipmentUid, movedOn: form.startDate, siteName: name}}, 'Site change saved.');
-      }
-      case 'export': return this.startExport();
-      case 'save': return this.saveThenContinue(true);
-    }
-  }
-
-  protected async saveThenContinue(saveFirst: boolean): Promise<void> {
-    const pending = this.dialog()?.pending ?? null;
-    if (saveFirst) {
-      this.dialogBusy.set(true);
-      const ok = await this.save();
-      this.dialogBusy.set(false);
-      if (!ok) return;
-    }
-    this.dialog.set(null);
-    if (pending?.kind === 'rental') { if (!saveFirst) this.draft.set(emptyDraft()); await this.switchRental(pending.uid); }
-    if (pending?.kind === 'export') await this.showExport();
-    if (pending?.kind === 'print') this.print();
-  }
-
-  private async startExport(): Promise<void> {
-    const form = this.form;
-    if (form.exportKind === 'invoice' && form.range === 'custom' && (!validIso(form.from) || !validIso(form.to) || form.from > form.to)) {
-      return this.fail('Choose valid custom dates with From on or before To.');
-    }
-    this.reportPrices.set(form.withPrices);
-    this.exportRequest = {kind: form.exportKind, range: form.range, from: form.from, to: form.to};
-    if (this.unsaved()) { this.openDialog('save', {title: 'Save changes?', sub: 'Save the work sheet before exporting, so the export matches what is stored.', pending: {kind: 'export'}}); return; }
-    this.dialog.set(null);
-    await this.showExport();
-  }
-
-  private exportRequest: {kind: 'report' | 'invoice'; range: DialogForm['range']; from: string; to: string} = {kind: 'report', range: 'month', from: '', to: ''};
+  private exportRequest: ExportRequest = {kind: 'report', withPrices: true, range: 'month', from: '', to: ''};
 
   private async showExport(): Promise<void> {
     const request = this.exportRequest, sheet = this.sheet();
@@ -604,7 +499,7 @@ export class WorkLogComponent {
       if (request.range === 'custom') { from = request.from; to = request.to; }
       try {
         this.invoiceSheet.set(from === sheet.dateFrom && to === sheet.dateTo ? sheet : await this.api.load(sheet.rentalUid, from, to));
-      } catch (error) { await this.confirm.notify({title: 'Could not prepare the invoice', message: (error as Error).message, tone: 'rose'}); return; }
+      } catch (error) { await this.dialog.notify({title: 'Could not prepare the invoice', message: (error as Error).message, tone: 'rose'}); return; }
       const {y: fy} = parseIso(from), {y: ty} = parseIso(to);
       this.invoiceRange.set({from, to, label: request.range === 'month' ? this.monthLabel() : `${dayLabel(from)} ${fy} – ${dayLabel(to)} ${ty}`});
     }
@@ -670,23 +565,23 @@ export class WorkLogComponent {
   }
 
   private async removeUnit(line: SheetLine, unit: SheetUnit): Promise<void> {
-    const ok = await this.confirm.ask({title: `Remove ${unitLabel(unit)}?`, tone: 'rose', confirmLabel: 'Remove equipment',
+    const ok = await this.dialog.confirmation({title: `Remove ${unitLabel(unit)}?`, tone: 'rose', confirmLabel: 'Remove equipment',
       message: `Its marks and site moves on ${line.name} are deleted, and the machine it replaced continues the line.`});
     if (ok) await this.direct({field: 'removeWorksheetMachine', input: {itemUid: line.itemUid, equipmentUid: unit.equipmentUid}}, `${unitLabel(unit)} removed.`);
   }
 
   protected async deleteOffHire(line: SheetLine, uid: string, label: string): Promise<void> {
-    const ok = await this.confirm.ask({title: 'Delete this off-hire record?', message: `${label} for ${line.name}. Those days become ordinary days again.`, tone: 'rose', confirmLabel: 'Delete record'});
+    const ok = await this.dialog.confirmation({title: 'Delete this off-hire record?', message: `${label} for ${line.name}. Those days become ordinary days again.`, tone: 'rose', confirmLabel: 'Delete record'});
     if (ok) await this.direct({field: 'deleteWorksheetOffHire', input: {uid}}, 'Off-hire record deleted.');
   }
 
   protected async deleteTrip(uid: string, date: string): Promise<void> {
-    const ok = await this.confirm.ask({title: `Delete the trip on ${dayLabel(date)}?`, tone: 'rose', confirmLabel: 'Delete trip'});
+    const ok = await this.dialog.confirmation({title: `Delete the trip on ${dayLabel(date)}?`, tone: 'rose', confirmLabel: 'Delete trip'});
     if (ok) await this.direct({field: 'deleteWorksheetTrip', input: {uid}}, 'Trip deleted.');
   }
 
   protected async clearMonth(): Promise<void> {
-    const ok = await this.confirm.ask({title: `Clear ${this.monthLabel()}?`, tone: 'rose', confirmLabel: 'Clear month',
+    const ok = await this.dialog.confirmation({title: `Clear ${this.monthLabel()}?`, tone: 'rose', confirmLabel: 'Clear month',
       message: 'Deletes this month\'s day marks, extra hours, remarks, site moves and lowbed trips for this rental. Off-hire records and machines stay.'});
     if (!ok) return;
     const from = monthStart(this.year(), this.month()), to = monthEnd(this.year(), this.month());
@@ -706,8 +601,8 @@ export class WorkLogComponent {
     catch (error) { await this.failed(error, 'Then try again.'); }
   }
 
-  protected printFromPreview(): void {
-    if (this.unsaved()) { this.openDialog('save', {title: 'Save changes?', sub: 'Save the work sheet before printing.', pending: {kind: 'print'}}); return; }
+  protected async printFromPreview(): Promise<void> {
+    if (this.unsaved() && !await this.saveFirst('Save the work sheet before printing.', 'Print without saving')) return;
     this.print();
   }
 
@@ -719,9 +614,5 @@ export class WorkLogComponent {
   }
   protected offHires(line: SheetLine) { return this.sheet()!.offHires.filter(row => row.itemUid === line.itemUid).sort((a, b) => a.startDate.localeCompare(b.startDate)); }
   protected role(unit: SheetUnit, index: number): string { return unit.own ? 'Original' : `Replacement ${index}`; }
-  protected tripTotal(): string {
-    const count = Number(this.form.tripCount), price = Number(this.form.price);
-    return Number.isFinite(count) && Number.isFinite(price) && count > 0 && this.form.price !== '' ? `TZS ${money(count * price)}` : '—';
-  }
   protected trackCell = (_: number, cell: GridCell) => cell.key;
 }

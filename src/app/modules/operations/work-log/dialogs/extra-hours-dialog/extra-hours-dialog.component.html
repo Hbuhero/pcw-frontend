@@ -1,0 +1,28 @@
+<app-modal-header [title]="data.title" [sub]="data.sub ?? null"/>
+<form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" novalidate>
+  <mat-dialog-content>
+    @if (perDay) {
+      <div class="form-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Extra hours</mat-label>
+          <input matInput formControlName="hours" inputmode="decimal" required/>
+          <mat-error>{{ form.controls.hours | fieldError }}</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Total extra-hours charge (TZS)</mat-label>
+          <input matInput formControlName="dayPrice" inputmode="decimal" placeholder="Use hours × hourly price"/>
+          <mat-hint>Charged once for the day, whatever the hours.</mat-hint>
+          <mat-error>{{ form.controls.dayPrice | fieldError }}</mat-error>
+        </mat-form-field>
+      </div>
+    } @else {
+      <mat-form-field appearance="outline">
+        <mat-label>Price per extra hour (TZS)</mat-label>
+        <input matInput formControlName="rate" inputmode="decimal" placeholder="Use daily rate ÷ 8"/>
+        <mat-error>{{ form.controls.rate | fieldError }}</mat-error>
+      </mat-form-field>
+    }
+    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" [saveText]="perDay ? 'Save day price' : 'Save hourly price'" [savingData]="saving()" loadingMessage=""/>
+</form>

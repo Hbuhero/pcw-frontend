@@ -5,7 +5,7 @@
     <p>What needs attention today · {{ dateLabel() }} · Africa/Dar_es_Salaam</p>
   </div>
   <div class="header-actions">
-    <ea-button variant="secondary" (pressed)="refresh()">Refresh</ea-button>
+    <button mat-stroked-button type="button" (click)="refresh()">Refresh</button>
     @if(access.can('can_view_workdays')) { <a class="primary-action" [routerLink]="prefix() + '/work-logs'">Log Work <span aria-hidden="true">↗</span></a> }
   </div>
 </div>

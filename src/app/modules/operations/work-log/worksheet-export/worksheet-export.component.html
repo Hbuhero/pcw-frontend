@@ -1,12 +1,12 @@
 <div class="ex-wrap">
   <div class="ex-bar no-print">
-    <ea-button variant="secondary" size="md" icon="chevronLeft" (pressed)="back.emit()">Back to work sheet</ea-button>
+    <button mat-stroked-button type="button" (click)="back.emit()"><mat-icon svgIcon="chevronLeft"/>Back to work sheet</button>
     <div class="ex-bar-right">
       @if (kind() === 'report') {
         <label class="ex-check"><input type="checkbox" [checked]="withPrices()" (change)="withPricesChange.emit($any($event.target).checked)"/>Show prices</label>
       }
       <span class="ex-hint">In the print window, choose Save as PDF.</span>
-      <ea-button size="md" icon="print" (pressed)="print.emit()">Print / Save as PDF</ea-button>
+      <button mat-flat-button type="button" (click)="print.emit()"><mat-icon svgIcon="print"/>Print / Save as PDF</button>
     </div>
   </div>
 

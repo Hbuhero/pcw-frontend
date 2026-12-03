@@ -1,0 +1,14 @@
+<app-modal-header [title]="data.title" [sub]="data.sub ?? null"/>
+<form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" novalidate>
+  <mat-dialog-content>
+    <mat-form-field appearance="outline">
+      <mat-label>Remark</mat-label>
+      <textarea matInput formControlName="text" rows="4" [maxlength]="maxLength" placeholder="e.g. Worked at site B, operator changed"></textarea>
+      <mat-hint>Leave empty and save to remove the remark.</mat-hint>
+      <mat-hint align="end">{{ form.controls.text.value.length }} / {{ maxLength }}</mat-hint>
+      <mat-error>{{ form.controls.text | fieldError }}</mat-error>
+    </mat-form-field>
+    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" saveText="Save remark" [savingData]="saving()" loadingMessage=""/>
+</form>

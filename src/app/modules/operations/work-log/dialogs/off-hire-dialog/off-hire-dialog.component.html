@@ -1,0 +1,28 @@
+<app-modal-header [title]="data.title" [sub]="data.sub ?? null"/>
+<form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" novalidate>
+  <mat-dialog-content>
+    @if (returning) {
+      <div class="form-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Last day on site</mat-label>
+          <input matInput type="date" formControlName="lastDay" required [min]="data.minDate"/>
+          <mat-error>{{ form.controls.lastDay | fieldError }}</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Back on site (optional)</mat-label>
+          <input matInput type="date" formControlName="backDay" [min]="data.minDate"/>
+          <mat-error>{{ form.controls.backDay | fieldError }}</mat-error>
+        </mat-form-field>
+      </div>
+      <p class="field-note">Marks, extra hours, remarks and site moves on the off-hire days are cleared.</p>
+    } @else {
+      <mat-form-field appearance="outline">
+        <mat-label>Back on site</mat-label>
+        <input matInput type="date" formControlName="backDay" required [min]="data.minDate"/>
+        <mat-error>{{ form.controls.backDay | fieldError }}</mat-error>
+      </mat-form-field>
+    }
+    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" [saveText]="returning ? 'Record return' : 'Back on hire'" [savingData]="saving()" loadingMessage=""/>
+</form>

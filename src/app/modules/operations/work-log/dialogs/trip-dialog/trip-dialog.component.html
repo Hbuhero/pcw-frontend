@@ -1,0 +1,42 @@
+<app-modal-header [title]="data.title" [sub]="data.sub ?? null"/>
+<form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" novalidate>
+  <mat-dialog-content>
+    <div class="form-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>Trip date</mat-label>
+        <input matInput type="date" formControlName="tripDate" required [min]="data.minDate"/>
+        <mat-error>{{ form.controls.tripDate | fieldError }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Equipment being shipped</mat-label>
+        <mat-select formControlName="equipmentUid" required>
+          @for (o of machines; track o.value) { <mat-option [value]="o.value">{{ o.label }} · {{ o.note }}</mat-option> }
+        </mat-select>
+        <mat-error>{{ form.controls.equipmentUid | fieldError }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>No. of trips</mat-label>
+        <input matInput formControlName="tripCount" inputmode="numeric" required/>
+        <mat-error>{{ form.controls.tripCount | fieldError }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Price per trip (TZS)</mat-label>
+        <input matInput formControlName="price" inputmode="decimal" required/>
+        <mat-error>{{ form.controls.price | fieldError }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>From</mat-label>
+        <input matInput formControlName="origin" placeholder="Origin site" required/>
+        <mat-error>{{ form.controls.origin | fieldError }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>To</mat-label>
+        <input matInput formControlName="destination" placeholder="Destination site" required/>
+        <mat-error>{{ form.controls.destination | fieldError }}</mat-error>
+      </mat-form-field>
+    </div>
+    <p class="field-note">Trip total <strong>{{ total() }}</strong></p>
+    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" saveText="Save trip" [savingData]="saving()" loadingMessage=""/>
+</form>

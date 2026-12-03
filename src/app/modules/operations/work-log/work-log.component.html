@@ -21,8 +21,14 @@
       }
     </div>
     <div class="ws-pickers">
-      <ea-select class="rental-select" label="Rental" placeholder="Choose a rental"
-        [options]="rentalOptions()" [ngModel]="rentalUid()" (ngModelChange)="chooseRental($event)"/>
+      <mat-form-field class="rental-select" appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Rental</mat-label>
+        <!-- Bound one way: a switch can be cancelled from the save prompt, and the select must then show the open rental. -->
+        <mat-select #rentalSelect placeholder="Choose a rental" [value]="rentalUid()" (selectionChange)="chooseRental($event.value); rentalSelect.value = rentalUid()">
+          <mat-option><app-select-search [formControl]="rentalSearch.control" placeholderLabel="Search rentals"/></mat-option>
+          @for (o of rentalSearch.options(); track o.value) { <mat-option [value]="o.value">{{ o.label }}@if (o.note) { · {{ o.note }} }</mat-option> }
+        </mat-select>
+      </mat-form-field>
       <div class="month-nav" role="group" aria-label="Month">
         <button type="button" class="nav-btn" aria-label="Previous month" [disabled]="!canGoBack() || loading()" (click)="shiftMonth(-1)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -39,7 +45,7 @@
   </header>
 
   @if (loadError()) {
-    <div class="ws-alert" role="alert"><span>{{ loadError() }}</span><ea-button variant="secondary" size="md" (pressed)="reload()">Retry</ea-button></div>
+    <div class="ws-alert" role="alert"><span>{{ loadError() }}</span><button mat-stroked-button type="button" (click)="reload()">Retry</button></div>
   }
   @if (notice()) { <div class="ws-notice" role="status">{{ notice() }}</div> }
 
@@ -62,12 +68,12 @@
         {{ legendOpen() ? 'Hide key' : 'How to mark days' }}
       </button>
       <div class="ws-actions">
-        @if (canEdit()) { <ea-button variant="ghost" size="md" (pressed)="clearMonth()">Clear month</ea-button> }
+        @if (canEdit()) { <button mat-button type="button" (click)="clearMonth()">Clear month</button> }
         @if (canEdit() && sheet()?.status === 'ACTIVE') {
-          @if (canPrice()) { <ea-button variant="secondary" size="md" icon="plus" (pressed)="openMachine()">Add machine</ea-button> }
-          <ea-button variant="secondary" size="md" icon="plus" (pressed)="openTrip()">Log lowbed trip</ea-button>
+          @if (canPrice()) { <button mat-stroked-button type="button" (click)="openMachine()"><mat-icon svgIcon="plus"/>Add machine</button> }
+          <button mat-stroked-button type="button" (click)="openTrip()"><mat-icon svgIcon="plus"/>Log lowbed trip</button>
         }
-        <ea-button size="md" icon="download" (pressed)="openExport()">Export</ea-button>
+        <button mat-flat-button type="button" (click)="openExport()"><mat-icon svgIcon="download"/>Export</button>
       </div>
     </div>
 
@@ -285,13 +291,13 @@
   }
 
   <!-- Save bar: visible while there is something to save -->
-  @if ((unsaved() || saving()) && !dialog()) {
+  @if (unsaved() || saving()) {
     <div class="ws-savebar" role="region" aria-label="Unsaved changes">
       <span class="dot" aria-hidden="true"></span>
       <span class="savebar-text">{{ saving() ? 'Saving…' : unsaved() + (unsaved() === 1 ? ' unsaved change' : ' unsaved changes') }}</span>
       <div class="savebar-actions">
-        <ea-button variant="secondary" size="md" [disabled]="saving()" (pressed)="discard()">Discard</ea-button>
-        <ea-button size="md" [busy]="saving()" (pressed)="save()">Save changes</ea-button>
+        <button mat-stroked-button type="button" [disabled]="saving()" (click)="discard()">Discard</button>
+        <button mat-flat-button type="button" [disabled]="saving()" (click)="save()">{{ saving() ? 'Saving…' : 'Save changes' }}</button>
       </div>
     </div>
   }
@@ -324,119 +330,3 @@
   </div>
 }
 <pcw-rental-actions [rental]="rental()" [showButtons]="false" (changed)="rentalChanged()"/>
-
-<!-- One dialog host; the body depends on the kind -->
-<ea-dialog [open]="!!dialog()" [width]="dialog()?.kind === 'trip' || dialog()?.kind === 'machine' ? 600 : 480"
-  [ariaLabel]="dialog()?.title || 'Dialog'" [dismissable]="!dialogBusy()" (close)="closeDialog()">
-  @if (dialog(); as d) {
-    <ea-modal-header [title]="d.title" [sub]="d.sub || null" (close)="closeDialog()"/>
-  }
-  @if (dialog(); as d) {
-    <form class="dlg-body" (ngSubmit)="confirmDialog()" novalidate>
-      <button type="submit" class="sr-submit" tabindex="-1" aria-hidden="true"></button>
-      @switch (d.kind) {
-        @case ('machine') {
-          <ea-select label="Equipment" [required]="true" [searchable]="true" placeholder="Choose equipment" [options]="equipmentOptions()"
-            [ngModel]="form.equipmentUid" name="equipment" (ngModelChange)="equipmentPicked($event)" (searchChange)="searchEquipment($event)"
-            hint="The code and name come from the equipment register."/>
-          <div class="dlg-row">
-            <ea-input label="Daily rate (TZS)" type="number" min="0" step="1000" [(ngModel)]="form.dailyRate" name="dailyRate" hint="Prefilled from the equipment's catalogue rate."/>
-            <ea-input label="Start date" type="date" [required]="true" [min]="minDate" [(ngModel)]="form.startDate" name="startDate"/>
-          </div>
-        }
-        @case ('replace') {
-          <ea-select label="Replacement machine" [required]="true" [searchable]="true" placeholder="Choose equipment" [options]="equipmentOptions()"
-            [ngModel]="form.equipmentUid" name="equipment" (ngModelChange)="equipmentPicked($event)" (searchChange)="searchEquipment($event)"/>
-          <ea-input label="Start date" type="date" [required]="true" [min]="minDate" [(ngModel)]="form.startDate" name="startDate"
-            hint="From this day the replacement is the working machine on the line."/>
-        }
-        @case ('offHire') {
-          <div class="dlg-row">
-            <ea-input label="Last day on site" type="date" [required]="true" [min]="minDate" [(ngModel)]="form.lastDay" name="lastDay"/>
-            <ea-input label="Back on site (optional)" type="date" [min]="minDate" [(ngModel)]="form.backDay" name="backDay"/>
-          </div>
-          <p class="dlg-note">Marks, extra hours, remarks and site moves on the off-hire days are cleared.</p>
-        }
-        @case ('backOnHire') {
-          <ea-input label="Back on site" type="date" [required]="true" [min]="minDate" [(ngModel)]="form.backDay" name="backDay"/>
-        }
-        @case ('trip') {
-          <div class="dlg-row">
-            <ea-input label="Trip date" type="date" [required]="true" [min]="minDate" [(ngModel)]="form.startDate" name="tripDate"/>
-            <ea-select label="Equipment being shipped" [required]="true" placeholder="Select rental equipment" [options]="tripEquipmentOptions()"
-              [(ngModel)]="form.equipmentUid" name="tripEquipment"/>
-          </div>
-          <div class="dlg-row">
-            <ea-input label="No. of trips" type="number" min="1" step="1" [required]="true" [(ngModel)]="form.tripCount" name="tripCount"/>
-            <ea-input label="Price per trip (TZS)" type="number" min="0" step="1000" [required]="true" [(ngModel)]="form.price" name="price"/>
-          </div>
-          <div class="dlg-row">
-            <ea-input label="From" placeholder="Origin site" [required]="true" [(ngModel)]="form.origin" name="origin"/>
-            <ea-input label="To" placeholder="Destination site" [required]="true" [(ngModel)]="form.destination" name="destination"/>
-          </div>
-          <p class="dlg-total">Trip total <strong>{{ tripTotal() }}</strong></p>
-        }
-        @case ('remark') {
-          <ea-textarea label="Remark" [rows]="4" [maxLength]="1000" placeholder="e.g. Worked at site B, operator changed" [(ngModel)]="form.text" name="text"
-            hint="Leave empty and save to remove the remark."/>
-        }
-        @case ('extRate') {
-          <ea-input label="Price per extra hour (TZS)" type="number" min="0" step="any" [placeholder]="'Use daily rate ÷ 8'" [(ngModel)]="form.rate" name="rate"/>
-        }
-        @case ('extDay') {
-          <div class="dlg-row">
-            <ea-input label="Extra hours" type="number" min="0.5" max="16" step="0.5" [required]="true" [(ngModel)]="form.hours" name="hours"/>
-            <ea-input label="Total extra-hours charge (TZS)" type="number" min="0" step="any" placeholder="Use hours × hourly price" [(ngModel)]="form.dayPrice" name="dayPrice"
-              hint="Charged once for the day, whatever the hours."/>
-          </div>
-        }
-        @case ('site') {
-          <div class="dlg-row">
-            <ea-input label="Move date" type="date" [required]="true" [min]="d.unit?.startDate || null" [(ngModel)]="form.startDate" name="moveDate"/>
-            <ea-select label="Site" [options]="siteOptions()" placeholder="Choose a site" [(ngModel)]="form.siteChoice" name="site"/>
-          </div>
-          @if (form.siteChoice === NEW_SITE) {
-            <ea-input label="New site name" placeholder="e.g. Quarry North" [required]="true" [(ngModel)]="form.newSite" name="newSite"/>
-          }
-        }
-        @case ('export') {
-          <ea-radio-group label="What to export" [columns]="2" [(ngModel)]="form.exportKind" name="exportKind"
-            [options]="[{value: 'report', label: 'Monthly report', note: 'The work sheet for ' + monthLabel()}, {value: 'invoice', label: 'Invoice', note: 'Billed lines and totals'}]"/>
-          @if (form.exportKind === 'report') {
-            <ea-checkbox label="Show prices on the report" [(ngModel)]="form.withPrices" name="withPrices"/>
-          } @else {
-            <ea-select label="Invoice period" [(ngModel)]="form.range" name="range" placeholder="Choose a period"
-              [options]="[{value: 'month', label: 'This month · ' + monthLabel()}, {value: 'rental', label: 'Whole rental'}, {value: 'custom', label: 'Custom days'}]"/>
-            @if (form.range === 'custom') {
-              <div class="dlg-row">
-                <ea-input label="From" type="date" [(ngModel)]="form.from" name="from"/>
-                <ea-input label="To" type="date" [(ngModel)]="form.to" name="to"/>
-              </div>
-            }
-          }
-        }
-        @case ('save') {
-          <p class="dlg-note">{{ unsaved() }} {{ unsaved() === 1 ? 'change' : 'changes' }} on the grid {{ unsaved() === 1 ? 'is' : 'are' }} not saved yet.</p>
-        }
-      }
-      @if (dialogError()) { <p class="dlg-error" role="alert">{{ dialogError() }}</p> }
-    </form>
-  }
-  @if (dialog(); as d) {
-    <div class="dlg-foot" footer>
-      <ea-button variant="secondary" size="md" [disabled]="dialogBusy()" (pressed)="closeDialog()">Cancel</ea-button>
-      @if (d.kind === 'save') {
-        <ea-button variant="secondary" size="md" [disabled]="dialogBusy()" (pressed)="saveThenContinue(false)">
-          {{ d.pending?.kind === 'rental' ? 'Discard and switch' : d.pending?.kind === 'print' ? 'Print without saving' : 'Export without saving' }}</ea-button>
-      }
-      <ea-button size="md" [busy]="dialogBusy()" (pressed)="confirmDialog()">
-        @switch (d.kind) {
-          @case ('machine') { Add machine } @case ('replace') { Add replacement } @case ('offHire') { Record return }
-          @case ('backOnHire') { Back on hire } @case ('trip') { Save trip } @case ('remark') { Save remark }
-          @case ('extRate') { Save hourly price } @case ('extDay') { Save day price } @case ('site') { Save site change }
-          @case ('export') { Open preview } @case ('save') { Save changes }
-        }
-      </ea-button>
-    </div>
-  }
-</ea-dialog>

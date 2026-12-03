@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {Router, RouterLink} from '@angular/router';
 import {Store} from '@ngrx/store';
-import {ButtonComponent} from '../../../shared/ui/actions/actions.components';
+import {MatButtonModule} from '@angular/material/button';
 import {EQUIPMENT_CHOICES} from '../../../store/entities/rental/rental.graphql';
 import {WORK_PAGE,MISSING_PAGE} from '../../../store/entities/work-log/work-log.graphql';
 import {ApiService} from '../../../services/api.service';
@@ -20,7 +20,7 @@ const TZ = 'Africa/Dar_es_Salaam';
 
 @Component({
   selector:'pcw-dashboard', standalone:true, changeDetection:ChangeDetectionStrategy.OnPush,
-  imports:[RouterLink,ButtonComponent],
+  imports:[RouterLink,MatButtonModule],
   templateUrl:'./dashboard.component.html', styleUrl:'./dashboard.component.scss',
 })
 export class DashboardComponent {

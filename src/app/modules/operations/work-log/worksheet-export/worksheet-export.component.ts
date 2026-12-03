@@ -1,5 +1,6 @@
 import {ChangeDetectionStrategy, Component, computed, input, output} from '@angular/core';
-import {ButtonComponent} from '../../../../shared/ui/actions/actions.components';
+import {MatButtonModule} from '@angular/material/button';
+import {MatIconModule} from '@angular/material/icon';
 import {MONTHS, Worksheet} from '../../../../shared/domain/worksheet.model';
 import {Effective, invoice, money, reportModel} from '../../../../shared/domain/worksheet-calc';
 
@@ -10,7 +11,7 @@ import {Effective, invoice, money, reportModel} from '../../../../shared/domain/
 @Component({
   selector: 'pcw-worksheet-export',
   standalone: true,
-  imports: [ButtonComponent],
+  imports: [MatButtonModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './worksheet-export.component.html',
   styleUrl: './worksheet-export.component.scss',

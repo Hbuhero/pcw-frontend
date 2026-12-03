@@ -1,0 +1,36 @@
+<app-modal-header title="Export" sub="A printable monthly report or an invoice. In the print window, choose Save as PDF."/>
+<form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" novalidate>
+  <mat-dialog-content>
+    <mat-radio-group formControlName="kind" aria-label="What to export" class="export-kinds">
+      <mat-radio-button value="report">Monthly report<small class="radio-note">The work sheet for {{ data.monthLabel }}</small></mat-radio-button>
+      <mat-radio-button value="invoice">Invoice<small class="radio-note">Billed lines and totals</small></mat-radio-button>
+    </mat-radio-group>
+    @if (form.controls.kind.value === 'report') {
+      <mat-checkbox class="line" formControlName="withPrices">Show prices on the report</mat-checkbox>
+    } @else {
+      <mat-form-field appearance="outline">
+        <mat-label>Invoice period</mat-label>
+        <mat-select formControlName="range">
+          <mat-option value="month">This month · {{ data.monthLabel }}</mat-option>
+          <mat-option value="rental">Whole rental</mat-option>
+          <mat-option value="custom">Custom days</mat-option>
+        </mat-select>
+      </mat-form-field>
+      @if (form.controls.range.value === 'custom') {
+        <div class="form-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>From</mat-label>
+            <input matInput type="date" formControlName="from" required/>
+            <mat-error>{{ form.controls.from | fieldError }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>To</mat-label>
+            <input matInput type="date" formControlName="to" required/>
+            <mat-error>{{ form.controls.to | fieldError }}</mat-error>
+          </mat-form-field>
+        </div>
+      }
+    }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" saveText="Open preview" saveIcon="eye" loadingMessage=""/>
+</form>

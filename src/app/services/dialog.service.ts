@@ -131,6 +131,15 @@ export class DialogService {
     return result === true;
   }
 
+  /**
+   * More than yes/no: resolves with the value of the button pressed, or undefined if dismissed.
+   * `await dialog.choose<'save' | 'skip'>({title: 'Save changes?', buttons: [{title: 'Cancel'}, {title: 'Skip', value: 'skip'}, {title: 'Save', value: true}]})`
+   * The button whose value is `true` is drawn as the primary one.
+   */
+  choose<T>(input: DialogData & {buttons: DialogButtons[]}, config?: {width?: string}): Promise<T | true | undefined> {
+    return this.open<T | true, DialogData>({component: ConfirmationDialogComponent, data: input, width: config?.width ?? '480px', disableClose: false});
+  }
+
   /** Acknowledge-only notice with a single button. */
   notify(input: Omit<DialogData, 'cancelLabel' | 'buttons'>): Promise<boolean> {
     return this.confirmation({confirmLabel: 'Close', ...input, cancelLabel: null});

@@ -1,0 +1,34 @@
+<app-modal-header [title]="data.title" [sub]="data.sub ?? null"/>
+<form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" novalidate>
+  <mat-dialog-content>
+    <mat-form-field appearance="outline">
+      <mat-label>{{ adding ? 'Equipment' : 'Replacement machine' }}</mat-label>
+      <mat-select formControlName="equipmentUid" required>
+        <mat-option><app-select-search [formControl]="equipment.control" placeholderLabel="Search equipment"/></mat-option>
+        @for (o of equipment.options(); track o.value) {
+          <mat-option [value]="o.value">{{ o.label }}@if (o.note) { <small class="option-note"> · {{ o.note }}</small> }</mat-option>
+        }
+      </mat-select>
+      @if (adding) { <mat-hint>The code and name come from the equipment register.</mat-hint> }
+      <mat-error>{{ form.controls.equipmentUid | fieldError }}</mat-error>
+    </mat-form-field>
+    <div class="form-grid">
+      @if (adding) {
+        <mat-form-field appearance="outline">
+          <mat-label>Daily rate (TZS)</mat-label>
+          <input matInput formControlName="dailyRate" inputmode="decimal"/>
+          <mat-hint>Prefilled from the equipment's catalogue rate.</mat-hint>
+          <mat-error>{{ form.controls.dailyRate | fieldError }}</mat-error>
+        </mat-form-field>
+      }
+      <mat-form-field appearance="outline" [class.span-2]="!adding">
+        <mat-label>Start date</mat-label>
+        <input matInput type="date" formControlName="startDate" required [min]="data.minDate"/>
+        @if (!adding) { <mat-hint>From this day the replacement is the working machine on the line.</mat-hint> }
+        <mat-error>{{ form.controls.startDate | fieldError }}</mat-error>
+      </mat-form-field>
+    </div>
+    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" [saveText]="adding ? 'Add machine' : 'Add replacement'" [savingData]="saving()" loadingMessage=""/>
+</form>

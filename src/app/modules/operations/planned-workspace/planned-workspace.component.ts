@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {ActivatedRoute, RouterLink} from '@angular/router';
-import {EmptyDataComponent} from '../../../shared/ui/feedback/feedback.components';
+import {EmptyDataComponent} from '../../../shared/components/empty-data/empty-data.component';
 
 /** Honest P1 destinations for areas whose detailed UI and server contract are later phases. */
 @Component({

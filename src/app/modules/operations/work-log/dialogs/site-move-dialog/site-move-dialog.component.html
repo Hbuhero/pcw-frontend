@@ -1,0 +1,28 @@
+<app-modal-header [title]="data.title" [sub]="data.sub ?? null"/>
+<form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" novalidate>
+  <mat-dialog-content>
+    <div class="form-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>Move date</mat-label>
+        <input matInput type="date" formControlName="movedOn" required [min]="data.unit.startDate || null"/>
+        <mat-error>{{ form.controls.movedOn | fieldError }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Site</mat-label>
+        <mat-select formControlName="site">
+          <mat-option [value]="NEW_SITE">Create new site</mat-option>
+          @for (s of sites; track s) { <mat-option [value]="s">{{ s }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      @if (form.controls.site.value === NEW_SITE) {
+        <mat-form-field appearance="outline" class="span-2">
+          <mat-label>New site name</mat-label>
+          <input matInput formControlName="newSite" placeholder="e.g. Quarry North" required/>
+          <mat-error>{{ form.controls.newSite | fieldError }}</mat-error>
+        </mat-form-field>
+      }
+    </div>
+    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" saveText="Save site change" [savingData]="saving()" loadingMessage=""/>
+</form>
