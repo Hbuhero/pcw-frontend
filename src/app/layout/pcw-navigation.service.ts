@@ -13,6 +13,9 @@ export const PCW_NAVIGATION:NavModule[] = [
     {key:'customers',label:'Customer',icon:'users'},
     {key:'equipment',label:'Equipments',icon:'cpu'},
     {key:'operators',label:'Operators',icon:'user'}]},
+  {key:'administration',label:'Administration',icon:'shield',children:[
+    {key:'users',label:'Users',icon:'users',route:'admin/users'},
+    {key:'roles',label:'Roles and permissions',icon:'key',route:'admin/roles'}]},
   {key:'system-settings',label:'System settings',icon:'settings'},
 ];
 /** Local navigation only; no transport or permission fetching. */

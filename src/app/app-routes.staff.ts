@@ -67,6 +67,7 @@ function children(): Routes {
     {path:'profile',pathMatch:'full',redirectTo:'admin/profile'},
     {path:'admin/notifications',loadComponent:()=>import('./modules/account/notifications/notifications.page').then(m=>m.NotificationsPage),
       title:'Notifications · Portico',data:{title:'Notifications',navKey:'notifications'}},
+    {path:'admin',loadChildren:()=>import('./modules/user-management/user-management.routes').then(m=>m.USER_MANAGEMENT_ROUTES)},
     {path:'not-allowed',component:NotAllowedPage,title:'Not allowed · Portico',data:{title:'Not allowed'}},
     {path:'**',component:NotFoundPage,title:'Not found · Portico'},
   ];
