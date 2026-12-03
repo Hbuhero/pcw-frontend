@@ -1,5 +1,7 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {DataColumn, DataTableComponent, TabsComponent, TabOption} from '../../../shared/ui';
+import {MatTabsModule} from '@angular/material/tabs';
+import {DataTableComponent} from '../../../shared/components/data-table/data-table.component';
+import {DataColumn} from '../../../shared/components/data-table/data-table.model';
 import {ApiService} from '../../../services/api.service';
 import {pagedList} from '../../../shared/components/admin/paged-list';
 import {dateTime, enumLabel} from '../../../shared/helpers/format';
@@ -15,7 +17,7 @@ type View = 'logins' | 'security' | 'changes';
 @Component({
   selector: 'pcw-activity-page',
   standalone: true,
-  imports: [DataTableComponent, TabsComponent],
+  imports: [DataTableComponent, MatTabsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './activity.component.html',
   styleUrl: './activity.component.scss',
@@ -23,7 +25,7 @@ type View = 'logins' | 'security' | 'changes';
 export class ActivityComponent {
   private readonly api = inject(ApiService);
   protected readonly view = signal<View>('logins');
-  protected readonly views: TabOption[] = [{key: 'logins', label: 'Sign-ins'}, {key: 'security', label: 'Security events'}, {key: 'changes', label: 'Changes'}];
+  protected readonly views: Array<{key: View; label: string}> = [{key: 'logins', label: 'Sign-ins'}, {key: 'security', label: 'Security events'}, {key: 'changes', label: 'Changes'}];
 
   protected readonly logins = pagedList(request => this.api.page<Login>(MY_LOGIN_HISTORY, request), {size: 10});
   protected readonly events = pagedList(request => this.api.page<SecurityEvent>(MY_SECURITY_EVENTS, request), {size: 10});

@@ -1,0 +1,16 @@
+<app-modal-header [title]="action === 'disable' ? 'Turn off two-factor sign-in' : 'New recovery codes'"
+                  sub="Enter the code from your authenticator app."/>
+<form #nativeForm (ngSubmit)="submit(nativeForm)" novalidate>
+  <mat-dialog-content>
+    <mat-form-field appearance="outline" class="full">
+      <mat-label>Six-digit code</mat-label>
+      <input matInput [formControl]="otp" autocomplete="one-time-code" inputmode="numeric" maxlength="8" required/>
+      <mat-error>{{ otp | fieldError }}</mat-error>
+    </mat-form-field>
+    @if (action === 'regenerate') { <p class="muted">Your current recovery codes stop working.</p> }
+    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" [saveText]="action === 'disable' ? 'Turn off' : 'Create new codes'"
+                 [saveColor]="action === 'disable' ? 'warn' : 'primary'" [saveIcon]="action === 'disable' ? 'lock' : 'refresh'"
+                 [savingData]="saving()" loadingMessage=""/>
+</form>

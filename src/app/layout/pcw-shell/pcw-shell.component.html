@@ -31,7 +31,7 @@
           </div>
           <a mat-menu-item [routerLink]="prefix() + '/admin/profile'"><mat-icon svgIcon="user"/>My profile</a>
           @if (access.profile()?.hasPassword !== false) {
-            <button mat-menu-item type="button" (click)="passwordOpen.set(true)"><mat-icon svgIcon="lock"/>Change password</button>
+            <button mat-menu-item type="button" (click)="changePassword()"><mat-icon svgIcon="lock"/>Change password</button>
           }
           <mat-divider/>
           <button mat-menu-item type="button" class="danger" (click)="signOut()"><mat-icon svgIcon="logout"/>Log out</button>
@@ -48,4 +48,3 @@
     <router-outlet/>
   </main>
 </div>
-<pcw-change-password [open]="passwordOpen()" (close)="passwordOpen.set(false)"/>

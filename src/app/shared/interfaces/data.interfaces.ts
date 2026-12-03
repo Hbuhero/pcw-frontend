@@ -175,3 +175,11 @@ export type InputType = ('text' | 'email' | 'password' | 'number' | 'tel' | 'ran
   | 'select' | 'radio' | 'checkbox' | 'file' | 'url' | 'toggle' | 'date'
   )
 
+
+/** One choice in a mat-select, radio group or chip list. */
+export interface SelectOption<T = unknown> {
+  value: T;
+  label: string;
+  note?: string;
+  disabled?: boolean;
+}

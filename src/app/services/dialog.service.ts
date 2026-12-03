@@ -36,6 +36,14 @@ export interface DialogInput<D = unknown> {
   disableClose?: boolean;
 }
 
+/**
+ * A dialog component that implements this can refuse Escape while it is busy, e.g.
+ * `canClose = () => !this.saving();` so a half-sent save isn't abandoned.
+ */
+export interface DialogCloseGuard {
+  canClose(): boolean;
+}
+
 /** App-wide MatDialog defaults (provided as MAT_DIALOG_DEFAULT_OPTIONS in AppModule). */
 export const DIALOG_DEFAULTS: MatDialogConfig = {
   autoFocus: 'first-tabbable',
@@ -127,6 +135,10 @@ export class DialogService {
 
   /** disableClose switches Escape off along with the backdrop; this turns Escape back on. */
   private escapeCloses(ref: MatDialogRef<unknown, unknown>): void {
-    ref.keydownEvents().pipe(filter(e => e.key === 'Escape' && !e.defaultPrevented)).subscribe(() => ref.close());
+    ref.keydownEvents().pipe(filter(e => e.key === 'Escape' && !e.defaultPrevented)).subscribe(() => {
+      const guard = ref.componentInstance as Partial<DialogCloseGuard> | null;
+      if (guard?.canClose && !guard.canClose()) return;
+      ref.close();
+    });
   }
 }

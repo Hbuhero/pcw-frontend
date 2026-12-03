@@ -1,17 +1,39 @@
-<ea-dialog [open]="open()" [width]="560" ariaLabel="Edit personal details" [dismissable]="!saving()" (close)="close.emit()">
-  <ea-modal-header title="Edit personal details" sub="Your email has its own button: it needs a code to change." (close)="close.emit()"/>
-  <form (ngSubmit)="save()" novalidate>
-    <div class="grid">
-      <ea-input label="First name" name="firstName" autocomplete="given-name" [required]="true" [disabled]="saving()"
-                [(ngModel)]="form.firstName" [error]="touched() && !form.firstName.trim() ? 'Enter your first name.' : null"/>
-      <ea-input label="Middle name" name="middleName" autocomplete="additional-name" [disabled]="saving()" [(ngModel)]="form.middleName"/>
-      <ea-input label="Last name" name="lastName" autocomplete="family-name" [required]="true" [disabled]="saving()"
-                [(ngModel)]="form.lastName" [error]="touched() && !form.lastName.trim() ? 'Enter your last name.' : null"/>
-      <ea-input label="Phone" name="phone" type="tel" autocomplete="tel" [disabled]="saving()" [(ngModel)]="form.phone"/>
-      <ea-select label="Gender" name="gender" placeholder="Not specified" [options]="genders" [disabled]="saving()" [(ngModel)]="form.gender"/>
-      <ea-input label="Date of birth" name="dateOfBirth" type="date" autocomplete="bday" [disabled]="saving()" [(ngModel)]="form.dateOfBirth"/>
+<app-modal-header title="Edit personal details" sub="Your email has its own button: it needs a code to change."/>
+<form #nativeForm [formGroup]="form" (ngSubmit)="save(nativeForm)" novalidate>
+  <mat-dialog-content>
+    <div class="form-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>First name</mat-label>
+        <input matInput formControlName="firstName" autocomplete="given-name" required/>
+        <mat-error>{{ form.controls.firstName | fieldError }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Middle name</mat-label>
+        <input matInput formControlName="middleName" autocomplete="additional-name"/>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Last name</mat-label>
+        <input matInput formControlName="lastName" autocomplete="family-name" required/>
+        <mat-error>{{ form.controls.lastName | fieldError }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Phone</mat-label>
+        <input matInput type="tel" formControlName="phone" autocomplete="tel"/>
+        <mat-error>{{ form.controls.phone | fieldError }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Gender</mat-label>
+        <mat-select formControlName="gender" placeholder="Not specified">
+          <mat-option [value]="null">Not specified</mat-option>
+          @for (g of genders; track g.value) { <mat-option [value]="g.value">{{ g.label }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Date of birth</mat-label>
+        <input matInput type="date" formControlName="dateOfBirth" autocomplete="bday"/>
+      </mat-form-field>
     </div>
     @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
-    <ea-save-area type="submit" saveText="Save changes" cancelText="Cancel" [saving]="saving()" (cancel)="close.emit()"/>
-  </form>
-</ea-dialog>
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" saveText="Save changes" [savingData]="saving()" loadingMessage=""/>
+</form>

@@ -1,0 +1,4 @@
+<div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="clamped()">
+  <div class="fill" [style.width.%]="clamped()"></div>
+</div>
+@if (showLabel()) { <span class="label">{{ clamped() }}%</span> }

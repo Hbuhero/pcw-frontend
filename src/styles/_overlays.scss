@@ -41,3 +41,7 @@
 .account-menu .menu-note { margin: 8px 16px; font-size: 12px; color: var(--color-text-secondary); }
 .mat-mdc-menu-item.danger, .mat-mdc-menu-item.danger .mat-icon { color: var(--color-danger); }
 .mat-mdc-menu-item .mat-icon[svgIcon] { width: 18px; height: 18px; }
+
+// A dialog's <form> wraps content and save area; it must pass the flex column down.
+.pcw-dialog form { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.pcw-dialog .server-error { margin: 8px 0 0; color: var(--color-danger); font-size: 14px; }

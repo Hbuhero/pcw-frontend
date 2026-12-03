@@ -1,30 +1,28 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {
-  ButtonComponent, ConfirmService, DataColumn, DataTableComponent, DialogComponent, InputComponent, ModalHeaderComponent, StatusChipComponent,
-} from '../../../shared/ui';
+import {MatButton} from '@angular/material/button';
+import {MatIcon} from '@angular/material/icon';
+import {DataTableComponent} from '../../../shared/components/data-table/data-table.component';
+import {DataColumn} from '../../../shared/components/data-table/data-table.model';
+import {StatusChipComponent} from '../../../shared/components/status-chip/status-chip.component';
+import {DialogService} from '../../../services/dialog.service';
+import {ChangeEmailComponent} from '../my-profile/change-email/change-email.component';
+import {MfaCodeAction, MfaCodeDialogComponent, MfaCodeResult} from './mfa-code-dialog/mfa-code-dialog.component';
 import {ApiService, errorMessage} from '../../../services/api.service';
 import {AccessService} from '../../../services/access.service';
 import {NotificationService} from '../../../services/notification.service';
 import {MfaSetupComponent} from '../../../layout/account/mfa-setup/mfa-setup.component';
 import {RecoveryCodesComponent} from '../../../layout/account/recovery-codes/recovery-codes.component';
 import {dateTime, saveBlob} from '../../../shared/helpers/format';
-import {
-  DISABLE_MFA, EXPORT_MY_DATA, MY_SESSIONS, REGENERATE_MFA_RECOVERY_CODES, REVOKE_ALL_MY_SESSIONS, REVOKE_MY_SESSION,
-} from '../../../store/entities/account/account.graphql';
+import {EXPORT_MY_DATA, MY_SESSIONS, REVOKE_ALL_MY_SESSIONS, REVOKE_MY_SESSION} from '../../../store/entities/account/account.graphql';
 
 interface Session {
   id: string; created: string; expires: string; ipAddress: string; browser: string; os: string; device: string;
   provider: string; label: string; isCurrent: boolean;
 }
-type OtpAction = 'disable' | 'regenerate';
-
-import {ChangeEmailComponent} from '../my-profile/change-email/change-email.component';
 @Component({
   selector: 'pcw-security-page',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, DataTableComponent, DialogComponent, InputComponent, ModalHeaderComponent, StatusChipComponent,
-    MfaSetupComponent, RecoveryCodesComponent, ChangeEmailComponent],
+  imports: [MatButton, MatIcon, DataTableComponent, StatusChipComponent, MfaSetupComponent, RecoveryCodesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './security.component.html',
   styleUrl: './security.component.scss',
@@ -33,7 +31,7 @@ export class SecurityComponent {
   protected readonly access = inject(AccessService);
   private readonly api = inject(ApiService);
   private readonly toast = inject(NotificationService);
-  private readonly confirm = inject(ConfirmService);
+  private readonly dialog = inject(DialogService);
   protected readonly session = this.access.session;
 
   protected readonly sessions = signal<Session[]>([]);
@@ -52,10 +50,8 @@ export class SecurityComponent {
   protected readonly sessionActions = (row: {session: Session}) =>
     row.session.isCurrent ? [] : [{key: 'revoke', label: 'Sign out'}];
 
-  protected readonly busy = signal<'all' | 'export' | 'otp' | null>(null);
-  protected readonly emailOpen = signal(false);
-  protected readonly otpAction = signal<OtpAction | null>(null); protected readonly otp = signal('');
-  protected readonly otpError = signal<string | null>(null); protected readonly newCodes = signal<string[]>([]);
+  protected readonly busy = signal<'all' | 'export' | null>(null);
+  protected readonly newCodes = signal<string[]>([]);
 
   constructor() { void this.access.ensureLoaded(); void this.loadSessions(); }
 
@@ -73,7 +69,7 @@ export class SecurityComponent {
   }
 
   protected async revokeOthers(): Promise<void> {
-    if (!await this.confirm.ask({title: 'Sign out other devices?', message: 'Every other browser and device will need to sign in again.', confirmLabel: 'Sign out others'})) return;
+    if (!await this.dialog.confirmation({title: 'Sign out other devices?', message: 'Every other browser and device will need to sign in again.', confirmLabel: 'Sign out others'})) return;
     this.busy.set('all');
     try {
       const {message} = await this.api.run(REVOKE_ALL_MY_SESSIONS, {includeCurrent: false});
@@ -83,21 +79,15 @@ export class SecurityComponent {
 
   protected async mfaFinished(): Promise<void> { await this.access.refresh(); this.toast.successSnackbar('Two-factor sign-in is on.'); }
 
-  protected askOtp(action: OtpAction): void { this.otp.set(''); this.otpError.set(null); this.newCodes.set([]); this.otpAction.set(action); }
+  protected changeEmail(): void { this.dialog.openModal({component: ChangeEmailComponent, width: '460px'}); }
 
-  protected async submitOtp(): Promise<void> {
-    const action = this.otpAction(); if (!action || this.busy()) return;
-    this.busy.set('otp'); this.otpError.set(null);
-    try {
-      if (action === 'disable') {
-        const {message} = await this.api.run(DISABLE_MFA, {otp: this.otp().trim()});
-        this.toast.successSnackbar(message);
-      } else {
-        const result = await this.api.save<{recoveryCodes: string[]}>(REGENERATE_MFA_RECOVERY_CODES, {otp: this.otp().trim()});
-        this.newCodes.set(result.recoveryCodes ?? []);
-      }
-      this.otpAction.set(null); await this.access.refresh();
-    } catch (e) { this.otpError.set(errorMessage(e)); } finally { this.busy.set(null); }
+  /** Turning MFA off or replacing the recovery codes both need a fresh code from the app. */
+  protected async confirmWithCode(action: MfaCodeAction): Promise<void> {
+    this.newCodes.set([]);
+    const result = await this.dialog.open<MfaCodeResult, MfaCodeAction>({component: MfaCodeDialogComponent, data: action, width: '440px'});
+    if (result === undefined) return;
+    if (Array.isArray(result)) this.newCodes.set(result);
+    await this.access.refresh();
   }
 
   protected async exportData(): Promise<void> {

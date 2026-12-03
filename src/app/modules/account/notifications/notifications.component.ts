@@ -1,7 +1,8 @@
 import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
 import {Router} from '@angular/router';
-import {ButtonComponent, CheckboxComponent} from '../../../shared/ui';
-import {FormsModule} from '@angular/forms';
+import {MatButton} from '@angular/material/button';
+import {MatIcon} from '@angular/material/icon';
+import {MatSlideToggle} from '@angular/material/slide-toggle';
 import {ApiService} from '../../../services/api.service';
 import {InboxItem, NotificationInboxService} from '../../../services/notification-inbox.service';
 import {pagedList} from '../../../shared/components/admin/paged-list';
@@ -12,7 +13,7 @@ import {MY_NOTIFICATIONS} from '../../../store/entities/notification/notificatio
 @Component({
   selector: 'pcw-notifications-page',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, CheckboxComponent],
+  imports: [MatButton, MatIcon, MatSlideToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.scss',

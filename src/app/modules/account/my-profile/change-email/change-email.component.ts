@@ -1,74 +1,69 @@
-import {ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {DialogComponent, InputComponent, ModalHeaderComponent, SaveAreaComponent} from '../../../../shared/ui';
+import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
+import {AbstractControl, FormControl, ValidationErrors, Validators} from '@angular/forms';
+import {MatDialogRef} from '@angular/material/dialog';
+import {DIALOG_FORM_IMPORTS} from '../../../../shared/material-module/form-imports';
+import {AppValidators} from '../../../../shared/validators/input-validators';
+import {readyToSubmit} from '../../../../shared/helpers/forms';
 import {AccessService} from '../../../../services/access.service';
 import {ApiService, errorMessage} from '../../../../services/api.service';
+import {DialogCloseGuard} from '../../../../services/dialog.service';
 import {NotificationService} from '../../../../services/notification.service';
 import {CONFIRM_EMAIL_CHANGE, REQUEST_EMAIL_CHANGE} from '../../../../store/entities/account/account.graphql';
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Change the sign-in email in two steps: send a code to the new address, then confirm it. A change
  * already waiting for its code (session.pendingEmail) opens straight on the second step.
+ * Closes with true once the new address is confirmed.
  */
 @Component({
   selector: 'pcw-change-email',
   standalone: true,
-  imports: [FormsModule, DialogComponent, InputComponent, ModalHeaderComponent, SaveAreaComponent],
+  imports: [...DIALOG_FORM_IMPORTS],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './change-email.component.html',
   styleUrl: './change-email.component.scss',
 })
-export class ChangeEmailComponent {
+export class ChangeEmailComponent implements DialogCloseGuard {
   private readonly access = inject(AccessService);
   private readonly api = inject(ApiService);
   private readonly toast = inject(NotificationService);
-  readonly open = input(false);
-  readonly close = output<void>();
+  private readonly ref = inject(MatDialogRef<ChangeEmailComponent, boolean>);
 
   protected readonly currentEmail = computed(() => this.access.profile()?.email ?? '');
-  protected readonly step = signal<'request' | 'confirm'>('request');
-  protected readonly newEmail = signal('');
-  protected readonly code = signal('');
-  protected readonly touched = signal(false);
+  protected readonly step = signal<'request' | 'confirm'>(this.access.session()?.pendingEmail ? 'confirm' : 'request');
+  protected readonly newEmail = new FormControl('', {nonNullable: true,
+    validators: [Validators.required, AppValidators.email, control => this.notCurrent(control)]});
+  protected readonly code = new FormControl('', {nonNullable: true, validators: [AppValidators.requiredText, Validators.maxLength(8)]});
   protected readonly saving = signal(false);
   protected readonly serverError = signal<string | null>(null);
-  protected readonly sentTo = computed(() => this.access.session()?.pendingEmail || this.newEmail().trim());
+  private readonly requestedFor = signal('');
+  protected readonly sentTo = computed(() => this.access.session()?.pendingEmail || this.requestedFor());
 
-  constructor() {
-    effect(() => {
-      const open = this.open();
-      untracked(() => {
-        this.newEmail.set(''); this.code.set(''); this.touched.set(false); this.serverError.set(null);
-        this.step.set(open && this.access.session()?.pendingEmail ? 'confirm' : 'request');
-      });
-    });
+  canClose = (): boolean => !this.saving();
+
+  private notCurrent(control: AbstractControl): ValidationErrors | null {
+    const value = String(control.value ?? '').trim().toLowerCase();
+    return value && value === this.currentEmail().toLowerCase() ? {server: 'That is already your email address'} : null;
   }
 
-  protected emailError(): string | null {
-    if (!this.touched()) return null;
-    const value = this.newEmail().trim();
-    if (!EMAIL.test(value)) return 'Enter an email address.';
-    return value.toLowerCase() === this.currentEmail().toLowerCase() ? 'That is already your email address.' : null;
-  }
-
-  protected async submit(): Promise<void> {
+  protected async submit(form: HTMLElement): Promise<void> {
     if (this.saving()) return;
-    this.touched.set(true); this.serverError.set(null);
-    if (this.step() === 'request' ? this.emailError() : !this.code().trim()) return;
+    this.serverError.set(null);
+    const control = this.step() === 'request' ? this.newEmail : this.code;
+    if (!readyToSubmit(control, form)) return;
     this.saving.set(true);
     try {
       if (this.step() === 'request') {
-        const {message} = await this.api.run(REQUEST_EMAIL_CHANGE, {newEmail: this.newEmail().trim()});
-        this.toast.successSnackbar(message); this.step.set('confirm'); this.touched.set(false);
+        const email = this.newEmail.value.trim();
+        const {message} = await this.api.run(REQUEST_EMAIL_CHANGE, {newEmail: email});
+        this.toast.successSnackbar(message); this.requestedFor.set(email); this.step.set('confirm');
       } else {
-        const {message} = await this.api.run(CONFIRM_EMAIL_CHANGE, {otp: this.code().trim()});
-        this.toast.successSnackbar(message); await this.access.refresh(); this.close.emit();
+        const {message} = await this.api.run(CONFIRM_EMAIL_CHANGE, {otp: this.code.value.trim()});
+        this.toast.successSnackbar(message); await this.access.refresh(); this.ref.close(true);
       }
     } catch (e) { this.serverError.set(errorMessage(e)); } finally { this.saving.set(false); }
   }
 
   /** Back to the first step, to send the code to a different address. */
-  protected restart(): void { this.step.set('request'); this.code.set(''); this.touched.set(false); this.serverError.set(null); }
+  protected restart(): void { this.step.set('request'); this.code.reset(); this.serverError.set(null); }
 }

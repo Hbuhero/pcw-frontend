@@ -1,0 +1,148 @@
+<ng-content select="[header]"/>
+<div class="viewport" [class.mobile-cards]="mobileCards()" role="region" [attr.aria-label]="label() + ' table'" tabindex="0">
+  <table mat-table [dataSource]="loading() || error() ? [] : rows()" [trackBy]="trackRow" [attr.aria-busy]="loading()"
+         matSort matSortDisableClear [matSortActive]="sort()?.key ?? ''" [matSortDirection]="sort()?.direction ?? ''"
+         (matSortChange)="onSort($event)">
+    <caption class="sr-only">{{ label() }}</caption>
+
+    <ng-container matColumnDef="__select">
+      <th mat-header-cell *matHeaderCellDef class="selection">
+        <mat-checkbox aria-label="Select all rows on this page" [checked]="allSelected()" [indeterminate]="someSelected() && !allSelected()"
+                      [disabled]="loading() || !rows().length" (change)="selectAll($event.checked)"/>
+      </th>
+      <td mat-cell *matCellDef="let r" class="selection" (click)="$event.stopPropagation()">
+        <mat-checkbox [aria-label]="'Select row ' + identity(r)" [checked]="isSelected(r)" (change)="select(r, $event.checked)"/>
+      </td>
+    </ng-container>
+
+    @for (c of columns(); track c.key) {
+      <ng-container [matColumnDef]="c.key">
+        <th mat-header-cell *matHeaderCellDef [mat-sort-header]="c.key" [disabled]="!c.sortable || loading()"
+            [arrowPosition]="c.align === 'right' ? 'before' : 'after'" [class.right]="c.align === 'right'" [class.center]="c.align === 'center'">
+          {{ c.label }}
+        </th>
+        <td mat-cell *matCellDef="let r" [class.right]="c.align === 'right'" [class.center]="c.align === 'center'">
+          <ng-container [ngTemplateOutlet]="cellView" [ngTemplateOutletContext]="{$implicit: r, column: c}"/>
+        </td>
+      </ng-container>
+    }
+
+    <ng-container matColumnDef="__actions">
+      <th mat-header-cell *matHeaderCellDef class="selection"><span class="sr-only">Actions</span></th>
+      <td mat-cell *matCellDef="let r" class="selection" (click)="$event.stopPropagation()">
+        <ng-container [ngTemplateOutlet]="actionMenu" [ngTemplateOutletContext]="{$implicit: r}"/>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="displayed()"></tr>
+    <tr mat-row *matRowDef="let r; columns: displayed()" [class.selected]="isSelected(r)" [class.clickable]="clickable()"
+        [attr.tabindex]="clickable() ? 0 : null" (click)="open(r)" (keydown.enter)="open(r, $event)"></tr>
+    <tr class="mat-mdc-row state-row" *matNoDataRow>
+      <td class="mat-mdc-cell state" [attr.colspan]="displayed().length">
+        <ng-container [ngTemplateOutlet]="stateView"/>
+      </td>
+    </tr>
+  </table>
+</div>
+
+@if (mobileCards()) {
+  <div class="cards" [attr.aria-busy]="loading()">
+    @if (sortable().length) {
+      <div class="mobile-sort">
+        <mat-select class="sort-key" aria-label="Sort by" [value]="sort()?.key || ''" [disabled]="loading()"
+                    (selectionChange)="sortChange.emit({key: $event.value, direction: sort()?.direction || 'asc'})">
+          @for (c of sortable(); track c.key) { <mat-option [value]="c.key">{{ c.label }}</mat-option> }
+        </mat-select>
+        <button mat-stroked-button type="button" [disabled]="loading()" (click)="flipDirection()"
+                [attr.aria-label]="'Switch sort direction, currently ' + (sort()?.direction || 'asc')">
+          {{ sort()?.direction === 'desc' ? 'Descending ↓' : 'Ascending ↑' }}
+        </button>
+      </div>
+    }
+    @if (loading() || error() || !rows().length) {
+      <ng-container [ngTemplateOutlet]="stateView"/>
+    } @else {
+      @for (r of rows(); track identity(r)) {
+        <article [class.selected]="isSelected(r)">
+          <div class="card-heading">
+            <div>
+              @if (asText(cell(r, cardMetaKey())); as meta) { <span class="muted">{{ meta.text }}</span> }
+              @if (asText(cell(r, cardTitleKey())); as title) { <h3>{{ title.text }}</h3> }
+            </div>
+            @if (selectable()) { <mat-checkbox [checked]="isSelected(r)" (change)="select(r, $event.checked)">Select</mat-checkbox> }
+          </div>
+          @for (c of columns(); track c.key) {
+            @if (c.key !== cardTitleKey() && c.key !== cardMetaKey()) {
+              <div class="card-field" [class.card-action]="c.type === 'action'">
+                @if (c.type !== 'action') { <span class="muted">{{ c.label }}</span> }
+                <ng-container [ngTemplateOutlet]="cellView" [ngTemplateOutletContext]="{$implicit: r, column: c}"/>
+              </div>
+            }
+          }
+          @if (actionsFor(r).length) {
+            <div class="card-field card-action"><ng-container [ngTemplateOutlet]="actionMenu" [ngTemplateOutletContext]="{$implicit: r}"/></div>
+          }
+          @if (clickable() && !hasActionColumn() && !actionsFor(r).length) {
+            <button mat-stroked-button type="button" (click)="rowClick.emit(r)">Open record</button>
+          }
+        </article>
+      }
+    }
+  </div>
+}
+
+@if (total() !== null) {
+  <mat-paginator [length]="total()" [pageIndex]="page() - 1" [pageSize]="pageSize()"
+                 [pageSizeOptions]="pageSizeOptions().length ? pageSizeOptions() : [pageSize()]"
+                 [hidePageSize]="!pageSizeOptions().length" [disabled]="loading()" [showFirstLastButtons]="true"
+                 [attr.aria-label]="label() + ' pagination'" (page)="onPage($event)"/>
+}
+@if (loading()) { <p class="sr-only" role="status">Loading {{ label() }}</p> }
+<ng-content/>
+
+<ng-template #cellView let-r let-c="column">
+  @switch (c.type) {
+    @case ('chip') { @if (asChip(cell(r, c.key)); as v) { <app-status-chip [tone]="v.tone">{{ v.label }}</app-status-chip> } }
+    @case ('bar') { @if (asBar(cell(r, c.key)); as v) { <app-progress-bar [progress]="v.value" [color]="v.color ?? null"/> } }
+    @case ('action') {
+      @if (asAction(cell(r, c.key)); as v) {
+        <button mat-stroked-button type="button" [class.primary]="v.primary" [disabled]="v.disabled" (click)="act($event, r, c.key, v)">{{ v.label }}</button>
+      }
+    }
+    @case ('template') {
+      @if (templates()[c.key]; as tpl) { <ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{$implicit: r, column: c}"/> }
+    }
+    @default {
+      @if (asText(cell(r, c.key)); as v) {
+        <span [class.strong]="v.strong" [class.muted]="c.muted" [style.color]="v.color || null">{{ v.text }}</span>
+        @if (v.sub) { <span class="sub">{{ v.sub }}</span> }
+      } @else { <span class="muted">—</span> }
+    }
+  }
+</ng-template>
+
+<ng-template #actionMenu let-row>
+  @if (actionsFor(row).length) {
+    <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'Actions for row ' + identity(row)">
+      <mat-icon svgIcon="more"/>
+    </button>
+    <mat-menu #menu="matMenu" xPosition="before">
+      @for (item of actionsFor(row); track item.key) {
+        <button mat-menu-item type="button" [class.danger]="item.danger" [disabled]="item.disabled" (click)="menuAction.emit({row, action: item.key})">
+          @if (item.icon) { <mat-icon [svgIcon]="item.icon"/> }{{ item.label }}
+        </button>
+      }
+    </mat-menu>
+  }
+</ng-template>
+
+<ng-template #stateView>
+  @if (loading()) {
+    @for (n of skeletonRows; track n) { <span class="skeleton"></span> }
+  } @else if (error()) {
+    <p role="alert" class="error">{{ error() }}</p>
+    <button mat-stroked-button type="button" (click)="retry.emit()">Retry</button>
+  } @else {
+    <app-empty-data [emptyTitle]="emptyTitle()" [emptyDescription]="emptyBody()"/>
+  }
+</ng-template>

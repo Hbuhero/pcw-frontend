@@ -1,20 +1,23 @@
-<ea-dialog [open]="open()" [width]="460" ariaLabel="Change email" [dismissable]="!saving()" (close)="close.emit()">
-  <ea-modal-header title="Change email"
-                   [sub]="step() === 'request' ? 'You sign in with ' + currentEmail() + '. We send a code to the new address to check it is yours.' : 'Enter the code we sent to ' + sentTo() + '.'"
-                   (close)="close.emit()"/>
-  <form (ngSubmit)="submit()" novalidate>
-    <div class="body">
-      @if (step() === 'request') {
-        <ea-input label="New email" type="email" name="newEmail" autocomplete="email" [required]="true" [disabled]="saving()"
-                  [(ngModel)]="newEmail" [error]="emailError()"/>
-      } @else {
-        <ea-input label="Code" name="code" autocomplete="one-time-code" [maxLength]="8" [required]="true" [disabled]="saving()"
-                  [(ngModel)]="code" [error]="touched() && !code().trim() ? 'Enter the code from the email.' : null"/>
-        <button type="button" class="link" [disabled]="saving()" (click)="restart()">Use a different address</button>
-      }
-      @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
-    </div>
-    <ea-save-area type="submit" [saveText]="step() === 'request' ? 'Send code' : 'Confirm new email'" cancelText="Cancel"
-                  [saving]="saving()" savingText="Please wait…" (cancel)="close.emit()"/>
-  </form>
-</ea-dialog>
+<app-modal-header title="Change email"
+                  [sub]="step() === 'request' ? 'You sign in with ' + currentEmail() + '. We send a code to the new address to check it is yours.' : 'Enter the code we sent to ' + sentTo() + '.'"/>
+<form #nativeForm (ngSubmit)="submit(nativeForm)" novalidate>
+  <mat-dialog-content>
+    @if (step() === 'request') {
+      <mat-form-field appearance="outline">
+        <mat-label>New email</mat-label>
+        <input matInput type="email" [formControl]="newEmail" autocomplete="email" required/>
+        <mat-error>{{ newEmail | fieldError }}</mat-error>
+      </mat-form-field>
+    } @else {
+      <mat-form-field appearance="outline">
+        <mat-label>Code</mat-label>
+        <input matInput [formControl]="code" autocomplete="one-time-code" maxlength="8" required/>
+        <mat-error>{{ code | fieldError }}</mat-error>
+      </mat-form-field>
+      <button mat-button type="button" [disabled]="saving()" (click)="restart()">Use a different address</button>
+    }
+    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" [saveText]="step() === 'request' ? 'Send code' : 'Confirm new email'" saveIcon="mail"
+                 [savingData]="saving()" loadingMessage=""/>
+</form>

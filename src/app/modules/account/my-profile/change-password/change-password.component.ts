@@ -1,10 +1,15 @@
-import {ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {DialogComponent, InputComponent, ModalHeaderComponent, SaveAreaComponent} from '../../../../shared/ui';
+import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {FormBuilder, Validators} from '@angular/forms';
+import {MatDialogRef} from '@angular/material/dialog';
+import {DIALOG_FORM_IMPORTS} from '../../../../shared/material-module/form-imports';
+import {AppValidators} from '../../../../shared/validators/input-validators';
+import {readyToSubmit} from '../../../../shared/helpers/forms';
 import {AccountService} from '../../../../services/account.service';
+import {DialogCloseGuard} from '../../../../services/dialog.service';
 import {NotificationService} from '../../../../services/notification.service';
 
-/** Mirrors the server's StrongPasswordValidator, so people see the rules before they submit. */
+/** The parts of the backend's password rule, ticked off live as the person types. */
 const RULES: Array<{label: string; test: (value: string) => boolean}> = [
   {label: 'At least 8 characters', test: value => value.length >= 8},
   {label: 'An uppercase and a lowercase letter', test: value => /[A-Z]/.test(value) && /[a-z]/.test(value)},
@@ -12,51 +17,43 @@ const RULES: Array<{label: string; test: (value: string) => boolean}> = [
   {label: 'A special character', test: value => /[^A-Za-z0-9]/.test(value)},
 ];
 
+/** Change my password. Open with `dialog.open({component: ChangePasswordComponent, width: '460px'})`; closes with true once changed. */
 @Component({
   selector: 'pcw-change-password',
   standalone: true,
-  imports: [FormsModule, DialogComponent, ModalHeaderComponent, InputComponent, SaveAreaComponent],
+  imports: [...DIALOG_FORM_IMPORTS],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './change-password.component.html',
   styleUrl: './change-password.component.scss',
 })
-export class ChangePasswordComponent {
+export class ChangePasswordComponent implements DialogCloseGuard {
   private readonly account = inject(AccountService);
   private readonly toast = inject(NotificationService);
-  readonly open = input(false);
-  readonly close = output<void>();
+  private readonly ref = inject(MatDialogRef<ChangePasswordComponent, boolean>);
 
   protected readonly rules = RULES;
-  protected readonly current = signal('');
-  protected readonly next = signal('');
-  protected readonly confirm = signal('');
-  protected readonly touched = signal(false);
+  protected readonly form = inject(FormBuilder).nonNullable.group({
+    current: ['', Validators.required],
+    next: ['', [Validators.required, AppValidators.password]],
+    confirm: ['', Validators.required],
+  }, {validators: AppValidators.passwordMatch('next', 'confirm')});
+  protected readonly next = toSignal(this.form.controls.next.valueChanges, {initialValue: ''});
   protected readonly saving = signal(false);
   protected readonly serverError = signal<string | null>(null);
-  protected readonly strong = computed(() => RULES.every(rule => rule.test(this.next())));
 
-  constructor() {
-    // Never keep passwords in memory between openings.
-    effect(() => { if (!this.open()) this.reset(); });
-  }
+  canClose = (): boolean => !this.saving();
 
-  protected async submit(): Promise<void> {
+  protected async submit(form: HTMLElement): Promise<void> {
     if (this.saving()) return;
-    this.touched.set(true);
     this.serverError.set(null);
-    if (!this.current() || !this.strong() || this.confirm() !== this.next()) return;
+    if (!readyToSubmit(this.form, form)) return;
+    const {current, next, confirm} = this.form.getRawValue();
     this.saving.set(true);
     try {
-      const message = await this.account.changePassword(this.current(), this.next(), this.confirm());
-      this.toast.successSnackbar(message);
-      this.close.emit();
+      this.toast.successSnackbar(await this.account.changePassword(current, next, confirm));
+      this.ref.close(true);
     } catch (error) {
       this.serverError.set((error as Error).message);
     } finally { this.saving.set(false); }
-  }
-
-  private reset(): void {
-    this.current.set(''); this.next.set(''); this.confirm.set('');
-    this.touched.set(false); this.serverError.set(null);
   }
 }

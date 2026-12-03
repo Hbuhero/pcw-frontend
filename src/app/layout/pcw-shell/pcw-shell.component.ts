@@ -23,7 +23,7 @@ import {WORKFLOW_PERMISSIONS} from '../../shared/domain/workflow';
 @Component({
   selector:'pcw-shell',standalone:true,
   imports:[RouterLink,RouterOutlet,MatIconButton,MatButton,MatIcon,MatMenu,MatMenuItem,MatMenuTrigger,MatDivider,MatTooltip,
-    SidebarComponent,NotificationBellComponent,UserAvatarComponent,ChangePasswordComponent],
+    SidebarComponent,NotificationBellComponent,UserAvatarComponent],
   changeDetection:ChangeDetectionStrategy.OnPush,
   templateUrl: './pcw-shell.component.html',
   styleUrl: './pcw-shell.component.scss',
@@ -34,7 +34,6 @@ export class PcwShellComponent {
   protected readonly access=inject(AccessService);
   protected readonly context=signal({key:'dashboard',title:'Dashboard',admin:false});
   protected readonly preview=signal(false); protected readonly prefix=computed(()=>this.preview()?'/development':'');
-  protected readonly passwordOpen=signal(false);
   protected readonly theme=inject(ThemeService); private readonly inbox=inject(NotificationInboxService);
   protected readonly role=computed(()=>this.preview()?this.nav.previewRole():this.access.roles().includes('SUPER_ADMIN')?'SUPER_ADMIN':this.access.roles().includes('DATA_ENTRY')?'DATA_ENTRY':null);
   private readonly navPermission:Record<string,string | string[]>={rentals:'can_view_rentals','work-logs':'can_view_workdays',breakdowns:'can_view_breakdowns',maintenance:'can_view_maintenance',
@@ -77,6 +76,7 @@ export class PcwShellComponent {
     void this.dialog.sheet<void,NavigationSheetData>({component:NavigationSheetComponent,side:'left',width:'280px',disableClose:false,
       data:{modules:this.modules(),prefix:this.prefix(),active:this.context().key}});
   }
+  protected changePassword():void { this.dialog.openModal({component:ChangePasswordComponent,width:'460px'}); }
   protected retryAccess():void { void this.access.ensureLoaded(); }
   protected focusMain(event:Event):void { event.preventDefault(); document.getElementById('main-content')?.focus(); }
   protected async signOut():Promise<void> {

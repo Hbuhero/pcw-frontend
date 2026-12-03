@@ -1,0 +1,6 @@
+:host {
+  display: inline-flex; align-items: center; flex-shrink: 0; white-space: nowrap;
+  padding: 4px 8px; border-radius: 4px; font-size: 12px; line-height: 16px; font-weight: 500;
+  color: var(--tone); background: var(--status-surface); border: 1px solid var(--color-border);
+}
+:host(.s-lg) { padding: 5px 12px; }

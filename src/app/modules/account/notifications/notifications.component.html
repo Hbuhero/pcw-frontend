@@ -1,7 +1,7 @@
 <section class="card stack">
   <div class="toolbar">
-    <ea-checkbox class="grow" label="Unread only" [ngModel]="unreadOnly()" (ngModelChange)="setUnreadOnly($event)"/>
-    <ea-button variant="secondary" size="md" icon="check" [disabled]="inbox.unread() === 0" (pressed)="markAll()">Mark all as read</ea-button>
+    <mat-slide-toggle class="grow" [checked]="unreadOnly()" (change)="setUnreadOnly($event.checked)">Unread only</mat-slide-toggle>
+    <button mat-stroked-button type="button" [disabled]="inbox.unread() === 0" (click)="markAll()"><mat-icon svgIcon="check"/>Mark all as read</button>
   </div>
   @if (list.error()) {
     <p class="server-error" role="alert">{{ list.error() }} <button type="button" class="link" (click)="list.reload()">Retry</button></p>
@@ -25,9 +25,9 @@
     </ul>
     @if (list.total() > list.rows().length || list.page() > 1) {
       <div class="actions pager">
-        <ea-button variant="ghost" size="md" [disabled]="list.page() <= 1" (pressed)="list.setPage(list.page() - 1)">Newer</ea-button>
+        <button mat-button type="button" [disabled]="list.page() <= 1" (click)="list.setPage(list.page() - 1)">Newer</button>
         <span class="muted small">Page {{ list.page() }} of {{ pages() }}</span>
-        <ea-button variant="ghost" size="md" [disabled]="list.page() >= pages()" (pressed)="list.setPage(list.page() + 1)">Older</ea-button>
+        <button mat-button type="button" [disabled]="list.page() >= pages()" (click)="list.setPage(list.page() + 1)">Older</button>
       </div>
     }
   }
