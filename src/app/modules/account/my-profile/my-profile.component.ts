@@ -9,7 +9,8 @@ import {dateOnly} from '../../../shared/helpers/format';
 import {UserAvatarComponent} from '../../../layout/account/user-avatar/user-avatar.component';
 import {ChangePasswordComponent} from './change-password/change-password.component';
 import {ChangeEmailComponent} from './change-email/change-email.component';
-import {GENDERS, MyProfileFormComponent} from './my-profile-form/my-profile-form.component';
+import {MyProfileFormComponent} from './my-profile-form/my-profile-form.component';
+import {GENDERS} from '../../../shared/domain/forms/person-fields/person-fields.component';
 
 /** My profile: the photo (change it in place), personal details to read, and the dialogs that change them. */
 @Component({

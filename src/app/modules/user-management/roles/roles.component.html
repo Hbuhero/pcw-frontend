@@ -1,24 +1,11 @@
 <p class="intro">A role is a named set of permissions. Give people roles rather than permissions one by one.</p>
 <section class="card stack">
   <div class="toolbar">
-    <ea-search-field class="grow" label="Search" placeholder="Role name" width="100%" [ngModel]="roles.search()" (ngModelChange)="roles.setSearch($event)"/>
-    @if (access.can('can_create_role')) { <ea-button size="md" icon="plus" (pressed)="openCreate()">New role</ea-button> }
+    <app-search-field class="grow" label="Search" placeholder="Role name" [value]="roles.search()" (valueChange)="roles.setSearch($event)"/>
+    @if (access.can('can_create_role')) { <button mat-flat-button type="button" (click)="create()"><mat-icon svgIcon="plus"/>New role</button> }
   </div>
-  <ea-data-table label="Roles" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="open($any($event))"
+  <app-data-table label="Roles" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="open($any($event))"
     [loading]="roles.loading()" [error]="roles.error()" (retry)="roles.reload()"
     [total]="roles.total()" [page]="roles.page()" [pageSize]="roles.size()" (pageChange)="roles.setPage($event)"
     [sort]="roles.sort()" (sortChange)="roles.setSort($event)" emptyTitle="No roles match"/>
 </section>
-
-<ea-dialog [open]="createOpen()" [width]="480" ariaLabel="New role" (close)="createOpen.set(false)">
-  <ea-modal-header title="New role" sub="Choose its permissions on the next screen." (close)="createOpen.set(false)"/>
-  <form class="dialog-body" (ngSubmit)="create()" novalidate>
-    <ea-input label="Name" name="name" [required]="true" [(ngModel)]="name" [error]="tried() && !name().trim() ? 'Enter a name.' : null"/>
-    <ea-textarea label="What it is for" name="description" [rows]="3" [(ngModel)]="description"/>
-    @if (error()) { <p class="server-error" role="alert">{{ error() }}</p> }
-    <div class="actions">
-      <ea-button variant="secondary" size="md" (pressed)="createOpen.set(false)">Cancel</ea-button>
-      <ea-button type="submit" size="md" [busy]="saving()">Create role</ea-button>
-    </div>
-  </form>
-</ea-dialog>

@@ -5,26 +5,36 @@
   <section class="card stack">
     <header>
       <div><h2>{{ r.name }}</h2><p>{{ r.userCount }} {{ r.userCount === 1 ? 'person has' : 'people have' }} this role.</p></div>
-      @if (r.isSystem) { <ea-status-chip tone="neutral">Built in</ea-status-chip> }
+      @if (r.isSystem) { <app-status-chip tone="neutral">Built in</app-status-chip> }
     </header>
     @if (canEdit()) {
-      <div class="grid-2">
-        <ea-input label="Name" name="name" [(ngModel)]="name"/>
-        <ea-textarea label="What it is for" name="description" [rows]="2" [(ngModel)]="description"/>
-      </div>
-      <div class="actions">
-        @if (access.can('can_delete_role') && !r.isSystem) {
-          <ea-button variant="ghost" size="md" icon="trash" [disabled]="!!busy()" [busy]="busy() === 'delete'" (pressed)="remove()">Delete role</ea-button>
-        }
-        <ea-button variant="secondary" size="md" [disabled]="!detailsChanged() || !!busy()" [busy]="busy() === 'details'" (pressed)="saveDetails()">Save name</ea-button>
-      </div>
+      <form #detailsForm class="stack" [formGroup]="details" (ngSubmit)="saveDetails(detailsForm)" novalidate>
+        <div class="grid-2">
+          <mat-form-field appearance="outline">
+            <mat-label>Name</mat-label>
+            <input matInput formControlName="name" required/>
+            <mat-error>{{ details.controls.name | fieldError }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>What it is for</mat-label>
+            <textarea matInput formControlName="description" rows="2"></textarea>
+            <mat-error>{{ details.controls.description | fieldError }}</mat-error>
+          </mat-form-field>
+        </div>
+        <div class="actions">
+          @if (access.can('can_delete_role') && !r.isSystem) {
+            <button mat-button type="button" class="danger" [disabled]="!!busy()" (click)="remove()"><mat-icon svgIcon="trash"/>{{ busy() === 'delete' ? 'Deleting…' : 'Delete role' }}</button>
+          }
+          <button mat-stroked-button type="submit" [disabled]="!detailsChanged() || !!busy()">{{ busy() === 'details' ? 'Saving…' : 'Save name' }}</button>
+        </div>
+      </form>
     } @else if (r.description) { <p class="muted">{{ r.description }}</p> }
   </section>
 
   <section class="card stack">
     <header>
       <div><h2>Permissions</h2><p>{{ selected().size }} of {{ total() }} granted.</p></div>
-      <ea-search-field label="Filter" placeholder="Find a permission" [ngModel]="filter()" (ngModelChange)="filter.set($event)"/>
+      <app-search-field label="Filter" placeholder="Find a permission" [value]="filter()" (valueChange)="filter.set($event)"/>
     </header>
     @for (group of visibleGroups(); track group.uid) {
       <fieldset [disabled]="!canAssign()">
@@ -36,18 +46,19 @@
         </legend>
         <div class="perms">
           @for (permission of group.permissions; track permission.uid) {
-            <label class="perm">
-              <input type="checkbox" [checked]="selected().has(permission.uid)" (change)="toggle(permission.uid, $any($event.target).checked)"/>
+            <mat-checkbox class="perm" [checked]="selected().has(permission.uid)" [disabled]="!canAssign()" (change)="toggle(permission.uid, $event.checked)">
               <span><strong>{{ permission.name }}</strong><small>{{ permission.description || permission.code }}</small></span>
-            </label>
+            </mat-checkbox>
           }
         </div>
       </fieldset>
     }
     @if (canAssign()) {
       <div class="actions sticky">
-        <ea-button variant="secondary" size="md" [disabled]="!permissionsChanged()" (pressed)="resetPermissions()">Discard</ea-button>
-        <ea-button size="md" [disabled]="!permissionsChanged()" [busy]="busy() === 'permissions'" (pressed)="savePermissions()">Save permissions</ea-button>
+        <button mat-stroked-button type="button" [disabled]="!permissionsChanged()" (click)="resetPermissions()">Discard</button>
+        <button mat-flat-button type="button" [disabled]="!permissionsChanged() || busy() === 'permissions'" (click)="savePermissions()">
+          {{ busy() === 'permissions' ? 'Saving…' : 'Save permissions' }}
+        </button>
       </div>
     }
   </section>

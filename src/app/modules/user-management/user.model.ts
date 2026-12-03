@@ -1,4 +1,4 @@
-import {CellChip} from '../../shared/ui';
+import {CellChip} from '../../shared/components/data-table/data-table.model';
 
 export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'BLOCKED';
 

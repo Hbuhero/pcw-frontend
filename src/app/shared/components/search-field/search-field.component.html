@@ -1,0 +1,10 @@
+<mat-form-field appearance="outline" subscriptSizing="dynamic">
+  @if (label()) { <mat-label>{{ label() }}</mat-label> }
+  <mat-icon matPrefix svgIcon="search"/>
+  <input matInput type="search" [value]="value()" [placeholder]="placeholder()" [disabled]="disabled()"
+         [attr.aria-label]="label() ? null : placeholder()" (input)="value.set($any($event.target).value)"
+         (keydown.escape)="value() && value.set('')"/>
+  @if (value()) {
+    <button mat-icon-button matSuffix type="button" aria-label="Clear search" (click)="value.set('')"><mat-icon svgIcon="close"/></button>
+  }
+</mat-form-field>

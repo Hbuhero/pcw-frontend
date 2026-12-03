@@ -4,10 +4,9 @@
 fieldset { margin:0; padding:16px; border:1px solid var(--color-border); border-radius:8px; min-width:0; }
 legend { display:flex; gap:12px; align-items:center; padding:0 6px; font-weight:600; font-size:15px; }
 .perms { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:8px 16px; }
-.perm { display:flex; gap:10px; align-items:flex-start; padding:6px; border-radius:6px; cursor:pointer; }
+.perm { display:block; padding:2px; border-radius:6px; }
 .perm:hover { background:var(--color-surface-subtle); } fieldset:disabled .perm { cursor:default; }
 .perm span { display:grid; gap:2px; min-width:0; } .perm strong { font-weight:500; font-size:14px; }
 .perm small { color:var(--color-text-secondary); font-size:12px; line-height:16px; overflow-wrap:anywhere; }
-input[type=checkbox] { width:18px; height:18px; margin-top:2px; accent-color:var(--color-accent-ink); flex:none; }
 .link { border:0; background:none; padding:0; font:500 13px var(--font); color:var(--color-accent-ink); cursor:pointer; }
 .sticky { position:sticky; bottom:0; padding:12px 0 0; background:var(--color-surface); }

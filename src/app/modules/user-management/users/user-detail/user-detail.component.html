@@ -8,7 +8,7 @@
         <h2>{{ name() }}</h2>
         <p>{{ u.email }}@if (u.phone) { · {{ u.phone }} }</p>
       </div>
-      <ea-status-chip [tone]="badge().tone">{{ badge().label }}</ea-status-chip>
+      <app-status-chip [tone]="badge().tone">{{ badge().label }}</app-status-chip>
     </header>
     <dl class="facts">
       <dt>Account type</dt><dd>{{ enumLabel(u.accountType) }}@if (u.authProvider) { · signs in with {{ enumLabel(u.authProvider) }} }</dd>
@@ -19,7 +19,7 @@
       @if (u.pendingConsents?.length) { <dt>Consents</dt><dd>Hasn't accepted: {{ u.pendingConsents!.join(', ') }}</dd> }
     </dl>
     @if (access.can('can_edit_user') && !u.deleted) {
-      <div class="actions"><ea-button variant="secondary" size="md" icon="edit" (pressed)="openEdit()">Edit details</ea-button></div>
+      <div class="actions"><button mat-stroked-button type="button" (click)="openEdit()"><mat-icon svgIcon="edit"/>Edit details</button></div>
     }
   </section>
 
@@ -27,8 +27,12 @@
     <section class="card stack">
       <header><div><h2>Roles</h2><p>What this person may do comes from the permissions of these roles.</p></div></header>
       @if (access.can('can_assign_user_roles') && !u.deleted) {
-        <ea-chip-group [multiple]="true" [options]="roleChips()" [ngModel]="roleUids()" (ngModelChange)="roleUids.set($event)"/>
-        <div class="actions"><ea-button size="md" [disabled]="!rolesChanged()" [busy]="busy() === 'roles'" (pressed)="saveRoles()">Save roles</ea-button></div>
+        <mat-chip-listbox [multiple]="true" aria-label="Roles" [value]="roleUids()" (change)="roleUids.set($event.value ?? [])">
+          @for (r of roles(); track r.uid) { <mat-chip-option [value]="r.uid" [matTooltip]="r.description">{{ r.name }}</mat-chip-option> }
+        </mat-chip-listbox>
+        <div class="actions">
+          <button mat-flat-button type="button" [disabled]="!rolesChanged() || busy() === 'roles'" (click)="saveRoles()">{{ busy() === 'roles' ? 'Saving…' : 'Save roles' }}</button>
+        </div>
       } @else {
         <p>{{ roleNames() || 'No roles' }}</p>
       }
@@ -43,7 +47,9 @@
             <h3>{{ group.label }}</h3>
             <div class="action-list">
               @for (action of actions(group.key); track action.key) {
-                <ea-button variant="secondary" size="md" [busy]="busy() === action.key" [disabled]="!!busy()" (pressed)="run(action)">{{ action.label }}</ea-button>
+                <button mat-stroked-button type="button" [class.danger]="!!action.confirm" [disabled]="!!busy()" (click)="run(action)">
+                  {{ busy() === action.key ? 'Working…' : action.label }}
+                </button>
               }
             </div>
           </div>
@@ -53,36 +59,22 @@
   }
 
   <section class="card stack">
-    <pcw-tabs label="Records" [options]="tabs()" [active]="tab()" (activeChange)="tab.set($any($event))"/>
+    <nav mat-tab-nav-bar [tabPanel]="recordsPanel" aria-label="Records">
+      @for (t of tabs(); track t.key) { <a mat-tab-link [active]="tab() === t.key" [disabled]="!!t.disabled" (click)="tab.set(t.key)">{{ t.label }}</a> }
+    </nav>
+    <mat-tab-nav-panel #recordsPanel>
     @switch (tab()) {
       @case ('logins') {
-        <ea-data-table label="Sign-ins" [columns]="loginColumns" [rows]="loginRows()" [loading]="logins.loading()" [error]="logins.error()"
+        <app-data-table label="Sign-ins" [columns]="loginColumns" [rows]="loginRows()" [loading]="logins.loading()" [error]="logins.error()"
           [total]="logins.total()" [page]="logins.page()" [pageSize]="logins.size()" (pageChange)="logins.setPage($event)" emptyTitle="No sign-ins yet"/>
       }
       @case ('consents') {
-        <ea-data-table label="Consents" [columns]="consentColumns" [rows]="consentRows()" emptyTitle="No consents recorded"/>
+        <app-data-table label="Consents" [columns]="consentColumns" [rows]="consentRows()" emptyTitle="No consents recorded"/>
       }
       @case ('history') { <pcw-record-history entity="users.User" [objectUid]="u.uid"/> }
     }
+    </mat-tab-nav-panel>
   </section>
 } @else {
   <p class="muted">Loading…</p>
 }
-
-<ea-drawer [open]="editOpen()" title="Edit details" [width]="480" (close)="editOpen.set(false)">
-  <form class="stack" (ngSubmit)="saveEdit()" novalidate>
-    <div class="grid-2">
-      <ea-input label="First name" name="firstName" [(ngModel)]="edit.firstName"/>
-      <ea-input label="Last name" name="lastName" [(ngModel)]="edit.lastName"/>
-    </div>
-    <ea-input label="Middle name" name="middleName" [(ngModel)]="edit.middleName"/>
-    <ea-input label="Phone" type="tel" name="phone" [(ngModel)]="edit.phone"/>
-    <ea-select label="Gender" name="gender" placeholder="Not specified" [options]="genders" [(ngModel)]="edit.gender"/>
-    <ea-input label="Date of birth" type="date" name="dateOfBirth" [(ngModel)]="edit.dateOfBirth"/>
-    @if (editError()) { <p class="server-error" role="alert">{{ editError() }}</p> }
-  </form>
-  <div footer class="actions">
-    <ea-button variant="secondary" size="md" (pressed)="editOpen.set(false)">Cancel</ea-button>
-    <ea-button size="md" [busy]="busy() === 'edit'" (pressed)="saveEdit()">Save</ea-button>
-  </div>
-</ea-drawer>

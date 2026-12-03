@@ -1,38 +1,7 @@
 <app-modal-header title="Edit personal details" sub="Your email has its own button: it needs a code to change."/>
-<form #nativeForm [formGroup]="form" (ngSubmit)="save(nativeForm)" novalidate>
+<form #nativeForm (ngSubmit)="save(nativeForm)" novalidate>
   <mat-dialog-content>
-    <div class="form-grid">
-      <mat-form-field appearance="outline">
-        <mat-label>First name</mat-label>
-        <input matInput formControlName="firstName" autocomplete="given-name" required/>
-        <mat-error>{{ form.controls.firstName | fieldError }}</mat-error>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Middle name</mat-label>
-        <input matInput formControlName="middleName" autocomplete="additional-name"/>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Last name</mat-label>
-        <input matInput formControlName="lastName" autocomplete="family-name" required/>
-        <mat-error>{{ form.controls.lastName | fieldError }}</mat-error>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Phone</mat-label>
-        <input matInput type="tel" formControlName="phone" autocomplete="tel"/>
-        <mat-error>{{ form.controls.phone | fieldError }}</mat-error>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Gender</mat-label>
-        <mat-select formControlName="gender" placeholder="Not specified">
-          <mat-option [value]="null">Not specified</mat-option>
-          @for (g of genders; track g.value) { <mat-option [value]="g.value">{{ g.label }}</mat-option> }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Date of birth</mat-label>
-        <input matInput type="date" formControlName="dateOfBirth" autocomplete="bday"/>
-      </mat-form-field>
-    </div>
+    <pcw-person-fields [form]="form"/>
     @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
   </mat-dialog-content>
   <app-save-area [isSubmit]="true" saveText="Save changes" [savingData]="saving()" loadingMessage=""/>

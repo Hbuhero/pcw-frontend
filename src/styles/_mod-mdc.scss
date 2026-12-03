@@ -2,3 +2,6 @@
 .mat-mdc-form-field { width: 100%; }
 .mat-mdc-dialog-content { color: var(--color-text-secondary); }
 .cdk-overlay-backdrop.cdk-overlay-backdrop-showing { background: var(--overlay); }
+// A destructive action drawn as an ordinary button: `<button mat-stroked-button class="danger">`.
+.mat-mdc-button.danger, .mat-mdc-outlined-button.danger { color: var(--color-danger); }
+.mat-mdc-outlined-button.danger:not(:disabled) { border-color: color-mix(in oklab, var(--color-danger) 45%, transparent); }

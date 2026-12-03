@@ -1,27 +1,31 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
-import {
-  ButtonComponent, CheckboxComponent, ChipGroupComponent, ChoiceOption, DataColumn, DataTableComponent, DialogComponent, DrawerComponent,
-  InputComponent, ModalHeaderComponent, SearchFieldComponent, SelectComponent, SelectOption,
-} from '../../../shared/ui';
+import {MatButton} from '@angular/material/button';
+import {MatFormField, MatLabel} from '@angular/material/form-field';
+import {MatIcon} from '@angular/material/icon';
+import {MatSelect} from '@angular/material/select';
+import {MatOption} from '@angular/material/core';
+import {DataTableComponent} from '../../../shared/components/data-table/data-table.component';
+import {DataColumn} from '../../../shared/components/data-table/data-table.model';
+import {SearchFieldComponent} from '../../../shared/components/search-field/search-field.component';
+import {SelectOption} from '../../../shared/interfaces/data.interfaces';
+import {DialogService} from '../../../services/dialog.service';
+import {InviteUserComponent} from './invite-user/invite-user.component';
+import {ImportUsersComponent} from './import-users/import-users.component';
 import {ApiService, errorMessage} from '../../../services/api.service';
 import {AccessService} from '../../../services/access.service';
 import {NotificationService} from '../../../services/notification.service';
 import {pagedList} from '../../../shared/components/admin/paged-list';
 import {dateTime, saveBase64} from '../../../shared/helpers/format';
-import {CREATE_USER, EXPORT_USERS, LDAP_CONFIG_CHOICES, PULL_LDAP_USERS, USERS_PAGE} from '../../../store/entities/user-management/users.graphql';
+import {EXPORT_USERS, USERS_PAGE} from '../../../store/entities/user-management/users.graphql';
 import {ROLE_CHOICES} from '../../../store/entities/user-management/roles.graphql';
 import {RoleChoice, STATUS_FILTERS, UserRow, userName, userStatus} from '../user.model';
 
-interface InviteDraft { firstName: string; middleName: string; lastName: string; email: string; phone: string; roleUids: string[]; sendInvitation: boolean; }
-const blankInvite = (): InviteDraft => ({firstName: '', middleName: '', lastName: '', email: '', phone: '', roleUids: [], sendInvitation: true});
 
 @Component({
   selector: 'pcw-users-page',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, CheckboxComponent, ChipGroupComponent, DataTableComponent, DialogComponent, DrawerComponent,
-    InputComponent, ModalHeaderComponent, SearchFieldComponent, SelectComponent],
+  imports: [MatButton, MatIcon, MatFormField, MatLabel, MatSelect, MatOption, DataTableComponent, SearchFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './users.component.html',
   styleUrl: './users.component.scss',
@@ -31,6 +35,7 @@ export class UsersComponent {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly toast = inject(NotificationService);
+  private readonly dialog = inject(DialogService);
 
   protected readonly status = signal('all');
   protected readonly roleUid = signal<string | null>(null);
@@ -45,10 +50,9 @@ export class UsersComponent {
   protected readonly format = signal('EXCEL');
   protected readonly roles = signal<RoleChoice[]>([]);
   protected readonly roleOptions = computed<SelectOption<string | null>[]>(() => [{value: null, label: 'Any role'}, ...this.roles().map(r => ({value: r.uid, label: r.name}))]);
-  protected readonly roleChips = computed<ChoiceOption<string>[]>(() => this.roles().map(r => ({value: r.uid, label: r.name})));
 
   protected readonly columns: DataColumn[] = [
-    {key: 'name', label: 'Name', sortable: true, flex: 2}, {key: 'roles', label: 'Roles', flex: 2}, {key: 'status', label: 'Status', type: 'chip'},
+    {key: 'name', label: 'Name', sortable: true}, {key: 'roles', label: 'Roles'}, {key: 'status', label: 'Status', type: 'chip'},
     {key: 'mfa', label: 'Two-factor', muted: true}, {key: 'lastLogin', label: 'Last sign-in', muted: true},
   ];
   protected readonly rows = computed(() => this.users.rows().map(user => ({
@@ -57,11 +61,7 @@ export class UsersComponent {
     mfa: user.mfaEnabled ? 'On' : 'Off', lastLogin: dateTime(user.lastLogin),
   })));
 
-  protected readonly exporting = signal(false); protected readonly saving = signal(false);
-  protected readonly inviteOpen = signal(false); protected readonly tried = signal(false); protected readonly inviteError = signal<string | null>(null);
-  protected draft: InviteDraft = blankInvite();
-  protected readonly importOpen = signal(false); protected readonly importError = signal<string | null>(null);
-  protected readonly ldapOptions = signal<SelectOption<string>[]>([]); protected readonly ldapUid = signal<string | null>(null);
+  protected readonly exporting = signal(false);
 
   constructor() { void this.loadRoles(); }
 
@@ -75,21 +75,9 @@ export class UsersComponent {
   protected setRole(value: string | null): void { this.roleUid.set(value); void this.users.refresh(); }
   protected open(row: {uid: string}): void { void this.router.navigate(['/admin/users', row.uid]); }
 
-  protected validEmail(): boolean { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.draft.email.trim()); }
-  protected openInvite(): void { this.draft = blankInvite(); this.tried.set(false); this.inviteError.set(null); this.inviteOpen.set(true); }
-
   protected async invite(): Promise<void> {
-    this.tried.set(true); this.inviteError.set(null);
-    if (this.saving() || !this.draft.firstName.trim() || !this.draft.lastName.trim() || !this.validEmail()) return;
-    this.saving.set(true);
-    try {
-      const d = this.draft;
-      const {message} = await this.api.run(CREATE_USER, {input: {
-        firstName: d.firstName.trim(), middleName: d.middleName.trim() || null, lastName: d.lastName.trim(), email: d.email.trim(),
-        phone: d.phone.trim() || null, roleUids: d.roleUids, sendInvitation: d.sendInvitation,
-      }});
-      this.toast.successSnackbar(message); this.inviteOpen.set(false); void this.users.reload();
-    } catch (e) { this.inviteError.set(errorMessage(e)); } finally { this.saving.set(false); }
+    const invited = await this.dialog.sheet<boolean, RoleChoice[]>({component: InviteUserComponent, data: this.roles(), width: '520px'});
+    if (invited) void this.users.reload();
   }
 
   protected async export(): Promise<void> {
@@ -101,20 +89,6 @@ export class UsersComponent {
   }
 
   protected async openImport(): Promise<void> {
-    this.importError.set(null); this.ldapUid.set(null); this.importOpen.set(true);
-    try {
-      const configs = await this.api.list<{uid: string; name: string; isActive: boolean}>(LDAP_CONFIG_CHOICES, {filtering: {isActive: true}});
-      this.ldapOptions.set(configs.map(c => ({value: c.uid, label: c.name})));
-      if (configs.length === 1) this.ldapUid.set(configs[0].uid);
-    } catch (e) { this.importError.set(errorMessage(e)); }
-  }
-
-  protected async pull(): Promise<void> {
-    const uid = this.ldapUid(); if (!uid || this.saving()) return;
-    this.saving.set(true); this.importError.set(null);
-    try {
-      const {message} = await this.api.run(PULL_LDAP_USERS, {configUid: uid});
-      this.toast.successSnackbar(message); this.importOpen.set(false); void this.users.reload();
-    } catch (e) { this.importError.set(errorMessage(e)); } finally { this.saving.set(false); }
+    if (await this.dialog.open<boolean>({component: ImportUsersComponent, width: '460px'})) void this.users.reload();
   }
 }

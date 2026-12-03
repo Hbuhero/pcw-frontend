@@ -1,65 +1,41 @@
 <p class="intro">Everyone who can sign in to Portico. Invite people, give them roles, and lock or restore their access.</p>
 <section class="card stack">
   <div class="toolbar">
-    <ea-search-field class="grow" label="Search" placeholder="Name, email or phone" width="100%" [ngModel]="users.search()" (ngModelChange)="users.setSearch($event)"/>
-    <ea-select label="Status" [options]="statusOptions" [ngModel]="status()" (ngModelChange)="setStatus($event)"/>
-    <ea-select label="Role" placeholder="Any role" [options]="roleOptions()" [ngModel]="roleUid()" (ngModelChange)="setRole($event)"/>
+    <app-search-field class="grow" label="Search" placeholder="Name, email or phone" [value]="users.search()" (valueChange)="users.setSearch($event)"/>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Status</mat-label>
+      <mat-select [value]="status()" (selectionChange)="setStatus($event.value)">
+        @for (o of statusOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Role</mat-label>
+      <mat-select [value]="roleUid()" (selectionChange)="setRole($event.value)">
+        @for (o of roleOptions(); track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
   </div>
   <div class="actions">
     @if (access.can('can_export_users')) {
-      <ea-select label="Export as" [options]="formats" [(ngModel)]="format"/>
-      <ea-button variant="secondary" size="md" icon="download" [busy]="exporting()" (pressed)="export()">Export</ea-button>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Export as</mat-label>
+        <mat-select [value]="format()" (selectionChange)="format.set($event.value)">
+          @for (o of formats; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <button mat-stroked-button type="button" [disabled]="exporting()" (click)="export()"><mat-icon svgIcon="download"/>{{ exporting() ? 'Exporting…' : 'Export' }}</button>
     }
     @if (access.can('can_pull_ldap_users')) {
-      <ea-button variant="secondary" size="md" icon="users" (pressed)="openImport()">Import from directory</ea-button>
+      <button mat-stroked-button type="button" (click)="openImport()"><mat-icon svgIcon="users"/>Import from directory</button>
     }
     @if (access.can('can_create_user')) {
-      <ea-button size="md" icon="plus" (pressed)="openInvite()">Invite user</ea-button>
+      <button mat-flat-button type="button" (click)="invite()"><mat-icon svgIcon="plus"/>Invite user</button>
     }
   </div>
-  <ea-data-table label="Users" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="open($any($event))"
+  <app-data-table label="Users" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="open($any($event))"
     [loading]="users.loading()" [error]="users.error()" (retry)="users.reload()"
     [total]="users.total()" [page]="users.page()" [pageSize]="users.size()" (pageChange)="users.setPage($event)"
     [pageSizeOptions]="[15, 30, 50]" (pageSizeChange)="users.setSize($event)"
     [sort]="users.sort()" (sortChange)="users.setSort($event)"
     emptyTitle="No users match" emptyBody="Try another search or status."/>
 </section>
-
-<ea-drawer [open]="inviteOpen()" title="Invite user" sub="They get an email with a link to choose their password." [width]="520" (close)="inviteOpen.set(false)">
-  <form id="invite-form" class="stack" (ngSubmit)="invite()" novalidate>
-    <div class="grid-2">
-      <ea-input label="First name" name="firstName" [required]="true" [(ngModel)]="draft.firstName" [error]="tried() && !draft.firstName.trim() ? 'Enter a first name.' : null"/>
-      <ea-input label="Last name" name="lastName" [required]="true" [(ngModel)]="draft.lastName" [error]="tried() && !draft.lastName.trim() ? 'Enter a last name.' : null"/>
-    </div>
-    <ea-input label="Middle name" name="middleName" [(ngModel)]="draft.middleName"/>
-    <ea-input label="Official email" type="email" name="email" [required]="true" [(ngModel)]="draft.email"
-              [error]="tried() && !validEmail() ? 'Enter a valid email address.' : null"/>
-    <ea-input label="Phone" type="tel" name="phone" [(ngModel)]="draft.phone"/>
-    <div class="stack">
-      <span class="label">Roles</span>
-      <ea-chip-group name="roles" [multiple]="true" [options]="roleChips()" [(ngModel)]="draft.roleUids"/>
-    </div>
-    <ea-checkbox name="sendInvitation" label="Email the invitation now" [(ngModel)]="draft.sendInvitation"/>
-    @if (inviteError()) { <p class="server-error" role="alert">{{ inviteError() }}</p> }
-  </form>
-  <div footer class="actions">
-    <ea-button variant="secondary" size="md" (pressed)="inviteOpen.set(false)">Cancel</ea-button>
-    <ea-button size="md" [busy]="saving()" (pressed)="invite()">Invite</ea-button>
-  </div>
-</ea-drawer>
-
-<ea-dialog [open]="importOpen()" [width]="460" ariaLabel="Import users from the directory" (close)="importOpen.set(false)">
-  <ea-modal-header title="Import from directory" sub="Create accounts for directory (LDAP) users who don't have one yet." (close)="importOpen.set(false)"/>
-  <div class="dialog-body">
-    @if (ldapOptions().length) {
-      <ea-select label="Directory" [options]="ldapOptions()" [(ngModel)]="ldapUid"/>
-    } @else {
-      <p class="muted">No directory is configured. Add one under System configuration → Directory.</p>
-    }
-    @if (importError()) { <p class="server-error" role="alert">{{ importError() }}</p> }
-    <div class="actions">
-      <ea-button variant="secondary" size="md" (pressed)="importOpen.set(false)">Cancel</ea-button>
-      <ea-button size="md" [disabled]="!ldapUid()" [busy]="saving()" (pressed)="pull()">Import</ea-button>
-    </div>
-  </div>
-</ea-dialog>

@@ -1,0 +1,21 @@
+<app-modal-header title="Import from directory" sub="Create accounts for directory (LDAP) users who don't have one yet."/>
+<form #nativeForm (ngSubmit)="pull(nativeForm)" novalidate>
+  <mat-dialog-content>
+    @if (directories() === null) {
+      <p class="muted">Loading directories…</p>
+    } @else if (directories()!.length) {
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Directory</mat-label>
+        <mat-select [formControl]="directory" required>
+          @for (d of directories(); track d.value) { <mat-option [value]="d.value">{{ d.label }}</mat-option> }
+        </mat-select>
+        <mat-error>{{ directory | fieldError }}</mat-error>
+      </mat-form-field>
+    } @else {
+      <p class="muted">No directory is configured. Add one under System configuration → Directory.</p>
+    }
+    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" saveText="Import" saveIcon="users" [saveDisabled]="!directories()?.length"
+                 [savingData]="saving()" loadingMessage=""/>
+</form>

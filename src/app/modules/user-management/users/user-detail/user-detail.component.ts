@@ -1,11 +1,16 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, RouterLink} from '@angular/router';
+import {MatButton} from '@angular/material/button';
+import {MatChipListbox, MatChipOption} from '@angular/material/chips';
+import {MatIcon} from '@angular/material/icon';
+import {MatTabsModule} from '@angular/material/tabs';
+import {MatTooltip} from '@angular/material/tooltip';
 import {DocumentNode} from 'graphql';
-import {
-  ButtonComponent, ChipGroupComponent, ChoiceOption, ConfirmService, DataColumn, DataTableComponent, DrawerComponent, InputComponent,
-  SelectComponent, SelectOption, StatusChipComponent, TabOption, TabsComponent,
-} from '../../../../shared/ui';
+import {DataTableComponent} from '../../../../shared/components/data-table/data-table.component';
+import {DataColumn} from '../../../../shared/components/data-table/data-table.model';
+import {StatusChipComponent} from '../../../../shared/components/status-chip/status-chip.component';
+import {DialogService} from '../../../../services/dialog.service';
+import {EditUserComponent} from './edit-user/edit-user.component';
 import {ApiService, errorMessage} from '../../../../services/api.service';
 import {AccessService} from '../../../../services/access.service';
 import {NotificationService} from '../../../../services/notification.service';
@@ -14,7 +19,7 @@ import {RecordHistoryComponent} from '../../../../shared/components/admin/record
 import {dateOnly, dateTime, enumLabel} from '../../../../shared/helpers/format';
 import {
   ACTIVATE_USER, ASSIGN_ROLES_TO_USER, CANCEL_USER_INVITATION, DEACTIVATE_USER, DELETE_USER, REQUIRE_USER_PASSWORD_CHANGE, RESEND_USER_INVITATION,
-  RESET_USER_MFA, RESTORE_USER, REVOKE_USER_SESSIONS, SEND_USER_PASSWORD_RESET, SET_USER_ACCOUNT_STATUS, UPDATE_USER, USER_CONSENTS, USER_DETAIL, USER_LOGINS,
+  RESET_USER_MFA, RESTORE_USER, REVOKE_USER_SESSIONS, SEND_USER_PASSWORD_RESET, SET_USER_ACCOUNT_STATUS, USER_CONSENTS, USER_DETAIL, USER_LOGINS,
 } from '../../../../store/entities/user-management/users.graphql';
 import {ROLE_CHOICES} from '../../../../store/entities/user-management/roles.graphql';
 import {AccountStatus, RoleChoice, UserDetail, userName, userStatus} from '../../user.model';
@@ -56,8 +61,8 @@ const ACTIONS: UserAction[] = [
 @Component({
   selector: 'pcw-user-detail-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, ButtonComponent, ChipGroupComponent, DataTableComponent, DrawerComponent, InputComponent, SelectComponent,
-    StatusChipComponent, TabsComponent, RecordHistoryComponent],
+  imports: [RouterLink, MatButton, MatIcon, MatChipListbox, MatChipOption, MatTabsModule, MatTooltip, DataTableComponent, StatusChipComponent,
+    RecordHistoryComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-detail.component.html',
   styleUrl: './user-detail.component.scss',
@@ -66,7 +71,7 @@ export class UserDetailComponent {
   protected readonly access = inject(AccessService);
   private readonly api = inject(ApiService);
   private readonly toast = inject(NotificationService);
-  private readonly confirm = inject(ConfirmService);
+  private readonly dialog = inject(DialogService);
   private readonly uid = inject(ActivatedRoute).snapshot.paramMap.get('uid') ?? '';
   protected readonly dateTime = dateTime; protected readonly dateOnly = dateOnly; protected readonly enumLabel = enumLabel;
 
@@ -85,14 +90,13 @@ export class UserDetailComponent {
   protected readonly roleNames = computed(() => (this.user()?.roles ?? []).map(r => r.name).join(', '));
   protected readonly roles = signal<RoleChoice[]>([]);
   protected readonly roleUids = signal<string[]>([]);
-  protected readonly roleChips = computed<ChoiceOption<string>[]>(() => this.roles().map(r => ({value: r.uid, label: r.name, note: r.description})));
   protected readonly rolesChanged = computed(() => {
     const saved = (this.user()?.roles ?? []).map(r => r.uid).sort().join(), current = [...this.roleUids()].sort().join();
     return saved !== current;
   });
 
   protected readonly tab = signal<'logins' | 'consents' | 'history'>('logins');
-  protected readonly tabs = computed<TabOption[]>(() => [
+  protected readonly tabs = computed<Array<{key: 'logins' | 'consents' | 'history'; label: string; disabled?: boolean}>>(() => [
     {key: 'logins', label: 'Sign-ins', disabled: !this.access.can('can_view_login_history')},
     {key: 'consents', label: 'Consents'}, {key: 'history', label: 'Change history', disabled: !this.access.can('can_view_audit_logs')},
   ]);
@@ -108,9 +112,6 @@ export class UserDetailComponent {
   protected readonly consentColumns: DataColumn[] = [{key: 'document', label: 'Document'}, {key: 'version', label: 'Version'}, {key: 'when', label: 'Accepted'}, {key: 'ip', label: 'IP address'}];
   protected readonly consentRows = computed(() => this.consents().map(c => ({uid: c.uid, document: enumLabel(c.document), version: c.version, when: dateTime(c.acceptedAt), ip: c.ipAddress || '—'})));
 
-  protected readonly genders: SelectOption<string | null>[] = [{value: 'MALE', label: 'Male'}, {value: 'FEMALE', label: 'Female'}];
-  protected readonly editOpen = signal(false); protected readonly editError = signal<string | null>(null);
-  protected edit = {firstName: '', middleName: '', lastName: '', phone: '', gender: null as string | null, dateOfBirth: ''};
 
   constructor() {
     void this.load();
@@ -134,7 +135,7 @@ export class UserDetailComponent {
 
   protected async run(action: UserAction): Promise<void> {
     const user = this.user(); if (!user || this.busy()) return;
-    if (action.confirm && !await this.confirm.ask({title: action.confirm.title, message: action.confirm.message, confirmLabel: action.confirm.label})) return;
+    if (action.confirm && !await this.dialog.confirmation({title: action.confirm.title, message: action.confirm.message, confirmLabel: action.confirm.label, tone: 'rose'})) return;
     this.busy.set(action.key);
     try {
       const {document, variables} = action.run(user);
@@ -151,21 +152,8 @@ export class UserDetailComponent {
     } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.busy.set(null); }
   }
 
-  protected openEdit(): void {
-    const u = this.user(); if (!u) return;
-    this.edit = {firstName: u.firstName, middleName: u.middleName, lastName: u.lastName, phone: u.phone, gender: u.gender, dateOfBirth: u.dateOfBirth ?? ''};
-    this.editError.set(null); this.editOpen.set(true);
-  }
-
-  protected async saveEdit(): Promise<void> {
-    if (this.busy()) return;
-    if (!this.edit.firstName.trim() || !this.edit.lastName.trim()) { this.editError.set('First and last name are required.'); return; }
-    this.busy.set('edit'); this.editError.set(null);
-    try {
-      const e = this.edit;
-      const {message} = await this.api.run(UPDATE_USER, {input: {uid: this.uid, firstName: e.firstName.trim(), middleName: e.middleName.trim(),
-        lastName: e.lastName.trim(), phone: e.phone.trim(), gender: e.gender, dateOfBirth: e.dateOfBirth || null}});
-      this.toast.successSnackbar(message); this.editOpen.set(false); await this.load();
-    } catch (err) { this.editError.set(errorMessage(err)); } finally { this.busy.set(null); }
+  protected async openEdit(): Promise<void> {
+    const user = this.user(); if (!user) return;
+    if (await this.dialog.sheet<boolean, UserDetail>({component: EditUserComponent, data: user, width: '560px'})) await this.load();
   }
 }

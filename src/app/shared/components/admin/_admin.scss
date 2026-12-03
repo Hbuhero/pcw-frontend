@@ -9,7 +9,8 @@
 .card > header p, .card > p.sub { margin:4px 0 0; color:var(--color-text-secondary); font-size:14px; line-height:20px; }
 .toolbar { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; }
 .toolbar .grow { flex:1 1 240px; min-width:0; }
-.toolbar ea-select, .toolbar ea-input { min-width:180px; }
+.toolbar > mat-form-field { width:auto; min-width:180px; }
+.toolbar > app-search-field { min-width:240px; }
 .grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 20px; }
 .grid-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px 20px; }
 .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; }
@@ -30,5 +31,5 @@ pre.code { margin:0; padding:12px; border-radius:8px; background:var(--color-sur
 .pill { display:inline-flex; align-items:center; gap:6px; padding:2px 10px; border-radius:999px; background:var(--color-surface-subtle); font-size:12px; }
 @media (max-width:767px) {
   .grid-2, .grid-3 { grid-template-columns:minmax(0,1fr); }
-  .card { padding:16px; } .actions { flex-direction:column-reverse; } .actions ea-button { width:100%; }
+  .card { padding:16px; } .actions { flex-direction:column-reverse; } .actions > button { width:100%; }
 }

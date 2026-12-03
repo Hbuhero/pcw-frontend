@@ -1,7 +1,14 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {FormBuilder, Validators} from '@angular/forms';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {ButtonComponent, ConfirmService, InputComponent, SearchFieldComponent, StatusChipComponent, TextareaComponent} from '../../../../shared/ui';
+import {MatCheckbox} from '@angular/material/checkbox';
+import {FORM_IMPORTS} from '../../../../shared/material-module/form-imports';
+import {AppValidators} from '../../../../shared/validators/input-validators';
+import {readyToSubmit, trimmed} from '../../../../shared/helpers/forms';
+import {SearchFieldComponent} from '../../../../shared/components/search-field/search-field.component';
+import {StatusChipComponent} from '../../../../shared/components/status-chip/status-chip.component';
+import {DialogService} from '../../../../services/dialog.service';
 import {ApiService, errorMessage} from '../../../../services/api.service';
 import {AccessService} from '../../../../services/access.service';
 import {NotificationService} from '../../../../services/notification.service';
@@ -20,7 +27,7 @@ interface Role {
 @Component({
   selector: 'pcw-role-detail-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, ButtonComponent, InputComponent, SearchFieldComponent, StatusChipComponent, TextareaComponent],
+  imports: [...FORM_IMPORTS, RouterLink, MatCheckbox, SearchFieldComponent, StatusChipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './role-detail.component.html',
   styleUrl: './role-detail.component.scss',
@@ -30,14 +37,18 @@ export class RoleDetailComponent {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly toast = inject(NotificationService);
-  private readonly confirm = inject(ConfirmService);
+  private readonly dialog = inject(DialogService);
   private readonly uid = inject(ActivatedRoute).snapshot.paramMap.get('uid') ?? '';
 
   protected readonly role = signal<Role | null>(null);
   protected readonly groups = signal<PermissionGroup[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal<string | null>(null);
-  protected readonly name = signal(''); protected readonly description = signal('');
+  protected readonly details = inject(FormBuilder).nonNullable.group({
+    name: ['', [AppValidators.requiredText, Validators.maxLength(100)]],
+    description: ['', Validators.maxLength(500)],
+  });
+  private readonly detailsValue = toSignal(this.details.valueChanges, {initialValue: this.details.getRawValue()});
   protected readonly selected = signal(new Set<string>());
   protected readonly filter = signal('');
 
@@ -45,7 +56,8 @@ export class RoleDetailComponent {
   protected readonly canAssign = computed(() => this.access.can('can_assign_role_permissions'));
   protected readonly total = computed(() => this.groups().reduce((sum, g) => sum + g.permissions.length, 0));
   protected readonly detailsChanged = computed(() => {
-    const r = this.role(); return !!r && (this.name().trim() !== r.name || this.description().trim() !== r.description);
+    const r = this.role(), v = this.detailsValue();
+    return !!r && ((v.name ?? '').trim() !== r.name || (v.description ?? '').trim() !== (r.description ?? ''));
   });
   protected readonly permissionsChanged = computed(() => {
     const saved = (this.role()?.permissions ?? []).map(p => p.uid).sort().join(); return saved !== [...this.selected()].sort().join();
@@ -71,7 +83,8 @@ export class RoleDetailComponent {
   }
 
   private apply(role: Role): void {
-    this.role.set(role); this.name.set(role.name); this.description.set(role.description ?? '');
+    this.role.set(role); this.details.reset({name: role.name, description: role.description ?? ''});
+    if (this.access.can('can_edit_role') && !role.isSystem) this.details.enable(); else this.details.disable();
     this.selected.set(new Set((role.permissions ?? []).map(p => p.uid)));
   }
 
@@ -82,17 +95,18 @@ export class RoleDetailComponent {
   protected toggleGroup(group: PermissionGroup, on: boolean): void { group.permissions.forEach(p => this.toggle(p.uid, on)); }
   protected resetPermissions(): void { const r = this.role(); if (r) this.selected.set(new Set(r.permissions.map(p => p.uid))); }
 
-  protected async saveDetails(): Promise<void> {
+  protected async saveDetails(form: HTMLElement): Promise<void> {
+    if (this.busy() || !readyToSubmit(this.details, form)) return;
     this.busy.set('details');
     try {
-      await this.api.run(UPDATE_ROLE, {input: {uid: this.uid, name: this.name().trim(), description: this.description().trim()}});
+      await this.api.run(UPDATE_ROLE, {input: {uid: this.uid, ...trimmed(this.details.getRawValue())}});
       this.toast.successSnackbar('Role saved.'); this.apply(await this.api.one<Role>(ROLE_DETAIL, {uid: this.uid}));
     } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.busy.set(null); }
   }
 
   protected async savePermissions(): Promise<void> {
     const role = this.role(); if (!role) return;
-    if (role.userCount > 0 && !await this.confirm.ask({title: 'Change what this role allows?',
+    if (role.userCount > 0 && !await this.dialog.confirmation({title: 'Change what this role allows?',
       message: `This applies straight away to the ${role.userCount} ${role.userCount === 1 ? 'person' : 'people'} with this role.`, confirmLabel: 'Save permissions'})) return;
     this.busy.set('permissions');
     try {
@@ -103,7 +117,7 @@ export class RoleDetailComponent {
 
   protected async remove(): Promise<void> {
     const role = this.role(); if (!role) return;
-    if (!await this.confirm.ask({title: `Delete ${role.name}?`, message: role.userCount
+    if (!await this.dialog.confirmation({tone: 'rose', title: `Delete ${role.name}?`, message: role.userCount
       ? `${role.userCount} ${role.userCount === 1 ? 'person loses' : 'people lose'} the permissions this role gives.` : 'Nobody has this role.', confirmLabel: 'Delete role'})) return;
     this.busy.set('delete');
     try {
