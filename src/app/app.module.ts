@@ -7,24 +7,23 @@ import {SharedModule} from './shared/shared.module';
 import {StoreModule} from '@ngrx/store';
 import {metaReducers, reducers} from './store';
 import {StoreDevtoolsModule} from '@ngrx/store-devtools';
-import {effects} from './store/effects';
 import {EffectsModule} from '@ngrx/effects';
 import {MAT_DATE_LOCALE} from '@angular/material/core';
-import {HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
 import {AuthInterceptor} from './guards/auth-interceptor';
 import {GraphQLModule} from './graphql.module';
 import {NgxPermissionsModule, NgxPermissionsService} from 'ngx-permissions';
+import {TranslateHttpLoader} from '@ngx-translate/http-loader';
 import {TranslateLoader, TranslateModule} from '@ngx-translate/core';
 import {CONFIGURATION_TOKEN} from './app.tokens';
-import {InitTranslationService} from './services/init-translation.service';
-import {UserManagementService} from './services/user-management.service';
+import {PcwAccessService} from './pcw/data/pcw-access.service';
+import {AuthService} from './services/auth.service';
+import {InactivityTimerService} from './services/inactivity-timer.service';
 import {provideNgxMask} from 'ngx-mask';
 import {DatePipe} from '@angular/common';
 import {LoadingBarHttpClientModule} from '@ngx-loading-bar/http-client';
 import {LoadingBarModule} from '@ngx-loading-bar/core';
 import {FormsModule} from '@angular/forms';
-import {CustomTranslateLoader} from './services/custom-translate-loader';
-import {Apollo} from 'apollo-angular';
 import {ConfirmHostComponent, LoaderComponent} from './shared/ui';
 
 @NgModule({
@@ -55,14 +54,17 @@ import {ConfirmHostComponent, LoaderComponent} from './shared/ui';
       trace: false,
       traceLimit: 75,
     }),
-    EffectsModule.forRoot(effects),
+    // No root effects; Actions is still provided for services that react to sessionEnded.
+    EffectsModule.forRoot([]),
     GraphQLModule,
     NgxPermissionsModule.forRoot(),
     TranslateModule.forRoot({
+      // Static files (assets/i18n/<lang>.json): the backend has no translation API.
+      defaultLanguage: 'en',
       loader: {
         provide: TranslateLoader,
-        useClass: CustomTranslateLoader,
-        deps: [Apollo]
+        useFactory: (http: HttpClient) => new TranslateHttpLoader(http, './assets/i18n/', '.json'),
+        deps: [HttpClient]
       }
     }),
     FormsModule,
@@ -87,17 +89,11 @@ import {ConfirmHostComponent, LoaderComponent} from './shared/ui';
     {provide: MAT_DATE_LOCALE, useValue: 'en-GB'},
     NgxPermissionsService,
     provideAppInitializer(() => {
-      const initializerFn = ((uaaService: UserManagementService, initTranslationService: InitTranslationService) => {
-        return (async () => {
-          // await initTranslationService.initTranslations();
-          // Never let a slow/stuck auth check block app bootstrap indefinitely.
-          const timeout = new Promise<void>((resolve) => setTimeout(resolve, 6000));
-          await Promise.race([uaaService.authRole(), timeout]);
-        });
-      })
-      (inject(UserManagementService),
-        inject(InitTranslationService));
-      return initializerFn();
+      const auth = inject(AuthService), access = inject(PcwAccessService), inactivity = inject(InactivityTimerService);
+      if (!auth.alreadyLoggedIn()) return;
+      inactivity.startTimer();
+      // Load who the person is before the first route renders, but never block start-up on a slow server.
+      return Promise.race([access.ensureLoaded(), new Promise<void>(resolve => setTimeout(resolve, 6000))]);
     }),
     provideHttpClient(withInterceptorsFromDi())
   ],

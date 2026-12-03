@@ -1,50 +1,22 @@
-import {isDevMode} from '@angular/core';
 import {Action, ActionReducer, ActionReducerMap, MetaReducer} from '@ngrx/store';
-// import * as fromAuthUsers from './entities/uaa/auth-user.reducer';
-import * as fromTranslations from './entities/system-configurations/translation/translation.reducer';
-import * as fromRegions from './entities/system-configurations/administrative-area/region/region.reducer';
-import * as fromDistricts from './entities/system-configurations/administrative-area/district/district.reducer';
-import * as fromWards from './entities/system-configurations/administrative-area/ward/ward.reducer';
-import * as fromLoadingState from './entities/shared/loading-state/loading-state.reducer'
-import * as fromSystemUser from './entities/system-configurations/system-user/system-user.reducer'
-import * as fromSystemUserRole from './entities/system-configurations/system-user-role/system-user-role.reducer'
 import * as fromStoreItem from './entities/store-item/store-item.reducer';
-
+import {sessionEnded} from './session.actions';
 
 export interface AppState {
-  [fromTranslations.translationsFeatureKey]: fromTranslations.State,
-  // [fromAuthUsers.authUsersFeatureKey]: fromAuthUsers.State,
-  [fromLoadingState.loadingStatesFeatureKey]: fromLoadingState.State,
-  [fromRegions.regionsFeatureKey]: fromRegions.State,
-  [fromDistricts.districtsFeatureKey]: fromDistricts.State,
-  [fromWards.wardsFeatureKey]: fromWards.State,
-  [fromSystemUser.systemUsersFeatureKey]: fromSystemUser.State,
-  [fromSystemUserRole.systemUserRolesFeatureKey]: fromSystemUserRole.State,
-  [fromStoreItem.storeItemsFeatureKey]: fromStoreItem.State
+  [fromStoreItem.storeItemsFeatureKey]: fromStoreItem.State;
 }
 
 export const reducers: ActionReducerMap<AppState> = {
-  [fromTranslations.translationsFeatureKey]: fromTranslations.reducer,
-  // [fromAuthUsers.authUsersFeatureKey]: fromAuthUsers.reducer,
-  [fromLoadingState.loadingStatesFeatureKey]: fromLoadingState.reducer,
-  [fromRegions.regionsFeatureKey]: fromRegions.reducer,
-  [fromDistricts.districtsFeatureKey]: fromDistricts.reducer,
-  [fromWards.wardsFeatureKey]: fromWards.reducer,
-  [fromSystemUser.systemUsersFeatureKey]: fromSystemUser.reducer,
-  [fromSystemUserRole.systemUserRolesFeatureKey]: fromSystemUserRole.reducer,
   [fromStoreItem.storeItemsFeatureKey]: fromStoreItem.reducer,
 };
 
-export function clearState(reducer: ActionReducer<AppState>): ActionReducer<AppState> {
-  return (state: AppState, action: Action): AppState => {
-    if (action.type === '[AuthUser/API] Logout') {
-      state = undefined;
-    }
-    return reducer(state, action);
-  };
+/** Wipe every slice when the session ends, so the next person on this browser sees nothing of the last. */
+export function clearOnSessionEnd(reducer: ActionReducer<AppState>): ActionReducer<AppState> {
+  return (state: AppState | undefined, action: Action): AppState =>
+    reducer(action.type === sessionEnded.type ? undefined : state, action);
 }
 
-export const metaReducers: MetaReducer<AppState>[] = isDevMode() ? [clearState] : [];
+// Always on: this was dev-only before, which left a signed-out user's data in memory in production.
+export const metaReducers: MetaReducer<AppState>[] = [clearOnSessionEnd];
 
 export const appState = (state: AppState) => state;
-

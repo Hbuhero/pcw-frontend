@@ -264,15 +264,15 @@ export class AttachmentComponent implements OnInit {
   }
 
   async openFile(event: UploadedMedia) {
-    const formatedFile = this.formatFile({...event});
-    if (event?.filePath?.startsWith('http')) {
-      return this.attachmentService.readAttachment(event?.ogFilePath).then(z => {
-        // if (z?.base64String) {
-        //   this.attachmentService.viewPdfInModal(z?.base64String, event?.fileName, '60%', getFileExtension(event?.fileName))
-        // }
-      })
+    // Stored files are read through the session (the backend checks the file's policy);
+    // a file picked in this form is opened from its local content.
+    if (event?.filePath?.startsWith('http') || event?.ogFilePath) {
+      const content = await this.attachmentService.read(event?.ogFilePath || event?.filePath);
+      this.attachmentService.open(content);
+      return;
     }
-    this.attachmentService.viewPdfInModal(formatedFile, event?.fileName, '60%', getFileExtension(event?.fileName))
+    const base64 = this.formatFile({...event});
+    this.attachmentService.open({name: event?.fileName, mime: event?.fileType || 'application/octet-stream', base64});
   }
 
 }

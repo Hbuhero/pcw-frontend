@@ -24,7 +24,6 @@ import {MinutesDirective} from "./app-time-picker/minutes.directive";
 import {TimerPickerComponent} from "./app-time-picker/time-picker.component";
 import {AppTimePickerComponent} from "./app-time-picker/app-time-picker.component";
 import {NumberInputComponent} from "./number-input/number-input.component";
-import {DataTableHybridComponent} from "../data-table-hybrid/data-table-hybrid.component";
 import {TextEditorComponent} from "./text-editor/text-editor.component";
 import {InputChipComponent} from "./input-chip/input-chip.component";
 import {ChipComponent} from "./chip/chip.component";
@@ -58,7 +57,6 @@ export const DynamicFormsImportExport = [
   AppTimePickerComponent,
   SelectSearchComponent,
   NumberInputComponent,
-  DataTableHybridComponent,
   TextEditorComponent,
   InputChipComponent,
   ChipComponent,

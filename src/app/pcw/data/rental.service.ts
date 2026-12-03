@@ -1,6 +1,6 @@
 import {Injectable, computed, inject, signal} from '@angular/core';
 import {Actions,ofType} from '@ngrx/effects';
-import {AuthUserActions} from '../../store/entities/uaa/auth-user.actions';
+import {sessionEnded} from '../../store/session.actions';
 import {takeUntilDestroyed,toSignal} from '@angular/core/rxjs-interop';
 import {Store} from '@ngrx/store';
 import {AppState} from '../../store';
@@ -40,7 +40,7 @@ export class RentalService {
   private initialized:Promise<void>|null=null;private request=0;
   private availabilityStart='';private availabilityEnd:string|null=null;private equipmentSearch='';
 
-  constructor(){inject(Actions).pipe(ofType(AuthUserActions.logout),takeUntilDestroyed()).subscribe(()=>{this.initialized=null;this.request++;this.logTotal.set(0);this.breakdownTotal.set(0);this.loading.set(false);this.summary.set({active:0,equipment:0,ending:0,due:0});this.availabilityStart='';this.availabilityEnd=null;this.equipmentSearch='';this.customers.set([]);this.equipment.set([]);this.currencies.set([]);this.pageRows.set([]);this.total.set(0);this.details.set({});this.closureBlockers.set({});this.error.set(null);});}
+  constructor(){inject(Actions).pipe(ofType(sessionEnded),takeUntilDestroyed()).subscribe(()=>{this.initialized=null;this.request++;this.logTotal.set(0);this.breakdownTotal.set(0);this.loading.set(false);this.summary.set({active:0,equipment:0,ending:0,due:0});this.availabilityStart='';this.availabilityEnd=null;this.equipmentSearch='';this.customers.set([]);this.equipment.set([]);this.currencies.set([]);this.pageRows.set([]);this.total.set(0);this.details.set({});this.closureBlockers.set({});this.error.set(null);});}
 
   ensureLoaded():Promise<void>{
     if(!this.initialized)this.initialized=this.loadChoices().catch(error=>{this.error.set((error as Error).message);this.initialized=null;});

@@ -1,6 +1,6 @@
 import {Injectable, computed, inject, signal} from '@angular/core';
 import {Actions,ofType} from '@ngrx/effects';
-import {AuthUserActions} from '../../store/entities/uaa/auth-user.actions';
+import {sessionEnded} from '../../store/session.actions';
 import {takeUntilDestroyed,toSignal} from '@angular/core/rxjs-interop';
 import {Store} from '@ngrx/store';
 import {AppState} from '../../store';
@@ -81,7 +81,7 @@ export class WorkLogService {
   readonly pageRows=signal<WorkLogRecord[]>([]);readonly incidentPageRows=signal<WorkLogIncident[]>([]);
   private sequence=0;private incidentSequence=0;private initialized:Promise<void>|null=null;
 
-  constructor(){inject(Actions).pipe(ofType(AuthUserActions.logout),takeUntilDestroyed()).subscribe(()=>{
+  constructor(){inject(Actions).pipe(ofType(sessionEnded),takeUntilDestroyed()).subscribe(()=>{
     this.initialized=null;this.sequence++;this.incidentSequence++;this.eligibleFor.set({});this.assignmentPages.set({});
     this.repairPages.set({});this.planWorkPages.set({});this.operators.set([]);this.summary.set(null);this.pageRows.set([]);
     this.incidentPageRows.set([]);this.total.set(0);this.missingTotal.set(0);this.incidentTotal.set(0);this.error.set(null);this.loading.set(false);
