@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
-import {FormControl, Validators} from '@angular/forms';
+import {FormControl, Validators, FormGroup} from '@angular/forms';
 import {MatDialogRef} from '@angular/material/dialog';
 import {DIALOG_FORM_IMPORTS} from '../../../../shared/material-module/form-imports';
 import {readyToSubmit} from '../../../../shared/helpers/forms';
@@ -24,6 +24,8 @@ export class ImportUsersComponent implements DialogCloseGuard {
 
   protected readonly directories = signal<SelectOption<string>[] | null>(null);
   protected readonly directory = new FormControl<string | null>(null, Validators.required);
+  /** Gives the <form> its directive: (ngSubmit) and the submitted state mat-error reads. */
+  protected readonly form = new FormGroup({directory: this.directory});
   protected readonly saving = signal(false);
   protected readonly serverError = signal<string | null>(null);
 

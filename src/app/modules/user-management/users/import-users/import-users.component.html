@@ -1,5 +1,5 @@
 <app-modal-header title="Import from directory" sub="Create accounts for directory (LDAP) users who don't have one yet."/>
-<form #nativeForm (ngSubmit)="pull(nativeForm)" novalidate>
+<form #nativeForm [formGroup]="form" (ngSubmit)="pull(nativeForm)" novalidate>
   <mat-dialog-content>
     @if (directories() === null) {
       <p class="muted">Loading directories…</p>

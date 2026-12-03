@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {AbstractControl, FormControl, ValidationErrors, Validators} from '@angular/forms';
+import {AbstractControl, FormControl, ValidationErrors, Validators, FormGroup} from '@angular/forms';
 import {MatDialogRef} from '@angular/material/dialog';
 import {DIALOG_FORM_IMPORTS} from '../../../../shared/material-module/form-imports';
 import {AppValidators} from '../../../../shared/validators/input-validators';
@@ -34,6 +34,8 @@ export class ChangeEmailComponent implements DialogCloseGuard {
   protected readonly newEmail = new FormControl('', {nonNullable: true,
     validators: [Validators.required, AppValidators.email, control => this.notCurrent(control)]});
   protected readonly code = new FormControl('', {nonNullable: true, validators: [AppValidators.requiredText, Validators.maxLength(8)]});
+  /** Gives the <form> its directive: (ngSubmit) and the submitted state mat-error reads. */
+  protected readonly form = new FormGroup({newEmail: this.newEmail, code: this.code});
   protected readonly saving = signal(false);
   protected readonly serverError = signal<string | null>(null);
   private readonly requestedFor = signal('');

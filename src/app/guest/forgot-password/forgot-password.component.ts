@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
-import {FormControl, Validators} from '@angular/forms';
+import {FormControl, Validators, FormGroup} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 import {FORM_IMPORTS} from '../../shared/material-module/form-imports';
 import {AppValidators} from '../../shared/validators/input-validators';
@@ -23,6 +23,8 @@ import {GuestCardComponent} from '../guest-card/guest-card.component';
 export class ForgotPasswordComponent {
   private readonly api = inject(ApiService);
   protected readonly email = new FormControl('', {nonNullable: true, validators: [Validators.required, AppValidators.email]});
+  /** Gives the <form> its directive: (ngSubmit) and the submitted state mat-error reads. */
+  protected readonly form = new FormGroup({email: this.email});
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null); protected readonly sent = signal<string | null>(null);
 

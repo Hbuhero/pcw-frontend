@@ -1,6 +1,6 @@
 <app-modal-header title="Change email"
                   [sub]="step() === 'request' ? 'You sign in with ' + currentEmail() + '. We send a code to the new address to check it is yours.' : 'Enter the code we sent to ' + sentTo() + '.'"/>
-<form #nativeForm (ngSubmit)="submit(nativeForm)" novalidate>
+<form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" novalidate>
   <mat-dialog-content>
     @if (step() === 'request') {
       <mat-form-field appearance="outline">

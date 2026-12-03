@@ -15,7 +15,7 @@
         <span class="muted small">On this phone? <a [href]="uri()">Open it in your authenticator app</a>.</span>
       </li>
       <li>
-        <form class="confirm" (ngSubmit)="confirm()" novalidate>
+        <form class="confirm" [formGroup]="form" (ngSubmit)="confirm()" novalidate>
           <mat-form-field appearance="outline">
             <mat-label>Enter the six-digit code the app shows</mat-label>
             <input matInput [formControl]="otp" autocomplete="one-time-code" inputmode="numeric" maxlength="6"/>

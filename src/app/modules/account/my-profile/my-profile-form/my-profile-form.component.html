@@ -1,5 +1,5 @@
 <app-modal-header title="Edit personal details" sub="Your email has its own button: it needs a code to change."/>
-<form #nativeForm (ngSubmit)="save(nativeForm)" novalidate>
+<form #nativeForm [formGroup]="form" (ngSubmit)="save(nativeForm)" novalidate>
   <mat-dialog-content>
     <pcw-person-fields [form]="form"/>
     @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }

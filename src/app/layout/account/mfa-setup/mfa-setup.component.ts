@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, inject, output, signal} from '@angular/core';
-import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
+import {FormControl, ReactiveFormsModule, Validators, FormGroup} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatFormField, MatError, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
@@ -28,6 +28,8 @@ export class MfaSetupComponent {
   protected readonly step = signal<'start' | 'confirm' | 'done'>('start');
   protected readonly secret = signal(''); protected readonly uri = signal('');
   protected readonly otp = new FormControl('', {nonNullable: true, validators: [Validators.required, Validators.pattern(/^\s*\d{6}\s*$/)]});
+  /** Gives the <form> its directive: (ngSubmit) and the submitted state mat-error reads. */
+  protected readonly form = new FormGroup({otp: this.otp});
   protected readonly codes = signal<string[]>([]);
   protected readonly busy = signal(false); protected readonly error = signal<string | null>(null);
 

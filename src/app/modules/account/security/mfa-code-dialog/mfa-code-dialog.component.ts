@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
-import {FormControl, Validators} from '@angular/forms';
+import {FormControl, Validators, FormGroup} from '@angular/forms';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {DIALOG_FORM_IMPORTS} from '../../../../shared/material-module/form-imports';
 import {readyToSubmit} from '../../../../shared/helpers/forms';
@@ -28,6 +28,10 @@ export class MfaCodeDialogComponent implements DialogCloseGuard {
   private readonly toast = inject(NotificationService);
 
   protected readonly otp = new FormControl('', {nonNullable: true, validators: [Validators.required, Validators.pattern(/^\s*\d{6,8}\s*$/)]});
+
+  /** Gives the <form> its directive: (ngSubmit) and the submitted state mat-error reads. */
+
+  protected readonly form = new FormGroup({otp: this.otp});
   protected readonly saving = signal(false);
   protected readonly serverError = signal<string | null>(null);
 

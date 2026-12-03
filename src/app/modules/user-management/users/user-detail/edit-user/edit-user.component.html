@@ -1,5 +1,5 @@
 <app-modal-header title="Edit details"/>
-<form #nativeForm (ngSubmit)="save(nativeForm)" novalidate>
+<form #nativeForm [formGroup]="form" (ngSubmit)="save(nativeForm)" novalidate>
   <mat-dialog-content>
     <pcw-person-fields [form]="form"/>
     @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }

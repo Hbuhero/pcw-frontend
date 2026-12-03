@@ -1,6 +1,6 @@
 <app-modal-header [title]="action === 'disable' ? 'Turn off two-factor sign-in' : 'New recovery codes'"
                   sub="Enter the code from your authenticator app."/>
-<form #nativeForm (ngSubmit)="submit(nativeForm)" novalidate>
+<form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" novalidate>
   <mat-dialog-content>
     <mat-form-field appearance="outline" class="full">
       <mat-label>Six-digit code</mat-label>
