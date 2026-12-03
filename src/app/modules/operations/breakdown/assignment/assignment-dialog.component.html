@@ -1,21 +1,44 @@
-<ea-dialog [open]="open()" [width]="720" ariaLabel="Assign replacement" (close)="close.emit()">
-  <ea-modal-header kicker="EQUIPMENT / CONTINUITY" title="Assign replacement" sub="Assign a physical substitute without changing the rental agreement." (close)="close.emit()"/>
-  @if (incident(); as row) {
-    <div class="body">
-      @if(loading()){<p role="status">Loading equipment availability…</p>}
-      @if(availabilityError()){<p class="alert" role="alert">{{availabilityError()}}</p>}
-      @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
-      <div class="context"><span>BREAKDOWN · {{ row.title }}</span><strong>{{ row.description }}</strong>
-        <div><p>Original rental item <b>{{ (item()?.equipmentName || item()?.equipmentCode) }}</b></p><p>Affected physical equipment <b>{{ (row.equipmentName || row.equipmentCode) }}</b></p></div></div>
-      <div class="fields"><ea-select label="Replacement equipment" placeholder="Search available equipment" [required]="true" [searchable]="true"
-        [options]="options()" (searchChange)="search.set($event)" [ngModel]="equipmentUid()" (ngModelChange)="equipmentUid.set($event || '')"/>
-        <ea-input label="Effective date" type="date" [required]="true" [ngModel]="date()" (ngModelChange)="date.set($event)"/>
-        <ea-input label="Effective time" type="time" step="1" [required]="true" [ngModel]="time()" (ngModelChange)="time.set($event)"/>
-        <ea-textarea class="wide" label="Reason / handover note" [ngModel]="reason()" (ngModelChange)="reason.set($event)"/></div>
-      <div class="contract-note"><strong>Rental terms stay unchanged</strong><p>{{ (item()?.equipmentName || item()?.equipmentCode) }} remains the original billing item. Its agreed rate, expected work and payment terms are unchanged. No replacement charge is created.</p>
-        @if (row.equipmentUid!==item()?.equipmentUid) { <p>Because {{ (row.equipmentName || row.equipmentCode) }} is itself a substitute, saving this assignment will hand over from its active interval at the effective time.</p> }
-        <small>Assignment lasts until explicitly ended. Record hours separately in Work Log, and record physical return when the machine leaves the site.</small></div>
-      <div class="footer"><button type="button" class="secondary" (click)="close.emit()">Cancel</button><button type="button" class="primary" [disabled]="saving() || loading() || !!availabilityError()" (click)="submit()">Save assignment</button></div>
+<app-modal-header kicker="EQUIPMENT / CONTINUITY" title="Assign replacement" sub="Assign a physical substitute without changing the rental agreement."/>
+<form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" novalidate>
+  <mat-dialog-content>
+    @if (loading()) { <p class="field-note" role="status">Loading equipment availability…</p> }
+    @if (availabilityError()) { <p class="server-error" role="alert">{{ availabilityError() }}</p> }
+    <div class="context"><span>BREAKDOWN · {{ incident.title }}</span><strong>{{ incident.description }}</strong>
+      <div><p>Original rental item <b>{{ item()?.equipmentName || item()?.equipmentCode }}</b></p>
+        <p>Affected physical equipment <b>{{ incident.equipmentName || incident.equipmentCode }}</b></p></div></div>
+    <div class="form-grid">
+      <mat-form-field appearance="outline" class="span-2">
+        <mat-label>Replacement equipment</mat-label>
+        <mat-select formControlName="equipmentUid" required>
+          <mat-option><app-select-search [formControl]="equipment.control" placeholderLabel="Search available equipment"/></mat-option>
+          @for (o of equipment.options(); track o.value) {
+            <mat-option [value]="o.value" [disabled]="o.disabled">{{ o.label }}@if (o.note) { <small class="option-note"> · {{ o.note }}</small> }</mat-option>
+          }
+        </mat-select>
+        <mat-error>{{ form.controls.equipmentUid | fieldError }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Effective date</mat-label>
+        <input matInput type="date" formControlName="date" required/>
+        <mat-error>{{ form.controls.date | fieldError }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Effective time</mat-label>
+        <input matInput type="time" step="1" formControlName="time" required/>
+        <mat-error>{{ form.controls.time | fieldError }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="span-2">
+        <mat-label>Reason / handover note</mat-label>
+        <textarea matInput formControlName="reason" rows="3" required></textarea>
+        <mat-error>{{ form.controls.reason | fieldError }}</mat-error>
+      </mat-form-field>
     </div>
-  }
-</ea-dialog>
+    <div class="contract-note"><strong>Rental terms stay unchanged</strong>
+      <p>{{ item()?.equipmentName || item()?.equipmentCode }} remains the original billing item. Its agreed rate, expected work and payment terms are unchanged. No replacement charge is created.</p>
+      @if (incident.equipmentUid !== item()?.equipmentUid) { <p>Because {{ incident.equipmentName || incident.equipmentCode }} is itself a substitute, saving this assignment will hand over from its active interval at the effective time.</p> }
+      <small>Assignment lasts until explicitly ended. Record hours separately in Work Log, and record physical return when the machine leaves the site.</small></div>
+    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" saveText="Save assignment" [saveDisabled]="loading() || !!availabilityError()"
+                 [savingData]="saving()" loadingMessage=""/>
+</form>

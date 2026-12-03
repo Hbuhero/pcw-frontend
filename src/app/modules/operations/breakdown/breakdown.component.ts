@@ -1,16 +1,23 @@
 import {ChangeDetectionStrategy, Component, computed, effect, inject, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {Router, RouterLink} from '@angular/router';
+import {MatButtonModule} from '@angular/material/button';
+import {MatFormFieldModule} from '@angular/material/form-field';
+import {MatIconModule} from '@angular/material/icon';
+import {MatInputModule} from '@angular/material/input';
 import {MatMenuModule} from '@angular/material/menu';
-import {ButtonComponent} from '../../../shared/ui/actions/actions.components';
-import {InputComponent, SearchFieldComponent, SelectComponent, SelectOption} from '../../../shared/ui/forms/forms.components';
+import {MatSelectModule} from '@angular/material/select';
+import {SearchFieldComponent} from '../../../shared/components/search-field/search-field.component';
+import {SelectSearchComponent} from '../../../shared/components/select-search/select-search.component';
+import {SelectOption} from '../../../shared/interfaces/data.interfaces';
+import {optionSearch} from '../../../shared/helpers/option-search';
 import {RentalService} from '../data/rental.service';
 import {WorkLogService} from '../data/work-log.service';
 import {AccessService} from '../../../services/access.service';
 import {WorkLogIncident} from '../../../store/entities/work-log/work-log.model';
 
 @Component({selector:'pcw-breakdown-register',standalone:true,changeDetection:ChangeDetectionStrategy.OnPush,
-  imports:[FormsModule,RouterLink,MatMenuModule,ButtonComponent,InputComponent,SearchFieldComponent,SelectComponent],
+  imports:[ReactiveFormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatIconModule,MatInputModule,MatMenuModule,MatSelectModule,SearchFieldComponent,SelectSearchComponent],
   templateUrl:'./breakdown.component.html',styleUrl:'./breakdown.component.scss'})
 export class BreakdownComponent {
   protected readonly Math=Math;
@@ -26,6 +33,10 @@ export class BreakdownComponent {
     ...this.rentals.equipment().map(row=>({value:row.uid,label:`${row.code} · ${row.name}`}))]);
   protected readonly rentalOptions=computed<SelectOption<string>[]>(()=>[{value:'',label:'All rentals'},
     ...this.rentals.rows().map(row=>({value:row.uid,label:row.reference}))]);
+  /** Both lists are a first page; typing also asks the server. */
+  protected readonly equipmentSearch=optionSearch(()=>this.equipmentOptions(),{selected:()=>this.equipment(),remote:term=>this.rentals.searchEquipment(term)});
+  protected readonly rentalSearch=optionSearch(()=>this.rentalOptions(),{selected:()=>this.rental(),remote:term=>this.rentals.loadPickerRentals(term)});
+  protected readonly hasFilters=computed(()=>!!(this.search() || this.equipment() || this.rental() || this.repair() || this.date() || this.replacement()));
   protected readonly repairOptions:SelectOption<string>[]=[{value:'',label:'All repair states'},
     {value:'OPEN',label:'Open'},{value:'UNDER_REPAIR',label:'Under repair'},{value:'REPAIRED',label:'Repaired'}];
   protected readonly replacementOptions:SelectOption<string>[]=[{value:'',label:'Any replacement'},

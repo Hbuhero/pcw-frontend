@@ -1,1 +1,10 @@
-:host{display:block}.body{padding:22px 27px 26px;color:var(--color-text)}.alert{padding:11px 13px;border-radius:8px;background:#fff0ed;color:#9c3b2d;font-size:12px}.context{padding:17px;border:1px solid #e6ddc1;border-radius:11px;background:#fcf9f0}.context>span{display:block;margin-bottom:6px;color:#876821;font-size:10px;font-weight:700;letter-spacing:.1em}.context>strong{font-size:14px}.context>div{display:flex;gap:24px;flex-wrap:wrap;margin-top:12px}.context p{margin:0;color:var(--color-text-secondary);font-size:11px}.context b{color:var(--color-text)}.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}.fields>*{min-width:0}.fields>*:first-child,.wide{grid-column:1/-1}.contract-note{margin-top:20px;padding:16px;border-left:3px solid #99ab60;background:#f5f8eb;border-radius:0 9px 9px 0}.contract-note strong{font-size:12px}.contract-note p,.contract-note small{display:block;margin:6px 0 0;color:#5e6d3b;font-size:11px;line-height:1.5}.footer{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}.footer button{min-height:39px;padding:0 16px;border-radius:7px;font:700 12px var(--font);cursor:pointer}.secondary{border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-text)}.primary{border:1px solid #879d4d;background:#a7bc67;color:#24320d}@media(max-width:560px){.body{padding:17px}.fields{grid-template-columns:1fr}.fields>*:first-child,.wide{grid-column:auto}}
+.context{padding:17px;border:1px solid var(--color-border);border-radius:11px;background:var(--color-surface-subtle);margin-bottom:18px}
+.context>span{display:block;margin-bottom:6px;color:var(--color-accent-ink);font-size:10px;font-weight:700;letter-spacing:.1em}
+.context>strong{font-size:14px}
+.context>div{display:flex;gap:24px;flex-wrap:wrap;margin-top:12px}
+.context p{margin:0;color:var(--color-text-secondary);font-size:11px}
+.context b{color:var(--color-text)}
+.contract-note{margin-top:4px;padding:16px;border-left:3px solid var(--color-accent);background:var(--color-surface-subtle);border-radius:0 9px 9px 0}
+.contract-note strong{font-size:12px}
+.contract-note p,.contract-note small{display:block;margin:6px 0 0;color:var(--color-text-secondary);font-size:11px;line-height:1.5}
+.option-note{color:var(--color-text-secondary)}

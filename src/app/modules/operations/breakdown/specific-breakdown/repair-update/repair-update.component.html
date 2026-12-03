@@ -1,0 +1,34 @@
+<app-modal-header kicker="WORKSHOP / STATUS" title="Repair update" sub="Record the physical machine's repair state independently of work."/>
+<form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" novalidate>
+  <mat-dialog-content>
+    <mat-form-field appearance="outline">
+      <mat-label>Repair state</mat-label>
+      <mat-select formControlName="status" required>
+        @for (o of statuses; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+      </mat-select>
+      <mat-error>{{ form.controls.status | fieldError }}</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Update / resolution reason</mat-label>
+      <textarea matInput formControlName="note" rows="3" required></textarea>
+      <mat-error>{{ form.controls.note | fieldError }}</mat-error>
+    </mat-form-field>
+    <div class="form-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>Cost currency</mat-label>
+        <mat-select formControlName="currency">
+          @for (c of rentals.currencies(); track c.code) { <mat-option [value]="c.code">{{ c.code }}</mat-option> }
+        </mat-select>
+        <mat-error>{{ form.controls.currency | fieldError }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Operational cost</mat-label>
+        <input matInput formControlName="cost" inputmode="decimal"/>
+        <mat-hint>Not charged to the customer</mat-hint>
+        <mat-error>{{ form.controls.cost | fieldError }}</mat-error>
+      </mat-form-field>
+    </div>
+    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" saveText="Save repair update" [savingData]="saving()" loadingMessage=""/>
+</form>

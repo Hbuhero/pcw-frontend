@@ -11,13 +11,13 @@
     <section><span>Expected work</span><strong>{{ incident.expectedComplete?'Complete':'Pending' }}</strong><small>Across {{ linked().length }} linked {{ linked().length===1?'entry':'entries' }}</small></section>
     <section><span>Substitute</span><strong>{{ active()?.equipmentCode || 'None active' }}</strong><small>{{ incident.assignments.length }} total {{ incident.assignments.length===1?'assignment':'assignments' }}</small></section>
     <section><span>Rental</span><strong>{{ rental()?.status || 'Unavailable' }}</strong><small>{{ rental()?.reference }} · Original {{ (item()?.equipmentName || item()?.equipmentCode) }}</small></section></div>
-  <div class="actions">@if (!incident.expectedComplete && access.can('can_write_workdays')) { <ea-button (pressed)="resume()">Resume work</ea-button> }
-    @if (!active() && !incident.repairReady && rental()?.status==='ACTIVE' && access.can('can_write_breakdowns')) { <ea-button variant="secondary" (pressed)="openAssignment()">Assign replacement</ea-button> }
+  <div class="actions">@if (!incident.expectedComplete && access.can('can_write_workdays')) { <button mat-flat-button type="button" (click)="resume()">Resume work</button> }
+    @if (!active() && !incident.repairReady && rental()?.status==='ACTIVE' && access.can('can_write_breakdowns')) { <button mat-stroked-button type="button" (click)="openAssignment()">Assign replacement</button> }
     @if (access.can('can_view_maintenance') && access.can('can_manage_maintenance')) { <a class="maintenance-link" [routerLink]="[prefix+'/maintenance']" [queryParams]="{schedule:1,equipment:incident.equipmentUid,breakdown:incident.uid}">Schedule maintenance →</a> }
     @if(access.can('can_write_breakdowns')){
       @if(incident.repairStatus!=='REPAIRED'){<button type="button" (click)="openRepair()">Update repair</button>}
-      @else {@if(!incident.repairReady){<button type="button" (click)="openLifecycle('READY')">Mark equipment ready</button>}}
-      <button type="button" (click)="openLifecycle('CORRECT')">Correct incident</button>
+      @else {@if(!incident.repairReady){<button type="button" (click)="openDecision('READY')">Mark equipment ready</button>}}
+      <button type="button" (click)="openDecision('CORRECT')">Correct incident</button>
     }</div>
   <div class="content-grid"><div class="main-column">
     <section class="panel"><div class="panel-head"><p class="kicker">01 / INCIDENT</p><h3>What happened</h3></div><p class="incident-note">{{ incident.description }}</p>
@@ -48,26 +48,4 @@
       @else { <div class="empty-inline">No repair update recorded yet.</div> }
       @if (access.can('can_write_breakdowns') && incident.repairStatus!=='REPAIRED') { <button type="button" class="side-action" (click)="openRepair()">Record repair update</button> }
     </section><section class="panel lifecycle"><p class="kicker">LIFECYCLE RULE</p><h3>Separate decisions</h3><p>Completing planned work does not repair the failed machine. Resolving repair does not end a substitute. Ending a substitute does not change the agreed rental rate.</p></section></aside></div>
-  <pcw-assignment-dialog [open]="assignmentOpen()" [incident]="row()" (close)="assignmentOpen.set(false)" (saved)="assignmentSaved($event)"/>
-  <ea-dialog [open]="endOpen()" [width]="560" ariaLabel="End replacement assignment" (close)="endOpen.set(false)"><ea-modal-header kicker="ASSIGNMENT / HANDOVER" title="End replacement" sub="Set an explicit end boundary. Work entries stay linked to their actual machine." (close)="endOpen.set(false)"/>
-    <div class="modal-body">@if (error()) { <p class="error" role="alert">{{ error() }}</p> }<p>Current substitute: <strong>{{ (active()?.equipmentName || active()?.equipmentCode) }}</strong>. Ending this assignment does not resolve the repair.</p>
-      <div class="modal-fields"><ea-input label="Effective end date" type="date" [required]="true" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)"/>
-        <ea-input label="Effective end time" type="time" step="1" [required]="true" [ngModel]="endTime()" (ngModelChange)="endTime.set($event)"/></div>
-      <ea-textarea label="Handover / end notes" [required]="true" [ngModel]="endNotes()" (ngModelChange)="endNotes.set($event)"/>
-      <div class="modal-actions"><button type="button" (click)="endOpen.set(false)">Cancel</button><button type="button" (click)="endAssignment()">End assignment</button></div></div></ea-dialog>
-  <ea-dialog [open]="repairOpen()" [width]="560" ariaLabel="Repair update" (close)="repairOpen.set(false)"><ea-modal-header kicker="WORKSHOP / STATUS" title="Repair update" sub="Record the physical machine's repair state independently of work." (close)="repairOpen.set(false)"/>
-    <div class="modal-body">@if (error()) { <p class="error" role="alert">{{ error() }}</p> }<ea-select label="Repair state" [required]="true" [options]="repairOptions" [ngModel]="repairStatus()" (ngModelChange)="repairStatus.set($event)"/>
-      <ea-textarea label="Update / resolution reason" [required]="true" [ngModel]="repairNote()" (ngModelChange)="repairNote.set($event)"/>
-      <ea-select label="Cost currency" [options]="currencyOptions()" [ngModel]="repairCurrency()" (ngModelChange)="repairCurrency.set($event)"/><ea-input label="Operational cost" type="number" min="0" step="1" hint="Not charged to the customer" [ngModel]="repairCost()" (ngModelChange)="repairCost.set($event)"/>
-      <div class="modal-actions"><button type="button" (click)="repairOpen.set(false)">Cancel</button><button type="button" [disabled]="busy()" (click)="saveRepair()">Save repair update</button></div></div></ea-dialog>
-  <ea-dialog [open]="lifecycleOpen()" [width]="560" ariaLabel="Breakdown decision" (close)="lifecycleOpen.set(false)">
-    <ea-modal-header title="{{lifecycleAction()==='READY'?'Mark equipment ready':lifecycleAction()==='REOPEN'?'Reopen repair':lifecycleAction()==='RETURN'?'Record physical return':'Correct incident'}}" (close)="lifecycleOpen.set(false)"/>
-    <div class="modal-body">@if(error()){<p class="error" role="alert">{{error()}}</p>}
-      @if(lifecycleAction()==='CORRECT'){<ea-input label="Breakdown name" [required]="true" [ngModel]="correctedTitle()" (ngModelChange)="correctedTitle.set($event)"/><ea-textarea label="Corrected description" [ngModel]="correctedDescription()" (ngModelChange)="correctedDescription.set($event)"/>}
-      @if(lifecycleAction()==='RETURN'){
-        <ea-input label="Physical return date" type="date" [required]="true" [ngModel]="returnDate()" (ngModelChange)="returnDate.set($event)"/>
-        <ea-input label="Physical return time" type="time" step="1" [required]="true" [ngModel]="returnTime()" (ngModelChange)="returnTime.set($event)"/>
-      }@else{<ea-textarea label="Reason" [required]="true" [ngModel]="lifecycleReason()" (ngModelChange)="lifecycleReason.set($event)"/>}
-      <div class="modal-actions"><button type="button" (click)="lifecycleOpen.set(false)">Cancel</button><button type="button" [disabled]="busy()" (click)="saveLifecycle()">Save decision</button></div>
-    </div></ea-dialog>
 } @else { <div class="empty"><h2>Loading breakdown</h2><p>Fetching the incident and its history.</p><a [routerLink]="[prefix+'/breakdowns']">Back to breakdowns</a></div> }
