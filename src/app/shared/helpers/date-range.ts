@@ -1,4 +1,4 @@
-/** A date-only filter (Dar es Salaam business day) as the DateTime bounds the audit filters take. */
+/** A date-only filter (Dar es Salaam business day) as the DateTime bounds the backend list filters take. */
 export function dayRange(from: string, to: string): {dateFrom?: string; dateTo?: string} {
   return {
     ...(from ? {dateFrom: `${from}T00:00:00+03:00`} : {}),

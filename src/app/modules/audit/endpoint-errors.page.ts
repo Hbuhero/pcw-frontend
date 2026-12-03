@@ -15,7 +15,7 @@ import {
   SET_ERROR_REPORT_RECIPIENTS,
 } from '../../store/entities/audit/audit.graphql';
 import {USERS_PAGE} from '../../store/entities/user-management/users.graphql';
-import {dayRange} from './date-range';
+import {dayRange} from '../../shared/helpers/date-range';
 
 interface EndpointLog {
   uid: string; requestId: string; kind: string; operationName: string; method: string; path: string; userEmail: string; statusCode: number;

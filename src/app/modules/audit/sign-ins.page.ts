@@ -8,7 +8,7 @@ import {ADMIN_STYLES} from '../../shared/components/admin/admin.styles';
 import {pagedList} from '../../shared/components/admin/paged-list';
 import {dateTime, enumLabel} from '../../shared/helpers/format';
 import {AUTH_EVENTS_PAGE, LOGIN_HISTORY_PAGE} from '../../store/entities/audit/audit.graphql';
-import {dayRange} from './date-range';
+import {dayRange} from '../../shared/helpers/date-range';
 
 interface Login { id: string; loggedInAt: string; ipAddress: string; browser: string; os: string; device: string; provider: string; isNewDevice: boolean; userName: string; userEmail: string; label: string; }
 interface AuthEvent { uid: string; email: string; eventType: string; status: string; ipAddress: string; errorMessage: string; createdAt: string; userName: string | null; }

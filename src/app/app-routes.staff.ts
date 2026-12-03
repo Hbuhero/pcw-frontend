@@ -1,5 +1,5 @@
 import {inject} from '@angular/core';
-import {CanActivateFn, Routes, Router} from '@angular/router';
+import {CanActivateFn, Routes} from '@angular/router';
 import {AfterLoginGuard} from './guards/after-login.guard';
 import {PcwShellComponent} from './layout/pcw-shell.component';
 import {NotAllowedPage, NotFoundPage} from './layout/status.pages';
@@ -14,19 +14,7 @@ const rentalDetailGuard: CanActivateFn = async () => {
   return true;
 };
 
-const systemSettingsGuard: CanActivateFn = async () => {
-  const access = inject(AccessService);
-  const router = inject(Router);
-  await access.ensureLoaded();
-
-  return access.can('can_view_currencies') || router.createUrlTree(['/dashboard']);
-};
-
 function children(): Routes {
-  const register = (path: string, title: string, permission: string): Routes[number] => ({
-    path, loadComponent: () => import('./modules/system-configuration/register.page').then(module => module.RegisterPage),
-    canActivate: [permissionGuard], title: `${title} · Portico`, data: {title, navKey:path, register:path, permission},
-  });
   return [
     {path:'',pathMatch:'full',redirectTo:'dashboard'},
     {path:'overview',pathMatch:'full',redirectTo:'dashboard'},
@@ -48,19 +36,6 @@ function children(): Routes {
     {path:'customers',loadComponent:()=>import('./modules/management/customer/customer.component').then(m=>m.CustomerComponent),canActivate:[permissionGuard],title:'Customer · Portico',data:{title:'Customer',navKey:'customers',permission:'can_view_customers'}},
     {path:'operators/:id',loadComponent:()=>import('./modules/management/operator/specific-operator/specific-operator.component').then(m=>m.SpecificOperatorComponent),canActivate:[permissionGuard],title:'Operator · Portico',data:{title:'Operator',navKey:'operators',permission:'can_view_operators'}},
     {path:'operators',loadComponent:()=>import('./modules/management/operator/operator.component').then(m=>m.OperatorCatalogueComponent),canActivate:[permissionGuard],title:'Operators · Portico',data:{title:'Operators',navKey:'operators',permission:'can_view_operators'}},
-    {
-      path: 'system-settings',
-      loadComponent: () => import('./modules/system-configuration/system-settings/system-settings.component').then(module => module.SystemSettingsComponent),
-      canActivate: [systemSettingsGuard],
-      title: 'System settings · Portico',
-      data: {title: 'System settings', navKey: 'system-settings'},
-      children: [
-        {...register('currencies', 'Currencies', 'can_view_currencies'),
-          data: {title: 'System settings', navKey: 'system-settings', register: 'currencies', permission: 'can_view_currencies'},
-          canDeactivate: [(component: {canLeave: () => Promise<boolean>}) => component.canLeave()]},
-      ],
-    },
-    {path: 'currencies', pathMatch: 'full', redirectTo: 'system-settings/currencies'},
     // Administration. Paths under admin/ match the deep links the backend writes into notifications
     // (apps/notifications/routes.py), so a link in an email opens the right screen.
     {path:'admin/profile',loadChildren:()=>import('./modules/account/account.routes').then(m=>m.ACCOUNT_ROUTES)},
@@ -68,6 +43,11 @@ function children(): Routes {
     {path:'admin/notifications',loadComponent:()=>import('./modules/account/notifications/notifications.page').then(m=>m.NotificationsPage),
       title:'Notifications · Portico',data:{title:'Notifications',navKey:'notifications'}},
     {path:'admin',loadChildren:()=>import('./modules/user-management/user-management.routes').then(m=>m.USER_MANAGEMENT_ROUTES)},
+    {path:'admin/system-configuration',loadChildren:()=>import('./modules/system-configuration/system-configuration.routes').then(m=>m.SYSTEM_CONFIGURATION_ROUTES)},
+    // Older addresses for the same screens.
+    {path:'system-settings',pathMatch:'full',redirectTo:'admin/system-configuration'},
+    {path:'system-settings/currencies',pathMatch:'full',redirectTo:'admin/system-configuration/currencies'},
+    {path:'currencies',pathMatch:'full',redirectTo:'admin/system-configuration/currencies'},
     {path:'admin/audit',loadChildren:()=>import('./modules/audit/audit.routes').then(m=>m.AUDIT_ROUTES)},
     // The daily error report links to the endpoint errors under this older address.
     {path:'admin/system-configuration/audit-logs',pathMatch:'full',redirectTo:'admin/audit/errors'},

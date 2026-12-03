@@ -12,7 +12,7 @@ import {ChangesComponent} from '../../shared/components/admin/changes.component'
 import {RecordHistoryComponent} from '../../shared/components/admin/record-history.component';
 import {dateTime, saveBase64} from '../../shared/helpers/format';
 import {AUDIT_LOGS_PAGE, AUDITED_ENTITIES, EXPORT_AUDIT_LOGS} from '../../store/entities/audit/audit.graphql';
-import {dayRange} from './date-range';
+import {dayRange} from '../../shared/helpers/date-range';
 
 interface AuditLog {
   uid: string; actorUid: string | null; actorEmail: string; actorName: string; action: string; entity: string; appLabel: string; modelName: string;

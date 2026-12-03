@@ -14,6 +14,7 @@ import {NotificationInboxService} from '../services/notification-inbox.service';
 import {NotificationBellComponent} from './account/notification-bell.component';
 import {UserAvatarComponent} from './account/user-avatar.component';
 import {ChangePasswordDialogComponent} from './account/change-password-dialog.component';
+import {CONFIGURATION_PERMISSIONS} from '../modules/system-configuration/sections';
 @Component({
   selector:'pcw-shell',standalone:true,
   imports:[RouterLink,RouterOutlet,SidebarComponent,TopBarComponent,IconButtonComponent,ButtonComponent,DrawerComponent,IconComponent,
@@ -124,7 +125,7 @@ export class PcwShellComponent {
   protected readonly role=computed(()=>this.preview()?this.nav.previewRole():this.access.roles().includes('SUPER_ADMIN')?'SUPER_ADMIN':this.access.roles().includes('DATA_ENTRY')?'DATA_ENTRY':null);
   private readonly navPermission:Record<string,string | string[]>={rentals:'can_view_rentals','work-logs':'can_view_workdays',breakdowns:'can_view_breakdowns',maintenance:'can_view_maintenance',
     equipment:'can_view_equipments',customers:'can_view_customers',operators:'can_view_operators',currencies:'can_view_currencies',
-    'system-settings':'can_view_currencies',users:'can_view_users',roles:'can_view_roles',
+    'system-settings':CONFIGURATION_PERMISSIONS,users:'can_view_users',roles:'can_view_roles',
     audit:['can_view_audit_logs','can_view_endpoint_logs','can_view_login_history']};
   protected readonly modules=computed(()=>[
     ...this.nav.modules().map(module=>({...module,children:module.children?.filter(child=>this.canNavigate(child.key))}))
