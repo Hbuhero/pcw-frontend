@@ -1,18 +1,25 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
+import {MatButtonModule} from '@angular/material/button';
+import {MatCheckboxModule} from '@angular/material/checkbox';
+import {MatChipsModule} from '@angular/material/chips';
+import {MatFormFieldModule} from '@angular/material/form-field';
+import {MatIconModule} from '@angular/material/icon';
+import {MatInputModule} from '@angular/material/input';
+import {MatSelectModule} from '@angular/material/select';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {
-  ButtonComponent, CheckboxComponent, ChipGroupComponent, ChoiceOption, ConfirmService, DataColumn, DataTableComponent, DialogComponent, InputComponent,
-  ModalHeaderComponent, SelectComponent, SelectOption, StatusChipComponent, TextareaComponent,
-} from '../../../../shared/ui';
+import {DataTableComponent} from '../../../../shared/components/data-table/data-table.component';
+import {DataColumn} from '../../../../shared/components/data-table/data-table.model';
+import {StatusChipComponent} from '../../../../shared/components/status-chip/status-chip.component';
+import {SelectOption} from '../../../../shared/interfaces/data.interfaces';
+import {DialogService} from '../../../../services/dialog.service';
+import {EditWorkflowDetailsComponent} from './edit-workflow-details/edit-workflow-details.component';
 import {ApiService, errorMessage} from '../../../../services/api.service';
 import {AccessService} from '../../../../services/access.service';
 import {NotificationService} from '../../../../services/notification.service';
-import {editor} from '../../../../shared/components/admin/editor';
 import {dateTime} from '../../../../shared/helpers/format';
 import {ROLE_CHOICES} from '../../../../store/entities/user-management/roles.graphql';
 import {
-  ARCHIVE_WORKFLOW, DELETE_WORKFLOW, PUBLISH_WORKFLOW, REVERT_WORKFLOW_TO_DRAFT, SAVE_WORKFLOW_DESIGN, UPDATE_WORKFLOW, WORKFLOW_ACTION_CATALOG,
+  ARCHIVE_WORKFLOW, DELETE_WORKFLOW, PUBLISH_WORKFLOW, REVERT_WORKFLOW_TO_DRAFT, SAVE_WORKFLOW_DESIGN, WORKFLOW_ACTION_CATALOG,
   WORKFLOW_DETAIL, WORKFLOW_ITEMS_PAGE,
 } from '../../../../store/entities/workflow/workflow.graphql';
 import {
@@ -26,8 +33,8 @@ const ACTIONS = Object.keys(ACTION_LABELS) as WorkflowAction[];
 @Component({
   selector: 'pcw-workflow-detail-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, ButtonComponent, CheckboxComponent, ChipGroupComponent, DataTableComponent, DialogComponent, InputComponent,
-    ModalHeaderComponent, SelectComponent, StatusChipComponent, TextareaComponent],
+  imports: [RouterLink, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule,
+    DataTableComponent, StatusChipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './workflow-detail.component.html',
   styleUrl: './workflow-detail.component.scss',
@@ -37,7 +44,7 @@ export class WorkflowDetailComponent {
   private readonly access = inject(AccessService);
   private readonly router = inject(Router);
   private readonly toast = inject(NotificationService);
-  private readonly confirm = inject(ConfirmService);
+  private readonly dialog = inject(DialogService);
   private readonly uid = inject(ActivatedRoute).snapshot.paramMap.get('uid') ?? '';
 
   protected readonly workflow = signal<Workflow | null>(null);
@@ -49,7 +56,6 @@ export class WorkflowDetailComponent {
   private readonly baseline = signal('[]');
   protected readonly items = signal<WorkflowItem[]>([]);
   protected readonly itemsLoading = signal(false);
-  protected readonly details = editor(() => ({name: '', key: '', description: ''}));
 
   protected readonly editable = computed(() => this.workflow()?.status === 'DRAFT' && this.access.can('can_manage_workflow_steps'));
   protected readonly dirty = computed(() => JSON.stringify(toSpec(this.draft())) !== this.baseline());
@@ -58,10 +64,9 @@ export class WorkflowDetailComponent {
   protected readonly publishBlocked = computed(() => this.problems().length > 0);
   protected readonly generalProblems = computed(() => this.problems().filter(p => p.stepId === null));
   protected readonly actionOptions: SelectOption<WorkflowAction>[] = ACTIONS.map(a => ({value: a, label: ACTION_LABELS[a]}));
-  protected readonly roleOptions = computed<ChoiceOption<string>[]>(() => this.roles().map(r => ({value: r.uid, label: r.name})));
 
   protected readonly itemColumns: DataColumn[] = [
-    {key: 'record', label: 'Record', flex: 2}, {key: 'step', label: 'Now at'}, {key: 'due', label: 'Due'}, {key: 'status', label: 'State', type: 'chip'},
+    {key: 'record', label: 'Record'}, {key: 'step', label: 'Now at'}, {key: 'due', label: 'Due'}, {key: 'status', label: 'State', type: 'chip'},
   ];
   protected readonly itemRows = computed(() => this.items().map(i => ({
     uid: i.uid, record: {text: i.entityType, sub: i.entityUid}, step: i.currentStepName || '—',
@@ -103,6 +108,7 @@ export class WorkflowDetailComponent {
     this.roles.set([...byUid.values()].sort((a, b) => a.name.localeCompare(b.name)));
   }
 
+  protected text(event: Event): string { return (event.target as HTMLInputElement).value; }
   protected can(permission: string): boolean { return this.access.can(permission); }
   protected tone(w: Workflow): {label: string; tone: string} { return STATUS_TONES[w.status]; }
   protected label(action: WorkflowAction): string { return ACTION_LABELS[action] ?? action; }
@@ -154,29 +160,29 @@ export class WorkflowDetailComponent {
   protected discard(): void { const w = this.workflow(); if (w) this.apply(w); }
 
   async canLeave(): Promise<boolean> {
-    return !this.dirty() || this.confirm.ask({title: 'Leave without saving?', message: 'Your changes to the steps will be lost.', confirmLabel: 'Leave', tone: 'rose'});
+    return !this.dirty() || this.dialog.confirmation({title: 'Leave without saving?', message: 'Your changes to the steps will be lost.', confirmLabel: 'Leave', tone: 'rose'});
   }
 
   protected async saveDesign(): Promise<void> {
     await this.act('design', () => this.api.run<Workflow>(SAVE_WORKFLOW_DESIGN, {input: {workflowUid: this.uid, steps: toSpec(this.draft())}}));
   }
   protected async publish(): Promise<void> {
-    if (!await this.confirm.ask({title: `Publish ${this.workflow()?.name}?`, confirmLabel: 'Publish',
+    if (!await this.dialog.confirmation({title: `Publish ${this.workflow()?.name}?`, confirmLabel: 'Publish',
       message: 'New records will follow this design from now on.'})) return;
     await this.act('publish', () => this.api.run<Workflow>(PUBLISH_WORKFLOW, {uid: this.uid}));
   }
   protected async revert(): Promise<void> {
-    if (!await this.confirm.ask({title: 'Return to draft?', confirmLabel: 'Return to draft',
+    if (!await this.dialog.confirmation({title: 'Return to draft?', confirmLabel: 'Return to draft',
       message: 'New records can\'t start this workflow until it is published again. Records already on their way carry on.'})) return;
     await this.act('revert', () => this.api.run<Workflow>(REVERT_WORKFLOW_TO_DRAFT, {uid: this.uid}));
   }
   protected async archive(): Promise<void> {
-    if (!await this.confirm.ask({title: `Archive ${this.workflow()?.name}?`, confirmLabel: 'Archive',
+    if (!await this.dialog.confirmation({title: `Archive ${this.workflow()?.name}?`, confirmLabel: 'Archive',
       message: 'It stops governing new records. You can return it to draft later.'})) return;
     await this.act('archive', () => this.api.run<Workflow>(ARCHIVE_WORKFLOW, {uid: this.uid}));
   }
   protected async remove(): Promise<void> {
-    if (!await this.confirm.ask({title: `Delete ${this.workflow()?.name}?`, tone: 'rose', confirmLabel: 'Delete',
+    if (!await this.dialog.confirmation({title: `Delete ${this.workflow()?.name}?`, tone: 'rose', confirmLabel: 'Delete',
       message: 'A workflow with records still in progress can\'t be deleted.'})) return;
     this.busy.set('delete');
     try {
@@ -186,14 +192,10 @@ export class WorkflowDetailComponent {
     } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.busy.set(null); }
   }
 
-  protected startDetails(): void { const w = this.workflow(); if (w) this.details.start(w.uid, {name: w.name, key: w.key, description: w.description}); }
-  protected async saveDetails(): Promise<void> {
-    const f = this.details.form;
-    let updated: Workflow | null = null;
-    const saved = await this.details.submit(!!f.name.trim(), async () => {
-      updated = (await this.api.run<Workflow>(UPDATE_WORKFLOW, {input: {uid: this.uid, name: f.name.trim(), key: f.key.trim(), description: f.description.trim()}})).data;
-    });
-    if (saved && updated) { this.workflow.set({...(updated as Workflow), steps: this.workflow()?.steps}); this.toast.successSnackbar('Details saved.'); }
+  protected async editDetails(): Promise<void> {
+    const w = this.workflow(); if (!w) return;
+    const updated = await this.dialog.open<Workflow, Workflow>({component: EditWorkflowDetailsComponent, data: w, width: '520px'});
+    if (updated) this.workflow.set({...updated, steps: this.workflow()?.steps});
   }
 
   /** Runs a call that answers the whole workflow; keeps unsaved design edits only when the call was not about the design. */

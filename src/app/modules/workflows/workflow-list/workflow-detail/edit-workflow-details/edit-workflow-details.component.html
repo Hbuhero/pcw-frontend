@@ -1,0 +1,22 @@
+<app-modal-header title="Edit details"/>
+<form #nativeForm [formGroup]="form" (ngSubmit)="save(nativeForm)" novalidate>
+  <mat-dialog-content>
+    <mat-form-field appearance="outline">
+      <mat-label>Name</mat-label>
+      <input matInput formControlName="name" required/>
+      <mat-error>{{ form.controls.name | fieldError }}</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Key</mat-label>
+      <input matInput formControlName="key" autocomplete="off"/>
+      @if (!draft) { <mat-hint>The key can change only while the workflow is a draft.</mat-hint> }
+      <mat-error>{{ form.controls.key | fieldError }}</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>What it is for</mat-label>
+      <textarea matInput formControlName="description" rows="3"></textarea>
+    </mat-form-field>
+    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" saveText="Save" [savingData]="saving()" loadingMessage=""/>
+</form>

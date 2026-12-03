@@ -1,8 +1,12 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {
-  CheckboxComponent, DataColumn, DataTableComponent, InputComponent, SelectComponent, SelectOption, TabOption, TabsComponent,
-} from '../../../shared/ui';
+import {MatCheckboxModule} from '@angular/material/checkbox';
+import {MatFormFieldModule} from '@angular/material/form-field';
+import {MatInputModule} from '@angular/material/input';
+import {MatSelectModule} from '@angular/material/select';
+import {MatTabsModule} from '@angular/material/tabs';
+import {DataTableComponent} from '../../../shared/components/data-table/data-table.component';
+import {DataColumn} from '../../../shared/components/data-table/data-table.model';
+import {SelectOption} from '../../../shared/interfaces/data.interfaces';
 import {ApiService} from '../../../services/api.service';
 import {AccessService} from '../../../services/access.service';
 import {pagedList} from '../../../shared/components/admin/paged-list';
@@ -15,7 +19,7 @@ import {ACTION_LABELS, ITEM_TONES, ItemStatus, Workflow, WorkflowAction, Workflo
 @Component({
   selector: 'pcw-workflow-activity-page',
   standalone: true,
-  imports: [FormsModule, CheckboxComponent, DataTableComponent, InputComponent, SelectComponent, TabsComponent],
+  imports: [MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTabsModule, DataTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './workflow-activity.component.html',
   styleUrl: './workflow-activity.component.scss',
@@ -25,7 +29,7 @@ export class WorkflowActivityComponent {
   private readonly access = inject(AccessService);
 
   protected readonly view = signal<'items' | 'events'>('items');
-  protected readonly views: TabOption[] = [{key: 'items', label: 'Records'}, {key: 'events', label: 'History'}];
+  protected readonly views: {key: 'items' | 'events'; label: string}[] = [{key: 'items', label: 'Records'}, {key: 'events', label: 'History'}];
   protected readonly workflowUid = signal<string | null>(null);
   protected readonly status = signal<ItemStatus | null>('IN_PROGRESS');
   protected readonly overdue = signal(false);
@@ -48,7 +52,7 @@ export class WorkflowActivityComponent {
     ...(Object.keys(ACTION_LABELS) as WorkflowAction[]).map(a => ({value: a, label: ACTION_LABELS[a]}))];
 
   protected readonly itemColumns: DataColumn[] = [
-    {key: 'record', label: 'Record', flex: 2}, {key: 'workflow', label: 'Workflow', flex: 2}, {key: 'step', label: 'Now at'}, {key: 'due', label: 'Due'},
+    {key: 'record', label: 'Record'}, {key: 'workflow', label: 'Workflow'}, {key: 'step', label: 'Now at'}, {key: 'due', label: 'Due'},
     {key: 'status', label: 'State', type: 'chip'},
   ];
   protected readonly itemRows = computed(() => this.items.rows().map(i => ({
@@ -57,7 +61,7 @@ export class WorkflowActivityComponent {
     status: i.isOverdue && i.status === 'IN_PROGRESS' ? {label: 'Overdue', tone: 'rose'} : ITEM_TONES[i.status],
   })));
   protected readonly eventColumns: DataColumn[] = [
-    {key: 'when', label: 'When'}, {key: 'who', label: 'By'}, {key: 'action', label: 'Action', flex: 2}, {key: 'comment', label: 'Comment', flex: 2},
+    {key: 'when', label: 'When'}, {key: 'who', label: 'By'}, {key: 'action', label: 'Action'}, {key: 'comment', label: 'Comment'},
   ];
   protected readonly eventRows = computed(() => this.events.rows().map(e => ({
     uid: e.uid, when: dateTime(e.createdAt), who: {text: e.actorName || 'The system', sub: e.roleName || undefined},

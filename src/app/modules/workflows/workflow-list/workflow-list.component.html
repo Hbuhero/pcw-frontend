@@ -1,34 +1,17 @@
 <p class="intro">A workflow is the route a record takes to approval: who acts at each step and what each action leads to. Only a workflow that is in use governs new records.</p>
 <section class="card stack">
   <div class="toolbar">
-    <ea-search-field class="grow" label="Search" placeholder="Name or key" width="100%" [ngModel]="list.search()" (ngModelChange)="list.setSearch($event)"/>
-    <ea-select label="State" placeholder="Any" [options]="statusOptions" [ngModel]="status()" (ngModelChange)="setStatus($event)"/>
-    @if (canCreate()) { <ea-button size="md" icon="plus" (pressed)="startCreate()">New workflow</ea-button> }
+    <app-search-field class="grow" label="Search" placeholder="Name or key" [value]="list.search()" (valueChange)="list.setSearch($event)"/>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>State</mat-label>
+      <mat-select [value]="status()" (selectionChange)="setStatus($event.value)">
+        @for (o of statusOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    @if (canCreate()) { <button mat-flat-button type="button" (click)="create()"><mat-icon svgIcon="plus"/>New workflow</button> }
   </div>
-  <ea-data-table label="Workflows" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="open($any($event))"
+  <app-data-table label="Workflows" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="open($any($event))"
     [loading]="list.loading()" [error]="list.error()" (retry)="list.reload()"
     [total]="list.total()" [page]="list.page()" [pageSize]="list.size()" (pageChange)="list.setPage($event)"
     [sort]="list.sort()" (sortChange)="list.setSort($event)" emptyTitle="No workflows yet"/>
 </section>
-
-<ea-dialog [open]="create.open()" [width]="560" ariaLabel="New workflow" (close)="create.close()">
-  <ea-modal-header title="New workflow" sub="You design its steps on the next screen. It stays a draft until you publish it." (close)="create.close()"/>
-  <form class="dialog-body" (ngSubmit)="submit()" novalidate>
-    @if (templates().length) {
-      <ea-radio-group label="Start from" name="source" [options]="sources" [ngModel]="create.form.source" (ngModelChange)="setSource($event)"/>
-    }
-    @if (create.form.source === 'template') {
-      <ea-select label="Template" name="template" [options]="templateOptions()" [ngModel]="create.form.templateKey" (ngModelChange)="pickTemplate($event)"
-        [hint]="templateHint()" [error]="create.tried() && !create.form.templateKey ? 'Choose a template.' : null"/>
-    }
-    <ea-input label="Name" name="name" [required]="true" [(ngModel)]="create.form.name" [error]="create.tried() && !create.form.name.trim() ? 'Enter a name.' : null"/>
-    <ea-input label="Key" name="key" [required]="true" placeholder="rental_approval" [(ngModel)]="create.form.key"
-      hint="How the system refers to it. Lower case, no spaces; can't change once published." [error]="keyError()"/>
-    <ea-textarea label="What it is for" name="description" [rows]="3" [(ngModel)]="create.form.description"/>
-    @if (create.error()) { <p class="server-error" role="alert">{{ create.error() }}</p> }
-    <div class="actions">
-      <ea-button variant="secondary" size="md" (pressed)="create.close()">Cancel</ea-button>
-      <ea-button type="submit" size="md" [busy]="create.saving()">Create</ea-button>
-    </div>
-  </form>
-</ea-dialog>

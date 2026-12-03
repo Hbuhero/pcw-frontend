@@ -67,6 +67,17 @@ export class AppValidators {
   /** required + notBlank in one, for text inputs. */
   static readonly requiredText: ValidatorFn = Validators.compose([Validators.required, AppValidators.notBlank])!;
 
+  /**
+   * A one-off rule whose error carries its own wording: `AppValidators.rule('workflowKey', v => KEY.test(v), 'Use lower-case…')`.
+   * Empty values pass; the fieldError pipe shows the message as written.
+   */
+  static rule(name: string, test: (value: string) => boolean, message: string): ValidatorFn {
+    return c => {
+      const value = String(c.value ?? '').trim();
+      return !value || test(value) ? null : {[name]: message};
+    };
+  }
+
   static passwordMatch(passwordField = 'password', confirmField = 'confirmPassword'): ValidatorFn {
     return passwordMatchValidator(passwordField, confirmField);
   }

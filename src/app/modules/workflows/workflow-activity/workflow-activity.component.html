@@ -1,23 +1,48 @@
 <section class="card stack">
-  <pcw-tabs label="Workflow activity" [options]="views" [active]="view()" (activeChange)="switchView($any($event))"/>
-  <div class="toolbar">
-    @if (workflowOptions().length > 1) {
-      <ea-select label="Workflow" placeholder="Any" [searchable]="true" [options]="workflowOptions()" [ngModel]="workflowUid()" (ngModelChange)="set(workflowUid, $event)"/>
-    }
+  <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Workflow activity">
+    @for (v of views; track v.key) { <a mat-tab-link [active]="view() === v.key" (click)="switchView(v.key)">{{ v.label }}</a> }
+  </nav>
+  <mat-tab-nav-panel #panel class="stack">
+    <div class="toolbar">
+      @if (workflowOptions().length > 1) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Workflow</mat-label>
+          <mat-select [value]="workflowUid()" (selectionChange)="set(workflowUid, $event.value)">
+            @for (o of workflowOptions(); track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+      }
+      @if (view() === 'items') {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>State</mat-label>
+          <mat-select [value]="status()" (selectionChange)="set(status, $event.value)">
+            @for (o of statusOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-checkbox [checked]="overdue()" (change)="set(overdue, $event.checked)">Overdue only</mat-checkbox>
+      } @else {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Action</mat-label>
+          <mat-select [value]="action()" (selectionChange)="set(action, $event.value)">
+            @for (o of actionOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>From</mat-label>
+          <input matInput type="date" [value]="from()" (change)="set(from, $any($event.target).value)"/>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>To</mat-label>
+          <input matInput type="date" [value]="to()" (change)="set(to, $any($event.target).value)"/>
+        </mat-form-field>
+      }
+    </div>
     @if (view() === 'items') {
-      <ea-select label="State" placeholder="Any" [options]="statusOptions" [ngModel]="status()" (ngModelChange)="set(status, $event)"/>
-      <ea-checkbox label="Overdue only" [ngModel]="overdue()" (ngModelChange)="set(overdue, $event)"/>
+      <app-data-table label="Records in workflows" [columns]="itemColumns" [rows]="itemRows()" [loading]="items.loading()" [error]="items.error()" (retry)="items.reload()"
+        [total]="items.total()" [page]="items.page()" [pageSize]="items.size()" (pageChange)="items.setPage($event)" emptyTitle="Nothing matches"/>
     } @else {
-      <ea-select label="Action" placeholder="Any" [options]="actionOptions" [ngModel]="action()" (ngModelChange)="set(action, $event)"/>
-      <ea-input label="From" type="date" [ngModel]="from()" (ngModelChange)="set(from, $event)"/>
-      <ea-input label="To" type="date" [ngModel]="to()" (ngModelChange)="set(to, $event)"/>
+      <app-data-table label="Workflow history" [columns]="eventColumns" [rows]="eventRows()" [loading]="events.loading()" [error]="events.error()" (retry)="events.reload()"
+        [total]="events.total()" [page]="events.page()" [pageSize]="events.size()" (pageChange)="events.setPage($event)" emptyTitle="Nothing matches"/>
     }
-  </div>
-  @if (view() === 'items') {
-    <ea-data-table label="Records in workflows" [columns]="itemColumns" [rows]="itemRows()" [loading]="items.loading()" [error]="items.error()" (retry)="items.reload()"
-      [total]="items.total()" [page]="items.page()" [pageSize]="items.size()" (pageChange)="items.setPage($event)" emptyTitle="Nothing matches"/>
-  } @else {
-    <ea-data-table label="Workflow history" [columns]="eventColumns" [rows]="eventRows()" [loading]="events.loading()" [error]="events.error()" (retry)="events.reload()"
-      [total]="events.total()" [page]="events.page()" [pageSize]="events.size()" (pageChange)="events.setPage($event)" emptyTitle="Nothing matches"/>
-  }
+  </mat-tab-nav-panel>
 </section>

@@ -3,11 +3,7 @@ import {RegisterField, RegisterKey} from '../../../../shared/domain/registers';
 import {AppValidators} from '../../../../shared/validators/input-validators';
 import {numberValidator} from '../../../../shared/validators/number.validator';
 
-/** A check whose error value is its own message (messageFor shows a string value as written). */
-const rule = (name: string, test: (value: string) => boolean, message: string): ValidatorFn => control => {
-  const value = String(control.value ?? '').trim();
-  return !value || test(value) ? null : {[name]: message};
-};
+const rule = AppValidators.rule;
 const CURRENCY_CODE = /^[A-Z]{3}$/;
 
 /** The validators a register field needs: its required flag, its kind, and the per-field business rules. */

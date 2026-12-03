@@ -1,0 +1,39 @@
+<app-modal-header title="New workflow" sub="You design its steps on the next screen. It stays a draft until you publish it."/>
+<form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" novalidate>
+  <mat-dialog-content>
+    @if (templates().length) {
+      <p class="label" id="source-label">Start from</p>
+      <mat-radio-group formControlName="source" aria-labelledby="source-label">
+        <mat-radio-button value="blank">An empty design</mat-radio-button>
+        <mat-radio-button value="template">A template <span class="field-note">· a design an app ships with</span></mat-radio-button>
+      </mat-radio-group>
+    }
+    @if (source() === 'template') {
+      <mat-form-field appearance="outline">
+        <mat-label>Template</mat-label>
+        <mat-select formControlName="templateKey" required>
+          @for (t of templates(); track t.key) { <mat-option [value]="t.key">{{ t.installedUid ? t.name + ' (already installed)' : t.name }}</mat-option> }
+        </mat-select>
+        @if (templateHint(); as h) { <mat-hint>{{ h }}</mat-hint> }
+        <mat-error>{{ form.controls.templateKey | fieldError }}</mat-error>
+      </mat-form-field>
+    }
+    <mat-form-field appearance="outline">
+      <mat-label>Name</mat-label>
+      <input matInput formControlName="name" required/>
+      <mat-error>{{ form.controls.name | fieldError }}</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Key</mat-label>
+      <input matInput formControlName="key" placeholder="rental_approval" autocomplete="off" required/>
+      <mat-hint>How the system refers to it. Lower case, no spaces; can't change once published.</mat-hint>
+      <mat-error>{{ form.controls.key | fieldError }}</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>What it is for</mat-label>
+      <textarea matInput formControlName="description" rows="3"></textarea>
+    </mat-form-field>
+    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
+  </mat-dialog-content>
+  <app-save-area [isSubmit]="true" saveText="Create" [savingData]="saving()" loadingMessage=""/>
+</form>

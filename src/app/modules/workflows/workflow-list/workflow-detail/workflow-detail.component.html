@@ -4,22 +4,22 @@
   <section class="card stack">
     <header>
       <div>
-        <h2>{{ w.name }} <ea-status-chip [tone]="tone(w).tone">{{ tone(w).label }}</ea-status-chip></h2>
+        <h2>{{ w.name }} <app-status-chip [tone]="tone(w).tone">{{ tone(w).label }}</app-status-chip></h2>
         <p><span class="mono">{{ w.key }}</span>@if (w.description) { · {{ w.description }} }</p>
       </div>
       <div class="actions">
         @if (can('can_delete_workflow') && w.status !== 'PUBLISHED') {
-          <ea-button variant="ghost" size="sm" icon="trash" [disabled]="!!busy()" [busy]="busy() === 'delete'" (pressed)="remove()">Delete</ea-button>
+          <button mat-button type="button" class="danger" [disabled]="!!busy()" (click)="remove()"><mat-icon svgIcon="trash"/>{{ busy() === 'delete' ? 'Deleting…' : 'Delete' }}</button>
         }
         @if (can('can_edit_workflow')) {
-          @if (w.status !== 'ARCHIVED') { <ea-button variant="ghost" size="sm" [disabled]="!!busy()" [busy]="busy() === 'archive'" (pressed)="archive()">Archive</ea-button> }
-          <ea-button variant="secondary" size="sm" icon="edit" (pressed)="startDetails()">Edit details</ea-button>
+          @if (w.status !== 'ARCHIVED') { <button mat-button type="button" [disabled]="!!busy()" (click)="archive()">{{ busy() === 'archive' ? 'Archiving…' : 'Archive' }}</button> }
+          <button mat-stroked-button type="button" (click)="editDetails()"><mat-icon svgIcon="edit"/>Edit details</button>
         }
         @if (can('can_approve_workflow')) {
           @if (w.status === 'DRAFT') {
-            <ea-button size="sm" icon="check" [disabled]="!!busy() || dirty() || publishBlocked()" [busy]="busy() === 'publish'" (pressed)="publish()">Publish</ea-button>
+            <button mat-flat-button type="button" [disabled]="!!busy() || dirty() || publishBlocked()" (click)="publish()"><mat-icon svgIcon="check"/>{{ busy() === 'publish' ? 'Publishing…' : 'Publish' }}</button>
           } @else {
-            <ea-button variant="secondary" size="sm" icon="undo" [disabled]="!!busy()" [busy]="busy() === 'revert'" (pressed)="revert()">Return to draft</ea-button>
+            <button mat-stroked-button type="button" [disabled]="!!busy()" (click)="revert()"><mat-icon svgIcon="undo"/>{{ busy() === 'revert' ? 'Returning…' : 'Return to draft' }}</button>
           }
         }
       </div>
@@ -39,14 +39,23 @@
         <div class="step-head">
           <span class="number" aria-hidden="true">{{ i + 1 }}</span>
           @if (editable()) {
-            <ea-input class="grow" label="Step name" [ngModel]="step.name" (ngModelChange)="patchStep(step.id, {name: $event})"/>
-            <ea-input label="Record status" placeholder="Optional" [ngModel]="step.entityStatus" (ngModelChange)="patchStep(step.id, {entityStatus: $event})"
-              hint="Set on the record at this step."/>
-            <ea-input label="Time limit (hours)" type="number" [min]="1" placeholder="None" [ngModel]="step.slaHours" (ngModelChange)="patchStep(step.id, {slaHours: $event})"/>
+            <mat-form-field class="grow" appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Step name</mat-label>
+              <input matInput [value]="step.name" (input)="patchStep(step.id, {name: text($event)})"/>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Record status</mat-label>
+              <input matInput placeholder="Optional" [value]="step.entityStatus" (input)="patchStep(step.id, {entityStatus: text($event)})"/>
+              <mat-hint>Set on the record at this step.</mat-hint>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Time limit (hours)</mat-label>
+              <input matInput type="number" min="1" placeholder="None" [value]="step.slaHours" (input)="patchStep(step.id, {slaHours: text($event)})"/>
+            </mat-form-field>
             <div class="tools">
-              <ea-button variant="ghost" size="xs" [disabled]="i === 0" (pressed)="move(i, -1)" [attr.aria-label]="'Move ' + step.name + ' up'">↑</ea-button>
-              <ea-button variant="ghost" size="xs" [disabled]="last" (pressed)="move(i, 1)" [attr.aria-label]="'Move ' + step.name + ' down'">↓</ea-button>
-              <ea-button variant="ghost" size="xs" icon="trash" (pressed)="removeStep(step.id)" [attr.aria-label]="'Remove ' + step.name"/>
+              <button mat-icon-button type="button" [disabled]="i === 0" (click)="move(i, -1)" [attr.aria-label]="'Move ' + step.name + ' up'"><mat-icon svgIcon="up"/></button>
+              <button mat-icon-button type="button" [disabled]="last" (click)="move(i, 1)" [attr.aria-label]="'Move ' + step.name + ' down'"><mat-icon svgIcon="down"/></button>
+              <button mat-icon-button type="button" (click)="removeStep(step.id)" [attr.aria-label]="'Remove ' + step.name"><mat-icon svgIcon="trash"/></button>
             </div>
           } @else {
             <div class="grow"><strong>{{ step.name }}</strong>
@@ -57,15 +66,28 @@
           @for (t of step.transitions; track $index; let ti = $index) {
             <li>
               @if (editable()) {
-                <ea-select label="Action" [options]="actionOptions" [ngModel]="t.action" (ngModelChange)="patchTransition(step.id, ti, {action: $event})"/>
-                <ea-select label="Leads to" [options]="targetOptions(t.action)" [ngModel]="t.to" (ngModelChange)="patchTransition(step.id, ti, {to: $event})"/>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Action</mat-label>
+                  <mat-select [value]="t.action" (selectionChange)="patchTransition(step.id, ti, {action: $event.value})">
+                    @for (o of actionOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+                  </mat-select>
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Leads to</mat-label>
+                  <mat-select [value]="t.to" (selectionChange)="patchTransition(step.id, ti, {to: $event.value})">
+                    @for (o of targetOptions(t.action); track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+                  </mat-select>
+                </mat-form-field>
                 <div class="roles">
-                  <span class="label">Who may do it</span>
-                  <ea-chip-group [multiple]="true" [options]="roleOptions()" [ngModel]="t.roles" (ngModelChange)="patchTransition(step.id, ti, {roles: $event})"/>
+                  <span class="label" [id]="'roles-' + step.id + '-' + ti">Who may do it</span>
+                  <mat-chip-listbox [multiple]="true" [value]="t.roles" (change)="patchTransition(step.id, ti, {roles: $event.value})"
+                                    [attr.aria-labelledby]="'roles-' + step.id + '-' + ti">
+                    @for (r of roles(); track r.uid) { <mat-chip-option [value]="r.uid">{{ r.name }}</mat-chip-option> }
+                  </mat-chip-listbox>
                   @if (!t.roles.length) { <span class="small muted">Nobody picked: anyone who can see the record.</span> }
                 </div>
-                <ea-checkbox label="Needs a comment" [ngModel]="t.requiresComment" (ngModelChange)="patchTransition(step.id, ti, {requiresComment: $event})"/>
-                <ea-button variant="ghost" size="xs" icon="trash" (pressed)="removeTransition(step.id, ti)" [attr.aria-label]="'Remove ' + label(t.action)"/>
+                <mat-checkbox [checked]="t.requiresComment" (change)="patchTransition(step.id, ti, {requiresComment: $event.checked})">Needs a comment</mat-checkbox>
+                <button mat-icon-button type="button" (click)="removeTransition(step.id, ti)" [attr.aria-label]="'Remove ' + label(t.action)"><mat-icon svgIcon="trash"/></button>
               } @else {
                 <span><strong>{{ label(t.action) }}</strong> → {{ targetName(t) }}</span>
                 <span class="muted small">{{ roleNames(t) }}@if (t.requiresComment) { · needs a comment }</span>
@@ -73,17 +95,17 @@
             </li>
           } @empty { <li class="muted small">No actions yet.</li> }
         </ul>
-        @if (editable()) { <ea-button variant="ghost" size="sm" icon="plus" (pressed)="addTransition(step.id)">Add action</ea-button> }
+        @if (editable()) { <div><button mat-button type="button" (click)="addTransition(step.id)"><mat-icon svgIcon="plus"/>Add action</button></div> }
         @for (p of stepProblems(step.id); track p.message) { <p class="problem" [class.soft]="!p.blocksSave">{{ p.message }}</p> }
       </article>
     } @empty { <p class="muted">No steps yet.</p> }
 
     @if (editable()) {
-      <div><ea-button variant="secondary" size="sm" icon="plus" (pressed)="addStep()">Add step</ea-button></div>
+      <div><button mat-stroked-button type="button" (click)="addStep()"><mat-icon svgIcon="plus"/>Add step</button></div>
       @for (p of generalProblems(); track p.message) { <p class="problem" [class.soft]="!p.blocksSave">{{ p.message }}</p> }
       <div class="actions sticky">
-        <ea-button variant="secondary" size="md" [disabled]="!dirty()" (pressed)="discard()">Discard changes</ea-button>
-        <ea-button size="md" [disabled]="!dirty() || saveBlocked()" [busy]="busy() === 'design'" (pressed)="saveDesign()">Save design</ea-button>
+        <button mat-stroked-button type="button" [disabled]="!dirty()" (click)="discard()">Discard changes</button>
+        <button mat-flat-button type="button" [disabled]="!dirty() || saveBlocked() || !!busy()" (click)="saveDesign()">{{ busy() === 'design' ? 'Saving…' : 'Save design' }}</button>
       </div>
     }
   </section>
@@ -91,22 +113,7 @@
   @if (can('can_view_workflow_executions')) {
     <section class="card stack">
       <header><div><h2>Records in this workflow</h2><p>The latest first.</p></div><a routerLink="/admin/workflows/activity" class="link">All activity</a></header>
-      <ea-data-table label="Records in this workflow" [columns]="itemColumns" [rows]="itemRows()" [loading]="itemsLoading()" emptyTitle="No records yet"/>
+      <app-data-table label="Records in this workflow" [columns]="itemColumns" [rows]="itemRows()" [loading]="itemsLoading()" emptyTitle="No records yet"/>
     </section>
   }
 } @else { <p class="muted">Loading…</p> }
-
-<ea-dialog [open]="details.open()" [width]="520" ariaLabel="Edit workflow details" (close)="details.close()">
-  <ea-modal-header title="Edit details" (close)="details.close()"/>
-  <form class="dialog-body" (ngSubmit)="saveDetails()" novalidate>
-    <ea-input label="Name" name="name" [required]="true" [(ngModel)]="details.form.name" [error]="details.tried() && !details.form.name.trim() ? 'Enter a name.' : null"/>
-    <ea-input label="Key" name="key" [readonly]="workflow()?.status !== 'DRAFT'" [(ngModel)]="details.form.key"
-      [hint]="workflow()?.status !== 'DRAFT' ? 'The key can change only while the workflow is a draft.' : null"/>
-    <ea-textarea label="What it is for" name="description" [rows]="3" [(ngModel)]="details.form.description"/>
-    @if (details.error()) { <p class="server-error" role="alert">{{ details.error() }}</p> }
-    <div class="actions">
-      <ea-button variant="secondary" size="md" (pressed)="details.close()">Cancel</ea-button>
-      <ea-button type="submit" size="md" [busy]="details.saving()">Save</ea-button>
-    </div>
-  </form>
-</ea-dialog>
