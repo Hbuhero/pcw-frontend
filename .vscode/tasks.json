@@ -1,0 +1,38 @@
+{
+  // Background tasks the launch configs wait on. The problem matcher tells
+  // VS Code when `ng serve` has finished its first build, so the browser
+  // opens only once the app is being served.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ng: serve",
+      "type": "npm",
+      "script": "start",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "typescript",
+        "pattern": "$tsc",
+        "background": {
+          "activeBegins": true,
+          "beginsPattern": { "regexp": "(.*?)" },
+          "endsPattern": { "regexp": "bundle generation (complete|failed)" }
+        }
+      }
+    },
+    {
+      "label": "ng: test",
+      "type": "npm",
+      "script": "test",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "typescript",
+        "pattern": "$tsc",
+        "background": {
+          "activeBegins": true,
+          "beginsPattern": { "regexp": "(.*?)" },
+          "endsPattern": { "regexp": "bundle generation (complete|failed)" }
+        }
+      }
+    }
+  ]
+}

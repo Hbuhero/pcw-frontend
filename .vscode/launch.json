@@ -1,0 +1,33 @@
+{
+  // Debug configs for the PCW frontend (Angular, dev server on :4255).
+  // "Frontend: serve + Chrome" starts `npm start` and attaches Chrome to it.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Frontend: serve + Chrome",
+      "type": "chrome",
+      "request": "launch",
+      "preLaunchTask": "ng: serve",
+      "url": "http://localhost:4255/",
+      "webRoot": "${workspaceFolder}",
+      "sourceMaps": true
+    },
+    {
+      "name": "Frontend: Chrome (server already running)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:4255/",
+      "webRoot": "${workspaceFolder}",
+      "sourceMaps": true
+    },
+    {
+      "name": "Frontend: ng test",
+      "type": "chrome",
+      "request": "launch",
+      "preLaunchTask": "ng: test",
+      "url": "http://localhost:9876/debug.html",
+      "webRoot": "${workspaceFolder}",
+      "sourceMaps": true
+    }
+  ]
+}
