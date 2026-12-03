@@ -16,6 +16,7 @@ export const PCW_NAVIGATION:NavModule[] = [
   {key:'administration',label:'Administration',icon:'shield',children:[
     {key:'users',label:'Users',icon:'users',route:'admin/users'},
     {key:'roles',label:'Roles and permissions',icon:'key',route:'admin/roles'},
+    {key:'workflows',label:'Workflows',icon:'chart',route:'admin/workflows'},
     {key:'audit',label:'Audit',icon:'list',route:'admin/audit'},
     {key:'system-settings',label:'System configuration',icon:'settings',route:'admin/system-configuration'}]},
 ];

@@ -48,6 +48,7 @@ function children(): Routes {
     {path:'system-settings',pathMatch:'full',redirectTo:'admin/system-configuration'},
     {path:'system-settings/currencies',pathMatch:'full',redirectTo:'admin/system-configuration/currencies'},
     {path:'currencies',pathMatch:'full',redirectTo:'admin/system-configuration/currencies'},
+    {path:'admin/workflows',loadChildren:()=>import('./modules/workflows/workflows.routes').then(m=>m.WORKFLOW_ROUTES)},
     {path:'admin/audit',loadChildren:()=>import('./modules/audit/audit.routes').then(m=>m.AUDIT_ROUTES)},
     // The daily error report links to the endpoint errors under this older address.
     {path:'admin/system-configuration/audit-logs',pathMatch:'full',redirectTo:'admin/audit/errors'},
