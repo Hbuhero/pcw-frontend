@@ -61,7 +61,7 @@
 .ea-chart-body { flex: 1; padding: 8px 14px 14px; display: flex; flex-direction: column; min-height: 0; }
 .ea-chart-plot { display: flex; width: 100%; }
 
-// Status chip for HTML produced in TypeScript (table cell renderers). Same as ea-status-chip.
+// Status chip for HTML produced in TypeScript (table cell renderers). Same look as app-status-chip.
 .ea-chip {
   --tone: var(--text-2);
   display: inline-flex; align-items: center; padding: 4px 11px; border-radius: var(--r-pill); white-space: nowrap;

@@ -31,7 +31,9 @@ The optimized build no longer fetches Google Fonts. Remaining warnings concern r
 ## Implementation
 
 - `src/app/pcw/interfaces/`: exact backend scalar/envelope/domain contracts; no invoice DTOs invented.
-- `src/app/shared/ui/`: controlled data table, CVA fields, validation summary, actions/statuses, Money/Duration, tabs, accordion, overlays and layout.
+- `src/app/shared/components/`: NCC's components on Angular Material, styled with PCW tokens (light and dark): data table, paginated table, dynamic forms, modal header, save area, confirmation dialog, search field, searchable select, status chip, counter card, loader and empty states.
+- `src/app/services/dialog.service.ts`: every dialog and side sheet is its own component, opened with data and closing with a result (`open`, `sheet`, `confirmation`, `choose`, `notify`).
+- `src/app/shared/validators/` + `shared/material-module/form-imports.ts`: reactive forms with NCC's validators; `<mat-error>{{ control | fieldError }}</mat-error>` gives one wording app-wide.
 - `src/app/pcw/forms/`: typed register and multi-item form compositions, without persistence.
 - `src/app/pcw/development/`: isolated fictional fixtures and dirty-navigation-protected previews.
 - `src/app/pcw/shell/`: grouped navigation, breadcrumbs, account popover, role visibility and responsive drawer.

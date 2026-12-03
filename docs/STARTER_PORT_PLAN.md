@@ -59,7 +59,7 @@ These facts shape every phase, so they come first.
 
 | # | Decision | Recommendation | Trade-off |
 |---|----------|----------------|-----------|
-| D1 | Which UI to port | **Port the starter's features and flows, rebuilt with the PCW `shared/ui` kit.** Use starter and NCC markup only as a reference. | Slower than pasting the Material templates, but the app keeps one look, and dark mode and the kit's accessibility work stay consistent. Pasting brings back a second visual style and the Material theme work along with it. |
+| D1 | Which UI to port | **Revised: NCC's component APIs on Angular Material, styled with PCW tokens.** The `shared/ui` kit (`ea-*`) was removed: it duplicated what NCC and Material already provide. Every form is reactive with NCC's validators; every dialog is its own component opened through `DialogService`. | One component set instead of two, and the NCC patterns transfer directly. The cost was a one-off port of every screen, done area by area on `feat/starter-port`. |
 | D2 | Where GraphQL lives | **Every operation goes in a `store/entities/<area>/<entity>/<entity>.graphql.ts` file, built only from string constants (no function calls inside the template).** | Services become slightly more verbose, but `make validate-fe` can then check 100% of the API surface in CI. That is what stops the problem in finding 1 from returning. |
 | D3 | State pattern | **Revised during Phase 1: one `ApiService` over static documents in `store/entities/**/*.graphql.ts`, with signals for screen state.** NCC's store-item effects were not ported: they expect the old `result.response.status` envelope, and no screen used them. The store-item reducer stays only as a cache for the reference registers. | One way to call the API, and `make validate-fe` sees every document, so a backend rename fails CI instead of failing at runtime. Signal services keep PCW's business rules (worksheets, hire chains). |
 | D4 | Modules vs standalone | **Standalone components with an `<area>.routes.ts` per area** (NCC's file naming, without the NgModule wrapper). | The repo is on Angular 20 and the PCW pages are already standalone. Adding NgModules to match NCC exactly would be a step backwards. |
@@ -240,8 +240,8 @@ The starter's approval-flow, stage and successor-stage editing maps onto `saveWo
 
 ### Phase 8: Shared components, pipes, directives, services
 
-Port only on first use by a module above, not up front. Below, "kit" means a PCW `shared/ui`
-equivalent already exists, so the starter version isn't needed.
+Port only on first use by a module above, not up front. Below, "kit" meant a PCW `shared/ui` equivalent;
+since D1 was revised, read it as the NCC component in `shared/components` (e.g. `app-data-table`, `app-counter-card`).
 
 | Starter item | Action |
 |---|---|
@@ -300,7 +300,8 @@ Available in the backend but deliberately not ported: self-registration (D5) and
 - Its GraphQL is in `store/entities/<area>/<entity>/<entity>.graphql.ts` and passes `make validate-fe`.
 - Its route has a permission guard that uses the codes in the tables above. Nav items hide without the
   permission, matching the backend's `permissions=[…]`.
-- It's built from `shared/ui` only. It works in light and dark themes. It's usable at 375px width and
+- It's built from `shared/components` and Angular Material, with reactive forms and NCC validators; each dialog
+  is its own component opened through `DialogService`. It works in light and dark themes. It's usable at 375px width and
   by keyboard alone.
 - Errors show the backend's message (from the response envelope `{status, code, message}`), never a
   generic "error occurred".

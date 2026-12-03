@@ -29,7 +29,7 @@
 .mat-mdc-outlined-button .mat-icon[svgIcon] { width: 18px; height: 18px; }
 .mat-mdc-icon-button .mat-icon[svgIcon] { width: 20px; height: 20px; }
 
-// Form fields stretch to their column by default, as ea-input did.
+// Form fields stretch to their column by default.
 .mat-mdc-form-field.full, form .mat-mdc-form-field { width: 100%; }
 
 // Menus render in the overlay container, outside any component's styles.
@@ -54,7 +54,7 @@
 .pcw-dialog mat-checkbox.line { display: block; margin-bottom: 8px; }
 .pcw-dialog .mat-mdc-dialog-content code { font-size: 13px; }
 
-// Button helpers for the old ea-button sizes. `compact` = sm/xs (toolbars, table rows); `block` = full width.
+// Button helpers: `compact` for toolbars and table rows; `block` = full width.
 .mat-mdc-button-base.compact:not(.mat-mdc-icon-button) { height: 32px; padding: 0 12px; font-size: 12px; }
 .mat-mdc-icon-button.compact { --mat-icon-button-state-layer-size: 32px; width: 32px; height: 32px; padding: 4px; }
 .mat-mdc-button-base.compact .mat-icon[svgIcon] { width: 16px; height: 16px; }
