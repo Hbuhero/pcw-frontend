@@ -16,7 +16,7 @@ import {NgxPermissionsModule, NgxPermissionsService} from 'ngx-permissions';
 import {TranslateHttpLoader} from '@ngx-translate/http-loader';
 import {TranslateLoader, TranslateModule} from '@ngx-translate/core';
 import {CONFIGURATION_TOKEN} from './app.tokens';
-import {PcwAccessService} from './services/access.service';
+import {AccessService} from './services/access.service';
 import {AuthService} from './services/auth.service';
 import {InactivityTimerService} from './services/inactivity-timer.service';
 import {provideNgxMask} from 'ngx-mask';
@@ -89,7 +89,7 @@ import {ConfirmHostComponent, LoaderComponent} from './shared/ui';
     {provide: MAT_DATE_LOCALE, useValue: 'en-GB'},
     NgxPermissionsService,
     provideAppInitializer(() => {
-      const auth = inject(AuthService), access = inject(PcwAccessService), inactivity = inject(InactivityTimerService);
+      const auth = inject(AuthService), access = inject(AccessService), inactivity = inject(InactivityTimerService);
       if (!auth.alreadyLoggedIn()) return;
       inactivity.startTimer();
       // Load who the person is before the first route renders, but never block start-up on a slow server.

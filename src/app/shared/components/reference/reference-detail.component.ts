@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, inject, Input, OnInit, signal, ViewC
 import {Location} from '@angular/common';
 import {SharedModule} from '../../shared.module';
 import {ConfirmService} from '../../ui/overlays/overlays.components';
-import {PcwAccessService} from '../../../services/access.service';
+import {AccessService} from '../../../services/access.service';
 import {ReferenceApi} from './reference-api.model';
 import {ReferenceRow, ReferenceStoreService} from './reference-store.service';
 import {CustomerFormComponent} from '../../../modules/management/customer/form/customer-form.component';
@@ -21,7 +21,7 @@ export class ReferenceDetailComponent implements OnInit {
   private readonly repository=inject(ReferenceStoreService);
   private readonly location=inject(Location);
   private readonly confirm=inject(ConfirmService);
-  protected readonly access=inject(PcwAccessService);
+  protected readonly access=inject(AccessService);
   protected readonly row=signal<ReferenceRow|null>(null);
   protected readonly loading=signal(true); protected readonly error=signal<string|null>(null);
   protected readonly editing=signal(false); protected readonly saving=signal(false);

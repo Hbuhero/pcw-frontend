@@ -5,7 +5,7 @@ import {InputComponent, SelectComponent, SelectOption, TextareaComponent} from '
 import {RentalService} from '../../data/rental.service';
 import {WorkLogService, darDate} from '../../data/work-log.service';
 import {MaintenanceService} from '../../data/maintenance.service';
-import {PcwAccessService} from '../../../../services/access.service';
+import {AccessService} from '../../../../services/access.service';
 import {MaintenanceDraft, MaintenanceTask, MaintenanceType} from '../../../../store/entities/maintenance/maintenance.model';
 
 interface FormState {equipmentUid:string;type:MaintenanceType;title:string;dueDate:string;assigneeUid:string;notes:string;incidentUid:string;}
@@ -21,7 +21,7 @@ export class MaintenanceFormComponent {
   protected readonly rentals=inject(RentalService);
   protected readonly work=inject(WorkLogService);
   protected readonly maintenance=inject(MaintenanceService);
-  protected readonly access=inject(PcwAccessService);
+  protected readonly access=inject(AccessService);
   readonly open=input(false);readonly busy=input(false);readonly serverError=input<string|null>(null);
   readonly cancel=output<void>();readonly submitted=output<{draft:MaintenanceDraft;version:number|null;uid:string|null}>();
   protected readonly state=signal<FormState>(blank());protected readonly editing=signal<MaintenanceTask|null>(null);

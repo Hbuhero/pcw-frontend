@@ -6,7 +6,7 @@ import {ButtonComponent} from '../../../shared/ui/actions/actions.components';
 import {InputComponent, SearchFieldComponent, SelectComponent, SelectOption} from '../../../shared/ui/forms/forms.components';
 import {TabsComponent} from '../../../shared/ui/navigation/tabs.component';
 import {ConfirmService} from '../../../shared/ui/overlays/overlays.components';
-import {PcwAccessService} from '../../../services/access.service';
+import {AccessService} from '../../../services/access.service';
 import {RentalPreviewError, RentalService} from '../data/rental.service';
 import {CreateRentalDraft, RentalPreview, RentalPeriodType} from '../../../store/entities/rental/rental.model';
 import {RentalFormComponent} from './form/rental-form.component';
@@ -23,7 +23,7 @@ const PAGE_SIZE=6;
 })
 export class RentalComponent {
   protected readonly Math=Math;
-  protected readonly access=inject(PcwAccessService);
+  protected readonly access=inject(AccessService);
   protected readonly repository=inject(RentalService);
   private readonly route=inject(ActivatedRoute);
   private readonly router=inject(Router);

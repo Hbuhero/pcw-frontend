@@ -4,7 +4,7 @@ import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {ButtonComponent} from '../../../shared/ui/actions/actions.components';
 import {CheckboxComponent, InputComponent, RadioGroupComponent, SelectComponent, SelectOption, TextareaComponent} from '../../../shared/ui/forms/forms.components';
 import {ConfirmService, DialogComponent, ModalHeaderComponent} from '../../../shared/ui/overlays/overlays.components';
-import {PcwAccessService} from '../../../services/access.service';
+import {AccessService} from '../../../services/access.service';
 import {ApiError} from '../../../services/api.service';
 import {RentalService} from '../data/rental.service';
 import {RentalPreview} from '../../../store/entities/rental/rental.model';
@@ -60,7 +60,7 @@ const blankForm = (): DialogForm => ({
 })
 export class WorkLogPage {
   private readonly api = inject(WorksheetService);
-  private readonly access = inject(PcwAccessService);
+  private readonly access = inject(AccessService);
   private readonly confirm = inject(ConfirmService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

@@ -3,7 +3,7 @@ import {Injectable, effect, inject, signal} from '@angular/core';
 import {Apollo} from 'apollo-angular';
 import {firstValueFrom} from 'rxjs';
 import {environment} from '../../environments/environment';
-import {PROFILE_FIELDS, PcwAccessService, PcwProfile, toProfile} from './access.service';
+import {PROFILE_FIELDS, AccessService, Profile, toProfile} from './access.service';
 import {DocumentNode} from 'graphql';
 import {CHANGE_PASSWORD, UPDATE_PROFILE} from '../store/entities/account/account.graphql';
 
@@ -31,7 +31,7 @@ export class AccountError extends Error {}
 export class AccountService {
   private readonly apollo = inject(Apollo);
   private readonly http = inject(HttpClient);
-  private readonly access = inject(PcwAccessService);
+  private readonly access = inject(AccessService);
   private readonly files = `${environment.SERVER_URL}/files`;
   private readonly cache = new Map<string, string>();
 
@@ -47,8 +47,8 @@ export class AccountService {
     return result.message || 'Your password has been changed.';
   }
 
-  async updateProfile(changes: ProfileChanges): Promise<PcwProfile> {
-    const result = await this.mutate<Envelope<Partial<PcwProfile>>>(UPDATE_PROFILE, {input: changes}, 'updateMyProfile');
+  async updateProfile(changes: ProfileChanges): Promise<Profile> {
+    const result = await this.mutate<Envelope<Partial<Profile>>>(UPDATE_PROFILE, {input: changes}, 'updateMyProfile');
     const profile = toProfile(result.data);
     if (profile) this.access.profile.set(profile);
     return profile!;

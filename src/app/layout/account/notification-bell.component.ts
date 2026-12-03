@@ -1,13 +1,13 @@
 import {DatePipe} from '@angular/common';
 import {ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal} from '@angular/core';
-import {Router} from '@angular/router';
+import {Router, RouterLink} from '@angular/router';
 import {IconComponent} from '../../shared/ui';
 import {InboxItem, NotificationInboxService} from '../../services/notification-inbox.service';
 
 @Component({
   selector: 'pcw-notification-bell',
   standalone: true,
-  imports: [DatePipe, IconComponent],
+  imports: [DatePipe, IconComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" class="trigger" [attr.aria-label]="label()" [attr.title]="label()"
@@ -46,6 +46,7 @@ import {InboxItem, NotificationInboxService} from '../../services/notification-i
             </ul>
           }
         </div>
+        <footer><a routerLink="/admin/notifications" (click)="open.set(false)">View all notifications</a></footer>
       </section>
     }
   `,
@@ -57,6 +58,9 @@ import {InboxItem, NotificationInboxService} from '../../services/notification-i
       color:var(--color-surface); font:600 11px/18px var(--font); text-align:center; box-shadow:0 0 0 2px var(--color-surface); }
     .panel { position:absolute; top:calc(100% + 8px); right:0; width:360px; max-width:calc(100vw - 32px); border:1px solid var(--color-border);
       border-radius:12px; background:var(--color-surface); box-shadow:var(--shadow-popover); z-index:30; overflow:hidden; }
+    footer { padding:10px 16px; border-top:1px solid var(--color-border); text-align:center; }
+    footer a { color:var(--color-accent-ink); font-size:14px; font-weight:500; text-decoration:none; }
+    footer a:hover { text-decoration:underline; } footer a:focus-visible { outline:none; box-shadow:var(--ring-focus); border-radius:4px; }
     header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; border-bottom:1px solid var(--color-border); }
     h2 { margin:0; font-size:16px; font-weight:600; }
     .link { border:0; background:none; padding:4px; color:var(--color-accent-ink); font:500 13px var(--font); cursor:pointer; }

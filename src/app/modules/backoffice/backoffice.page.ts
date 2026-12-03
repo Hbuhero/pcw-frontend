@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {ButtonComponent} from '../../shared/ui/actions/actions.components';
 import {ConfirmService} from '../../shared/ui/overlays/overlays.components';
 import {AuthService} from '../../services/auth.service';
-import {PcwAccessService} from '../../services/access.service';
+import {AccessService} from '../../services/access.service';
 
 /** Sample landing page for the temporary BACKOFFICE role; a placeholder until the back office is designed. */
 @Component({
@@ -35,7 +35,7 @@ import {PcwAccessService} from '../../services/access.service';
   `],
 })
 export class BackofficePage {
-  protected readonly access = inject(PcwAccessService);
+  protected readonly access = inject(AccessService);
   private readonly auth = inject(AuthService);
   private readonly confirm = inject(ConfirmService);
 

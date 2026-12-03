@@ -6,7 +6,7 @@ import {ButtonComponent} from '../../../shared/ui/actions/actions.components';
 import {EQUIPMENT_CHOICES} from '../../../store/entities/rental/rental.graphql';
 import {WORK_PAGE,MISSING_PAGE} from '../../../store/entities/work-log/work-log.graphql';
 import {ApiService} from '../../../services/api.service';
-import {PcwAccessService} from '../../../services/access.service';
+import {AccessService} from '../../../services/access.service';
 import {AppState} from '../../../store';
 import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
 import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
@@ -24,7 +24,7 @@ const TZ = 'Africa/Dar_es_Salaam';
   templateUrl:'./dashboard.component.html', styleUrl:'./dashboard.component.scss',
 })
 export class DashboardComponent {
-  protected readonly access=inject(PcwAccessService);
+  protected readonly access=inject(AccessService);
   private readonly api=inject(ApiService);
   private readonly store=inject(Store<AppState>);
   private readonly router=inject(Router);

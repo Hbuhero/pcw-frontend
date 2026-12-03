@@ -7,7 +7,7 @@ import {ButtonComponent,IconButtonComponent} from '../shared/ui/actions/actions.
 import {DrawerComponent,ConfirmService} from '../shared/ui/overlays/overlays.components';
 import {AuthService} from '../services/auth.service';
 import {PcwNavigationService} from './pcw-navigation.service';
-import {PcwAccessService} from '../services/access.service';
+import {AccessService} from '../services/access.service';
 import {IconComponent} from '../shared/ui/core/icon.component';
 import {ThemeService} from '../services/theme.service';
 import {NotificationInboxService} from '../services/notification-inbox.service';
@@ -52,7 +52,7 @@ import {ChangePasswordDialogComponent} from './account/change-password-dialog.co
                     <div><strong>{{ accountName() }}</strong><span>{{ access.profile()?.email }}</span></div>
                   </div>
                   <ul class="menu">
-                    <li><a [routerLink]="prefix() + '/profile'" (click)="accountOpen.set(false)"><ea-icon name="user" [size]="18"/>My profile</a></li>
+                    <li><a [routerLink]="prefix() + '/admin/profile'" (click)="accountOpen.set(false)"><ea-icon name="user" [size]="18"/>My profile</a></li>
                     @if (access.profile()?.hasPassword !== false) {
                       <li><button type="button" (click)="openChangePassword()"><ea-icon name="lock" [size]="18"/>Change password</button></li>
                     }
@@ -116,7 +116,7 @@ import {ChangePasswordDialogComponent} from './account/change-password-dialog.co
 export class PcwShellComponent {
   protected readonly nav=inject(PcwNavigationService);
   private readonly router=inject(Router); private readonly auth=inject(AuthService); private readonly confirm=inject(ConfirmService);
-  protected readonly access=inject(PcwAccessService);
+  protected readonly access=inject(AccessService);
   protected readonly context=signal({key:'dashboard',title:'Dashboard',admin:false});
   protected readonly preview=signal(false); protected readonly prefix=computed(()=>this.preview()?'/development':'');
   protected readonly navOpen=signal(false); protected readonly accountOpen=signal(false); protected readonly passwordOpen=signal(false);

@@ -8,7 +8,7 @@ import {SelectComponent} from '../../../../shared/ui/forms/forms.components';
 import {hireChain} from '../../../../shared/domain/hire-chain';
 import {RentalService} from '../../data/rental.service';
 import {AssignmentResponse} from '../../data/work-log.service';
-import {PcwAccessService} from '../../../../services/access.service';
+import {AccessService} from '../../../../services/access.service';
 import {darDate,darTime} from '../../../../shared/domain/operational-date';
 
 export type RentalAction='EXTEND'|'CANCEL'|'END'|'RELEASE'|'RETURN';
@@ -20,7 +20,7 @@ export class RentalActionsComponent {
   readonly rental=input<RentalPreview|null>(null);
   /** False when a host (e.g. the work log's menu) lists the actions itself and only needs the dialogs. */
   readonly showButtons=input(true);readonly assignments=input<AssignmentResponse[]>([]);readonly changed=output<void>();
-  protected readonly access=inject(PcwAccessService);private readonly service=inject(RentalService);
+  protected readonly access=inject(AccessService);private readonly service=inject(RentalService);
   protected readonly action=signal<RentalAction|null>(null);protected readonly busy=signal(false);protected readonly error=signal<string|null>(null);
   protected readonly date=signal(darDate());protected readonly time=signal(darTime());protected readonly reason=signal('');protected readonly assignmentUid=signal('');
   /** Machines working an item today or later, whose hire can be cut short. */

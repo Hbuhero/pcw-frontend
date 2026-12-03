@@ -9,7 +9,7 @@ import {TabsComponent} from '../../../../shared/ui/navigation/tabs.component';
 import {RentalActionsComponent} from '../actions/rental-actions.component';
 import {RentalService} from '../../data/rental.service';
 import {WorkLogService} from '../../data/work-log.service';
-import {PcwAccessService} from '../../../../services/access.service';
+import {AccessService} from '../../../../services/access.service';
 import {RentalDetailWorkLog, RentalPreviewItem} from '../../../../store/entities/rental/rental.model';
 
 type DetailTab='equipment'|'work-logs'|'breakdowns'|'billing';
@@ -24,7 +24,7 @@ const PAGE_SIZE=5;
 export class SpecificRentalComponent {
   protected readonly repository=inject(RentalService);
   protected readonly workLog=inject(WorkLogService);
-  protected readonly access=inject(PcwAccessService);
+  protected readonly access=inject(AccessService);
   private readonly route=inject(ActivatedRoute);
   private readonly router=inject(Router);
   private readonly query=toSignal(this.route.queryParamMap,{initialValue:this.route.snapshot.queryParamMap});

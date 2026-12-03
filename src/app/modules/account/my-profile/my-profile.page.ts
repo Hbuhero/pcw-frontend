@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, effect, inject, signal, untracked} f
 import {FormsModule} from '@angular/forms';
 import {ButtonComponent, InputComponent, SelectComponent, SelectOption} from '../../../shared/ui';
 import {AccountService, PHOTO_MAX_MB, PHOTO_TYPES} from '../../../services/account.service';
-import {PcwAccessService, PcwProfile} from '../../../services/access.service';
+import {AccessService, Profile} from '../../../services/access.service';
 import {NotificationService} from '../../../services/notification.service';
 import {UserAvatarComponent} from '../../../layout/account/user-avatar.component';
 import {ChangePasswordDialogComponent} from '../../../layout/account/change-password-dialog.component';
@@ -72,7 +72,7 @@ type Gender = 'MALE' | 'FEMALE';
   `],
 })
 export class MyProfilePage {
-  protected readonly access = inject(PcwAccessService);
+  protected readonly access = inject(AccessService);
   private readonly account = inject(AccountService);
   private readonly toast = inject(NotificationService);
   protected readonly profile = this.access.profile;
@@ -96,9 +96,9 @@ export class MyProfilePage {
 
   protected dirty(): boolean { const profile = this.profile(); return !!profile && this.dirtyAgainst(profile); }
 
-  private filledFrom: PcwProfile | null = null;
+  private filledFrom: Profile | null = null;
 
-  protected fill(profile: PcwProfile | null): void {
+  protected fill(profile: Profile | null): void {
     this.filledFrom = profile;
     this.firstName.set(profile?.firstName ?? ''); this.middleName.set(profile?.middleName ?? ''); this.lastName.set(profile?.lastName ?? '');
     this.phone.set(profile?.phone ?? ''); this.gender.set((profile?.gender as Gender) || null); this.dateOfBirth.set(profile?.dateOfBirth ?? '');
@@ -134,7 +134,7 @@ export class MyProfilePage {
     } finally { this.uploading.set(false); }
   }
 
-  private dirtyAgainst(profile: PcwProfile): boolean {
+  private dirtyAgainst(profile: Profile): boolean {
     return this.firstName() !== profile.firstName || this.middleName() !== profile.middleName || this.lastName() !== profile.lastName
       || this.phone() !== profile.phone || (this.gender() ?? null) !== (profile.gender || null) || this.dateOfBirth() !== (profile.dateOfBirth ?? '');
   }

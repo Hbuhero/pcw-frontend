@@ -15,7 +15,7 @@ import {StatusChipComponent} from '../../shared/ui/core/core.components';
 import {EmptyDataComponent} from '../../shared/ui/feedback/feedback.components';
 import {ValidationSummaryComponent, ValidationIssue, focusFormField} from '../../shared/ui/forms/validation-summary.component';
 import {ApiService} from '../../services/api.service';
-import {PcwAccessService} from '../../services/access.service';
+import {AccessService} from '../../services/access.service';
 import {REGISTER_DEFINITIONS, RegisterDefinition, RegisterKey} from '../../shared/domain/registers';
 import {END_EQUIPMENT_UNAVAILABILITY, EQUIPMENT_AVAILABILITY_PAGE, RECORD_EQUIPMENT_UNAVAILABILITY} from '../../store/entities/equipment/equipment.graphql';
 import {businessTimestamp, darDate, darTime} from '../../shared/domain/operational-date';
@@ -116,7 +116,7 @@ export class RegisterPage implements OnDestroy {
   private readonly api = inject(ApiService);
   private readonly store = inject(Store<AppState>);
   private readonly currencyCache = toSignal(this.store.select(selectStoreItems(StoreItemEntity.currency)), {initialValue: []});
-  protected readonly access = inject(PcwAccessService);
+  protected readonly access = inject(AccessService);
   private readonly confirm = inject(ConfirmService);
   protected readonly key = this.route.snapshot.data['register'] as RegisterKey;
   protected readonly definition: RegisterDefinition = REGISTER_DEFINITIONS[this.key];

@@ -8,7 +8,7 @@ import {TabsComponent} from '../../../shared/ui/navigation/tabs.component';
 import {ConfirmService} from '../../../shared/ui/overlays/overlays.components';
 import {RentalService} from '../data/rental.service';
 import {MaintenancePreviewError, MaintenanceService} from '../data/maintenance.service';
-import {PcwAccessService} from '../../../services/access.service';
+import {AccessService} from '../../../services/access.service';
 import {MaintenanceDraft, MaintenanceTask, MaintenanceType} from '../../../store/entities/maintenance/maintenance.model';
 import {MaintenanceFormComponent} from './form/maintenance-form.component';
 import {darDate} from '../data/work-log.service';
@@ -24,7 +24,7 @@ export class MaintenanceComponent {
   protected readonly Math=Math;
   protected readonly maintenance=inject(MaintenanceService);
   protected readonly rentals=inject(RentalService);
-  protected readonly access=inject(PcwAccessService);
+  protected readonly access=inject(AccessService);
   private readonly route=inject(ActivatedRoute);private readonly router=inject(Router);private readonly confirm=inject(ConfirmService);
   @ViewChild(MaintenanceFormComponent) private editor?:MaintenanceFormComponent;
   protected readonly prefix=this.router.url.startsWith('/development/')?'/development':'';

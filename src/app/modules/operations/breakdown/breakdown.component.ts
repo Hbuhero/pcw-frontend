@@ -6,7 +6,7 @@ import {ButtonComponent} from '../../../shared/ui/actions/actions.components';
 import {InputComponent, SearchFieldComponent, SelectComponent, SelectOption} from '../../../shared/ui/forms/forms.components';
 import {RentalService} from '../data/rental.service';
 import {WorkLogService} from '../data/work-log.service';
-import {PcwAccessService} from '../../../services/access.service';
+import {AccessService} from '../../../services/access.service';
 import {WorkLogIncident} from '../../../store/entities/work-log/work-log.model';
 
 @Component({selector:'pcw-breakdown-register',standalone:true,changeDetection:ChangeDetectionStrategy.OnPush,
@@ -16,7 +16,7 @@ export class BreakdownComponent {
   protected readonly Math=Math;
   protected readonly rentals=inject(RentalService);
   protected readonly work=inject(WorkLogService);
-  protected readonly access=inject(PcwAccessService);
+  protected readonly access=inject(AccessService);
   private readonly router=inject(Router);
   protected readonly prefix=this.router.url.startsWith('/development/')?'/development':'';
   protected readonly search=signal('');protected readonly equipment=signal('');protected readonly rental=signal('');

@@ -15,7 +15,7 @@ import {
 } from '../../../store/entities/work-log/work-log.graphql';
 import {OPERATOR_CHOICES} from '../../../store/entities/registers/registers.graphql';
 import {ApiService} from '../../../services/api.service';
-import {PcwAccessService} from '../../../services/access.service';
+import {AccessService} from '../../../services/access.service';
 import {assignmentCoversDate, businessTimestamp, darDate} from '../../../shared/domain/operational-date';
 
 /** v1 day types are fixed by the client's rules; the backend stores expected hours, not categories. */
@@ -62,7 +62,7 @@ export interface DailySummary {total:number;missing:number;logged:number;baseMin
 export class WorkLogService {
   private readonly api=inject(ApiService);
   private readonly store=inject(Store<AppState>);
-  private readonly access=inject(PcwAccessService);
+  private readonly access=inject(AccessService);
   private readonly source=toSignal(this.store.select(selectStoreItems(StoreItemEntity.workLog)),{initialValue:[]});
   private readonly incidentSource=toSignal(this.store.select(selectStoreItems(StoreItemEntity.workLogIncident)),{initialValue:[]});
   readonly rows=computed(()=>((this.source() || []) as WorkLogRecord[]).filter(row=>!row.voidedAt));

@@ -2,26 +2,20 @@ import {inject} from '@angular/core';
 import {CanActivateFn, Routes, Router} from '@angular/router';
 import {AfterLoginGuard} from './guards/after-login.guard';
 import {PcwShellComponent} from './layout/pcw-shell.component';
-import {NotFoundPage} from './layout/status.pages';
+import {NotAllowedPage, NotFoundPage} from './layout/status.pages';
+import {permissionGuard, restrictedSessionGuard} from './guards/permission.guard';
 import {developmentGuard} from './layout/pcw-role';
-import {PcwAccessService} from './services/access.service';
+import {AccessService} from './services/access.service';
 import {backofficeGuard, operationsGuard} from './layout/landing.guards';
-
-const permissionGuard: CanActivateFn = async route => {
-  const access = inject(PcwAccessService), router = inject(Router);
-  await access.ensureLoaded();
-  const permission = route.data['permission'] as string | undefined;
-  return !permission || access.can(permission) || router.createUrlTree(['/dashboard']);
-};
 
 /** Detail renders its own access-denied state without exposing rental data. */
 const rentalDetailGuard: CanActivateFn = async () => {
-  await inject(PcwAccessService).ensureLoaded();
+  await inject(AccessService).ensureLoaded();
   return true;
 };
 
 const systemSettingsGuard: CanActivateFn = async () => {
-  const access = inject(PcwAccessService);
+  const access = inject(AccessService);
   const router = inject(Router);
   await access.ensureLoaded();
 
@@ -67,10 +61,13 @@ function children(): Routes {
       ],
     },
     {path: 'currencies', pathMatch: 'full', redirectTo: 'system-settings/currencies'},
-    {path:'profile',loadComponent:()=>import('./modules/account/my-profile/my-profile.page').then(m=>m.MyProfilePage),title:'My profile · Portico',data:{title:'My profile',navKey:'profile'}},
-    // Deep links the backend writes into notifications (apps/notifications/routes.py).
-    {path:'admin/profile',pathMatch:'full',redirectTo:'profile'},
-    {path:'admin/profile/:section',redirectTo:'profile'},
+    // Administration. Paths under admin/ match the deep links the backend writes into notifications
+    // (apps/notifications/routes.py), so a link in an email opens the right screen.
+    {path:'admin/profile',loadChildren:()=>import('./modules/account/account.routes').then(m=>m.ACCOUNT_ROUTES)},
+    {path:'profile',pathMatch:'full',redirectTo:'admin/profile'},
+    {path:'admin/notifications',loadComponent:()=>import('./modules/account/notifications/notifications.page').then(m=>m.NotificationsPage),
+      title:'Notifications · Portico',data:{title:'Notifications',navKey:'notifications'}},
+    {path:'not-allowed',component:NotAllowedPage,title:'Not allowed · Portico',data:{title:'Not allowed'}},
     {path:'**',component:NotFoundPage,title:'Not found · Portico'},
   ];
 }

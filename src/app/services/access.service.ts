@@ -7,21 +7,34 @@ import {ME, PROFILE_FIELDS} from '../store/entities/account/account.graphql';
 export {PROFILE_FIELDS};
 
 /** The signed-in person, as the header and the profile page need them. */
-export interface PcwProfile {
+export interface Profile {
   uid: string; email: string; firstName: string; middleName: string; lastName: string; fullName: string;
   phone: string; gender: string | null; dateOfBirth: string | null; photo: string; hasPassword: boolean;
 }
 
+/** Restrictions and security state of the signed-in session (meQuery). */
+export interface SessionState {
+  /** 8015 two-factor enrolment required, 8016 password change required; null when unrestricted. */
+  restrictionCode: number | null;
+  pendingConsents: string[];
+  mfaEnabled: boolean; recoveryCodesRemaining: number | null;
+  pendingEmail: string; lastLogin: string | null;
+}
+
+export const MFA_ENROLMENT_REQUIRED = 8015;
+export const PASSWORD_CHANGE_REQUIRED = 8016;
+
 interface MeResult {
   meQuery?: {status: boolean; message?: string; data?: {
-    authorities?: string[]; roles?: Array<{name: string}>;
-    attributes?: Partial<PcwProfile> | null;
+    authorities?: string[]; roles?: Array<{name: string}>; restrictionCode?: number | null;
+    attributes?: (Partial<Profile> & {mfaEnabled?: boolean; mfaRecoveryCodesRemaining?: number | null; pendingEmail?: string;
+      pendingConsents?: string[] | null; lastLogin?: string | null}) | null;
   }};
 }
 
 
 
-export function toProfile(raw: Partial<PcwProfile> | null | undefined): PcwProfile | null {
+export function toProfile(raw: Partial<Profile> | null | undefined): Profile | null {
   if (!raw) return null;
   return {
     uid: raw.uid ?? '', email: raw.email ?? '', firstName: raw.firstName ?? '', middleName: raw.middleName ?? '',
@@ -31,13 +44,19 @@ export function toProfile(raw: Partial<PcwProfile> | null | undefined): PcwProfi
 }
 
 @Injectable({providedIn: 'root'})
-export class PcwAccessService {
+export class AccessService {
   private readonly apollo = inject(Apollo);
   private readonly storage = inject(StorageService);
   private readonly router = inject(Router);
   readonly authorities = signal<string[]>([]);
   readonly roles = signal<string[]>([]);
-  readonly profile = signal<PcwProfile | null>(null);
+  readonly profile = signal<Profile | null>(null);
+  readonly session = signal<SessionState | null>(null);
+  /** The session must finish something (password, two-factor, consents) before using the app. */
+  readonly restricted = computed(() => {
+    const state = this.session();
+    return !!state && (!!state.restrictionCode || state.pendingConsents.length > 0);
+  });
   /** Full name for menus and titles. */
   readonly displayName = computed(() => {
     const user = this.profile();
@@ -55,6 +74,12 @@ export class PcwAccessService {
   readonly error = signal<string | null>(null);
   private pending: Promise<void> | null = null;
   private loadedToken: string | null = null;
+
+  /** Any of the permissions. */
+  canAny(permissions: readonly string[]): boolean { return permissions.some(permission => this.can(permission)); }
+
+  /** Reload meQuery, e.g. after the person changed something the session state depends on. */
+  async refresh(): Promise<void> { this.loadedToken = null; await this.ensureLoaded(); }
 
   can(permission: string): boolean {
     if (this.router.url.startsWith('/development/')) return true;
@@ -76,7 +101,13 @@ export class PcwAccessService {
         if (!me?.status || !me.data) throw new Error(me?.message || 'Your access could not be loaded.');
         this.authorities.set(me.data.authorities || []);
         this.roles.set((me.data.roles || []).map(role => role.name));
-        this.profile.set(toProfile(me.data.attributes));
+        const attributes = me.data.attributes;
+        this.profile.set(toProfile(attributes));
+        this.session.set({
+          restrictionCode: me.data.restrictionCode ?? null, pendingConsents: attributes?.pendingConsents ?? [],
+          mfaEnabled: !!attributes?.mfaEnabled, recoveryCodesRemaining: attributes?.mfaRecoveryCodesRemaining ?? null,
+          pendingEmail: attributes?.pendingEmail ?? '', lastLogin: attributes?.lastLogin ?? null,
+        });
         this.loadedToken = token;
       } catch (error) {
         this.authorities.set([]);
@@ -92,5 +123,6 @@ export class PcwAccessService {
     this.authorities.set([]);
     this.roles.set([]);
     this.profile.set(null);
+    this.session.set(null);
   }
 }

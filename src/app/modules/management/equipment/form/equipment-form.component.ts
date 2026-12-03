@@ -4,7 +4,7 @@ import {EquipmentFormComponent} from '../../../../shared/domain/forms/equipment-
 import {EquipmentDraft} from '../../../../store/entities/equipment/equipment.model';
 import {Currency} from '../../../../shared/domain/interfaces';
 import {CurrencyCatalogueService} from '../../../../shared/domain/currency-catalogue.service';
-import {PcwAccessService} from '../../../../services/access.service';
+import {AccessService} from '../../../../services/access.service';
 import {ButtonComponent} from '../../../../shared/ui/actions/actions.components';
 
 @Component({
@@ -23,7 +23,7 @@ export class EquipmentCatalogueFormComponent implements OnInit {
   @Output() cancel = new EventEmitter<void>();
   @ViewChild(EquipmentFormComponent) private editor?: EquipmentFormComponent;
   private readonly catalogue = inject(CurrencyCatalogueService);
-  private readonly access = inject(PcwAccessService);
+  private readonly access = inject(AccessService);
   protected readonly currencies = signal<Currency[]>([]);
   protected readonly currenciesLoading = signal(true);
   protected readonly currencyError = signal<string | null>(null);

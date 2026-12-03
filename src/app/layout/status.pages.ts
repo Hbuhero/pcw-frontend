@@ -25,3 +25,21 @@ export class NotFoundPage {
     void this.router.navigateByUrl('/');
   }
 }
+/** A signed-in person opened a page their roles don't allow (permissionGuard). Shown inside the shell. */
+@Component({
+  selector: 'pcw-not-allowed-page',
+  standalone: true,
+  imports: [NoDataComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ea-no-data icon="lock" kicker="NOT ALLOWED" title="You don't have access to this page"
+                body="Your roles don't include it. If you need it for your work, ask an administrator to add the permission."
+                actionLabel="Go to the dashboard" (action)="home()"/>
+  `,
+  styles: [`:host { display:flex; justify-content:center; padding:48px 0; } ea-no-data { width:560px; max-width:100%; }`],
+})
+export class NotAllowedPage {
+  private readonly router = inject(Router);
+
+  protected home(): void { void this.router.navigateByUrl('/dashboard'); }
+}

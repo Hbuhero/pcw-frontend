@@ -13,7 +13,7 @@ import {
 } from '../../../store/entities/rental/rental.graphql';
 import {CURRENCY_CHOICES, CUSTOMER_CHOICES, EQUIPMENT_CHOICE, EQUIPMENT_CHOICE_PAGE, QUICK_CUSTOMER} from '../../../store/entities/registers/registers.graphql';
 import {ApiService} from '../../../services/api.service';
-import {PcwAccessService} from '../../../services/access.service';
+import {AccessService} from '../../../services/access.service';
 import {WorkLogService} from './work-log.service';
 import {darDate} from '../../../shared/domain/operational-date';
 import {hireChain} from '../../../shared/domain/hire-chain';
@@ -28,7 +28,7 @@ interface RentalFilters {page:number;tab:string;search:string;customer:string;ty
 @Injectable({providedIn:'root'})
 export class RentalService {
   private readonly api=inject(ApiService);private readonly store=inject(Store<AppState>);
-  private readonly work=inject(WorkLogService);private readonly access=inject(PcwAccessService);
+  private readonly work=inject(WorkLogService);private readonly access=inject(AccessService);
   private readonly source=toSignal(this.store.select(selectStoreItems(StoreItemEntity.rental)),{initialValue:[]});
   readonly rows=computed(()=>(this.source() || []) as RentalPreview[]);
   readonly pageRows=signal<RentalPreview[]>([]);readonly total=signal(0);

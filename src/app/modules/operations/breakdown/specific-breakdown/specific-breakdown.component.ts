@@ -7,7 +7,7 @@ import {InputComponent, SelectComponent, SelectOption, TextareaComponent} from '
 import {DialogComponent, ModalHeaderComponent} from '../../../../shared/ui/overlays/overlays.components';
 import {RentalService} from '../../data/rental.service';
 import {WorkLogService, businessTimestamp, darTime} from '../../data/work-log.service';
-import {PcwAccessService} from '../../../../services/access.service';
+import {AccessService} from '../../../../services/access.service';
 import {WorkLogIncident, WorkLogRecord} from '../../../../store/entities/work-log/work-log.model';
 import {AssignmentDialogComponent} from '../assignment/assignment-dialog.component';
 
@@ -17,7 +17,7 @@ import {AssignmentDialogComponent} from '../assignment/assignment-dialog.compone
 export class SpecificBreakdownComponent {
   protected readonly rentals=inject(RentalService);
   protected readonly work=inject(WorkLogService);
-  protected readonly access=inject(PcwAccessService);
+  protected readonly access=inject(AccessService);
   private readonly route=inject(ActivatedRoute);
   private readonly router=inject(Router);
   @ViewChild(AssignmentDialogComponent) private assignmentDialog?:AssignmentDialogComponent;

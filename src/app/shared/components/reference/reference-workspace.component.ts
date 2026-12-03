@@ -7,7 +7,7 @@ import {TableConfiguration} from '../paginated-table/paginated-data-table/pagina
 import {FieldConfig, FieldType} from '../dynamic-forms-components/field.interface';
 import {selectStoreItems} from '../../../store/entities/store-item/store-item.selectors';
 import {AppState} from '../../../store';
-import {PcwAccessService} from '../../../services/access.service';
+import {AccessService} from '../../../services/access.service';
 import {ReferenceApi} from './reference-api.model';
 import {ReferenceRow, ReferenceStoreService} from './reference-store.service';
 import {ConfirmService} from '../../ui/overlays/overlays.components';
@@ -29,7 +29,7 @@ export class ReferenceWorkspaceComponent implements OnInit {
   private readonly router=inject(Router);
   private readonly destroyRef=inject(DestroyRef);
   private readonly confirm=inject(ConfirmService);
-  protected readonly access=inject(PcwAccessService);
+  protected readonly access=inject(AccessService);
   protected readonly rows=signal<ReferenceRow[]>([]);
   protected readonly displayRows=computed(()=>this.rows().map(row=>({...row,
     phone:row['phone']||'—',email:row['email']||'—',

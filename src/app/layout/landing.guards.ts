@@ -1,12 +1,12 @@
 import {inject} from '@angular/core';
 import {CanActivateFn, Router} from '@angular/router';
-import {PcwAccessService} from '../services/access.service';
+import {AccessService} from '../services/access.service';
 
 /** Temporary role whose holders land on the sample back-office page (see backend apps/dashboard/permissions.py). */
 export const BACKOFFICE_ROLE = 'BACKOFFICE';
 
 async function isBackoffice(): Promise<boolean> {
-  const access = inject(PcwAccessService);
+  const access = inject(AccessService);
   await access.ensureLoaded();
   return access.roles().includes(BACKOFFICE_ROLE);
 }

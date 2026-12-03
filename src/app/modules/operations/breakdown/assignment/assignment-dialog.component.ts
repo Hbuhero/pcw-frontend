@@ -6,7 +6,7 @@ import {ApiService} from '../../../../services/api.service';
 import {EQUIPMENT_CHOICES} from '../../../../store/entities/rental/rental.graphql';
 import {RentalService} from '../../data/rental.service';
 import {WorkLogService, businessTimestamp, darTime} from '../../data/work-log.service';
-import {PcwAccessService} from '../../../../services/access.service';
+import {AccessService} from '../../../../services/access.service';
 import {WorkLogIncident} from '../../../../store/entities/work-log/work-log.model';
 
 @Component({selector:'pcw-assignment-dialog',standalone:true,changeDetection:ChangeDetectionStrategy.OnPush,
@@ -22,7 +22,7 @@ export class AssignmentDialogComponent {
   protected readonly availabilityError=signal<string|null>(null);
   private readonly availability=signal<Record<string,boolean>>({});
   protected readonly work=inject(WorkLogService);
-  protected readonly access=inject(PcwAccessService);
+  protected readonly access=inject(AccessService);
   readonly open=input(false);readonly incident=input<WorkLogIncident|null>(null);
   readonly close=output<void>();readonly saved=output<{assignmentUid:string;equipmentCode:string;revision:number}>();
   protected readonly equipmentUid=signal('');protected readonly date=signal(this.work.today);

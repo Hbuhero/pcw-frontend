@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, inject, input} from '@angular/core';
 import {AccountService} from '../../services/account.service';
-import {PcwAccessService} from '../../services/access.service';
+import {AccessService} from '../../services/access.service';
 
 /** The signed-in person's photo, falling back to their initials until (or unless) there is one. */
 @Component({
@@ -20,6 +20,6 @@ import {PcwAccessService} from '../../services/access.service';
 })
 export class UserAvatarComponent {
   protected readonly account = inject(AccountService);
-  protected readonly access = inject(PcwAccessService);
+  protected readonly access = inject(AccessService);
   readonly size = input(32);
 }

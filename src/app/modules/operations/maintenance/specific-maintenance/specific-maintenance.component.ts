@@ -8,7 +8,7 @@ import {ConfirmService, DialogComponent, ModalHeaderComponent} from '../../../..
 import {MaintenanceService} from '../../data/maintenance.service';
 import {RentalService} from '../../data/rental.service';
 import {WorkLogService, businessTimestamp, darDate, darTime} from '../../data/work-log.service';
-import {PcwAccessService} from '../../../../services/access.service';
+import {AccessService} from '../../../../services/access.service';
 import {MaintenanceDraft, MaintenanceTask} from '../../../../store/entities/maintenance/maintenance.model';
 import {MaintenanceFormComponent} from '../form/maintenance-form.component';
 
@@ -19,7 +19,7 @@ export class SpecificMaintenanceComponent {
   protected readonly maintenance=inject(MaintenanceService);
   protected readonly rentals=inject(RentalService);
   protected readonly work=inject(WorkLogService);
-  protected readonly access=inject(PcwAccessService);
+  protected readonly access=inject(AccessService);
   private readonly route=inject(ActivatedRoute);private readonly router=inject(Router);private readonly confirm=inject(ConfirmService);
   @ViewChild(MaintenanceFormComponent) private editor?:MaintenanceFormComponent;
   protected readonly prefix=this.router.url.startsWith('/development/')?'/development':'';
