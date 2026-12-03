@@ -1,0 +1,24 @@
+<a class="brand" [routerLink]="prefix() + '/dashboard'" (click)="select.emit('dashboard')">
+  <img src="/assets/brand/pcw-icon.svg" width="32" height="32" alt=""/>
+  <span><strong>{{ title() }}</strong><small>{{ subtitle() }}</small></span>
+</a>
+<nav aria-label="Main navigation">
+  @for (module of modules(); track module.key) {
+    <div class="group">
+      @if (module.children?.length) {
+        <h2>{{ module.label }}</h2>
+        @for (child of module.children; track child.key) {
+          <a [routerLink]="prefix() + '/' + (child.route || child.key)" [class.active]="active() === child.key"
+             [attr.aria-current]="active() === child.key ? 'page' : null" (click)="select.emit(child.key)">
+            <mat-icon [svgIcon]="child.icon || module.icon"/><span>{{ child.label }}</span>
+          </a>
+        }
+      } @else {
+        <a [routerLink]="prefix() + '/' + (module.route || module.key)" [class.active]="active() === module.key"
+           [attr.aria-current]="active() === module.key ? 'page' : null" (click)="select.emit(module.key)">
+          <mat-icon [svgIcon]="module.icon"/><span>{{ module.label }}</span>
+        </a>
+      }
+    </div>
+  }
+</nav>

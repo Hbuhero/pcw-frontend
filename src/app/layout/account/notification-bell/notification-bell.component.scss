@@ -1,10 +1,9 @@
 :host { position:relative; display:inline-flex; }
-.trigger { position:relative; display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:8px; background:transparent; cursor:pointer; }
-.trigger:hover { background:var(--color-surface-subtle); } .trigger:focus-visible { outline:none; box-shadow:var(--ring-focus); }
+.trigger { position:relative; }
 .badge { position:absolute; top:6px; right:4px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--color-danger);
   color:var(--color-surface); font:600 11px/18px var(--font); text-align:center; box-shadow:0 0 0 2px var(--color-surface); }
-.panel { position:absolute; top:calc(100% + 8px); right:0; width:360px; max-width:calc(100vw - 32px); border:1px solid var(--color-border);
-  border-radius:12px; background:var(--color-surface); box-shadow:var(--shadow-popover); z-index:30; overflow:hidden; }
+.panel { width:360px; max-width:calc(100vw - 32px); border:1px solid var(--color-border);
+  border-radius:12px; background:var(--color-surface); box-shadow:var(--shadow-popover); overflow:hidden; color:var(--color-text); }
 footer { padding:10px 16px; border-top:1px solid var(--color-border); text-align:center; }
 footer a { color:var(--color-accent-ink); font-size:14px; font-weight:500; text-decoration:none; }
 footer a:hover { text-decoration:underline; } footer a:focus-visible { outline:none; box-shadow:var(--ring-focus); border-radius:4px; }

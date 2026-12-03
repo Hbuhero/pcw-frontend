@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {Router} from '@angular/router';
-import {NoDataComponent} from '../../shared/ui';
+import {NoDataComponent} from '../../shared/components/no-data/no-data.component';
 
 /** Unknown address. */
 @Component({

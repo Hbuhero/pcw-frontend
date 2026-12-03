@@ -1,16 +1,20 @@
-import {ChangeDetectionStrategy, Component, computed, DestroyRef, HostListener, inject, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {NavigationEnd,Router,RouterLink,RouterOutlet} from '@angular/router';
+import {MatIconButton, MatButton} from '@angular/material/button';
+import {MatDivider} from '@angular/material/divider';
+import {MatIcon} from '@angular/material/icon';
+import {MatMenu, MatMenuItem, MatMenuTrigger} from '@angular/material/menu';
+import {MatTooltip} from '@angular/material/tooltip';
+import {NavigationEnd, Router, RouterLink, RouterOutlet} from '@angular/router';
 import {filter} from 'rxjs';
-import {SidebarComponent,TopBarComponent} from '../../shared/ui/navigation/navigation.components';
-import {ButtonComponent,IconButtonComponent} from '../../shared/ui/actions/actions.components';
-import {DrawerComponent,ConfirmService} from '../../shared/ui/overlays/overlays.components';
 import {AuthService} from '../../services/auth.service';
-import {PcwNavigationService} from '../pcw-navigation.service';
 import {AccessService} from '../../services/access.service';
-import {IconComponent} from '../../shared/ui/core/icon.component';
+import {DialogService} from '../../services/dialog.service';
 import {ThemeService} from '../../services/theme.service';
 import {NotificationInboxService} from '../../services/notification-inbox.service';
+import {PcwNavigationService} from '../pcw-navigation.service';
+import {SidebarComponent} from '../sidebar/sidebar.component';
+import {NavigationSheetComponent, NavigationSheetData} from '../navigation-sheet/navigation-sheet.component';
 import {NotificationBellComponent} from '../account/notification-bell/notification-bell.component';
 import {UserAvatarComponent} from '../account/user-avatar/user-avatar.component';
 import {ChangePasswordComponent} from '../../modules/account/my-profile/change-password/change-password.component';
@@ -18,19 +22,19 @@ import {CONFIGURATION_PERMISSIONS} from '../../modules/system-configuration/sect
 import {WORKFLOW_PERMISSIONS} from '../../shared/domain/workflow';
 @Component({
   selector:'pcw-shell',standalone:true,
-  imports:[RouterLink,RouterOutlet,SidebarComponent,TopBarComponent,IconButtonComponent,ButtonComponent,DrawerComponent,IconComponent,
-    NotificationBellComponent,UserAvatarComponent,ChangePasswordComponent],
+  imports:[RouterLink,RouterOutlet,MatIconButton,MatButton,MatIcon,MatMenu,MatMenuItem,MatMenuTrigger,MatDivider,MatTooltip,
+    SidebarComponent,NotificationBellComponent,UserAvatarComponent,ChangePasswordComponent],
   changeDetection:ChangeDetectionStrategy.OnPush,
   templateUrl: './pcw-shell.component.html',
   styleUrl: './pcw-shell.component.scss',
 })
 export class PcwShellComponent {
   protected readonly nav=inject(PcwNavigationService);
-  private readonly router=inject(Router); private readonly auth=inject(AuthService); private readonly confirm=inject(ConfirmService);
+  private readonly router=inject(Router); private readonly auth=inject(AuthService); private readonly dialog=inject(DialogService);
   protected readonly access=inject(AccessService);
   protected readonly context=signal({key:'dashboard',title:'Dashboard',admin:false});
   protected readonly preview=signal(false); protected readonly prefix=computed(()=>this.preview()?'/development':'');
-  protected readonly navOpen=signal(false); protected readonly accountOpen=signal(false); protected readonly passwordOpen=signal(false);
+  protected readonly passwordOpen=signal(false);
   protected readonly theme=inject(ThemeService); private readonly inbox=inject(NotificationInboxService);
   protected readonly role=computed(()=>this.preview()?this.nav.previewRole():this.access.roles().includes('SUPER_ADMIN')?'SUPER_ADMIN':this.access.roles().includes('DATA_ENTRY')?'DATA_ENTRY':null);
   private readonly navPermission:Record<string,string | string[]>={rentals:'can_view_rentals','work-logs':'can_view_workdays',breakdowns:'can_view_breakdowns',maintenance:'can_view_maintenance',
@@ -56,7 +60,7 @@ export class PcwShellComponent {
     this.syncRoute();
     if(!this.preview())void this.access.ensureLoaded();
     this.router.events.pipe(filter(event=>event instanceof NavigationEnd),takeUntilDestroyed(inject(DestroyRef))).subscribe(()=>{
-      this.syncRoute(); this.navOpen.set(false); this.accountOpen.set(false);
+      this.syncRoute();
     });
   }
   private syncRoute():void {
@@ -65,24 +69,19 @@ export class PcwShellComponent {
     this.context.set({key:route.data['navKey'] || 'dashboard',title:route.data['title'] || 'Portico',admin:!!route.data['admin']});
   }
   protected changePreviewRole():void {
-    this.nav.previewRole.set(this.role()==='SUPER_ADMIN'?'DATA_ENTRY':'SUPER_ADMIN'); this.accountOpen.set(false);
-    document.querySelector<HTMLElement>('.account-trigger')?.focus();
+    this.nav.previewRole.set(this.role()==='SUPER_ADMIN'?'DATA_ENTRY':'SUPER_ADMIN');
     if(this.context().admin && this.role()!=='SUPER_ADMIN')void this.router.navigateByUrl('/development/dashboard');
   }
-  protected openChangePassword():void { this.accountOpen.set(false); this.passwordOpen.set(true); }
+  protected readonly themeLabel=computed(()=>this.theme.isDark()?'Switch to light theme':'Switch to dark theme');
+  protected openNavigation():void {
+    void this.dialog.sheet<void,NavigationSheetData>({component:NavigationSheetComponent,side:'left',width:'280px',disableClose:false,
+      data:{modules:this.modules(),prefix:this.prefix(),active:this.context().key}});
+  }
   protected retryAccess():void { void this.access.ensureLoaded(); }
   protected focusMain(event:Event):void { event.preventDefault(); document.getElementById('main-content')?.focus(); }
   protected async signOut():Promise<void> {
-    this.accountOpen.set(false);
-    document.querySelector<HTMLElement>('.account-trigger')?.focus();
-    if(await this.confirm.ask({title:'Sign out of Portico?',message:'You will need to sign in again to continue.',confirmLabel:'Sign out'})){
+    if(await this.dialog.confirmation({title:'Sign out of Portico?',message:'You will need to sign in again to continue.',confirmLabel:'Sign out'})){
       this.inbox.stop(); await this.auth.logout(); this.access.clear();
     }
-  }
-  @HostListener('document:keydown.escape') closeAccount():void {
-    if(this.accountOpen()) { this.accountOpen.set(false); document.querySelector<HTMLElement>('.account-trigger')?.focus(); }
-  }
-  @HostListener('document:click',['$event']) clickAway(event:MouseEvent):void {
-    if(!(event.target as HTMLElement).closest('.account'))this.accountOpen.set(false);
   }
 }

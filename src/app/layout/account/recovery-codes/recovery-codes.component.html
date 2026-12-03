@@ -6,6 +6,6 @@
   @for (code of codes(); track code) { <li>{{ code }}</li> }
 </ul>
 <div class="actions">
-  <ea-button variant="secondary" size="md" icon="copy" (pressed)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</ea-button>
-  <ea-button variant="secondary" size="md" icon="download" (pressed)="download()">Download</ea-button>
+  <button mat-stroked-button type="button" (click)="copy()"><mat-icon svgIcon="copy"/>{{ copied() ? 'Copied' : 'Copy' }}</button>
+  <button mat-stroked-button type="button" (click)="download()"><mat-icon svgIcon="download"/>Download</button>
 </div>

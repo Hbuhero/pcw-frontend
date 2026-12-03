@@ -3,5 +3,5 @@
 <h2 class="title">{{ title() }}</h2>
 @if (description()) { <p class="body">{{ description() }}</p> }
 @if (actionLabel()) {
-  <button mat-flat-button type="button" class="cta" (click)="action.emit()"><mat-icon svgIcon="plus"/> {{ actionLabel() }}</button>
+  <button mat-flat-button type="button" class="cta" (click)="action.emit()">@if (actionIcon()) { <mat-icon [svgIcon]="actionIcon()!"/> }{{ actionLabel() }}</button>
 }

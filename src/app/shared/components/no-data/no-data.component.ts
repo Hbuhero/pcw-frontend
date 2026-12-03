@@ -21,5 +21,6 @@ export class NoDataComponent {
   readonly kicker = input<string | null>('NO RECORDS');
   readonly description = input<string | null>(null);
   readonly actionLabel = input<string | null>(null);
+  readonly actionIcon = input<string | null>(null);
   readonly action = output<void>();
 }

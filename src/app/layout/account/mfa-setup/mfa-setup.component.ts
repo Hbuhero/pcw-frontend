@@ -1,6 +1,10 @@
 import {ChangeDetectionStrategy, Component, inject, output, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {ButtonComponent, InputComponent} from '../../../shared/ui';
+import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
+import {MatButton} from '@angular/material/button';
+import {MatFormField, MatError, MatLabel} from '@angular/material/form-field';
+import {MatIcon} from '@angular/material/icon';
+import {MatInput} from '@angular/material/input';
+import {FieldErrorPipe} from '../../../shared/pipes/field-error.pipe';
 import {ApiService, errorMessage} from '../../../services/api.service';
 import {BEGIN_MFA_ENROLLMENT, CONFIRM_MFA_ENROLLMENT} from '../../../store/entities/account/account.graphql';
 import {RecoveryCodesComponent} from '../recovery-codes/recovery-codes.component';
@@ -12,7 +16,7 @@ import {RecoveryCodesComponent} from '../recovery-codes/recovery-codes.component
 @Component({
   selector: 'pcw-mfa-setup',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, InputComponent, RecoveryCodesComponent],
+  imports: [ReactiveFormsModule, MatButton, MatFormField, MatLabel, MatError, MatInput, MatIcon, FieldErrorPipe, RecoveryCodesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mfa-setup.component.html',
   styleUrl: './mfa-setup.component.scss',
@@ -23,7 +27,8 @@ export class MfaSetupComponent {
   readonly finished = output<void>();
   protected readonly step = signal<'start' | 'confirm' | 'done'>('start');
   protected readonly secret = signal(''); protected readonly uri = signal('');
-  protected readonly otp = signal(''); protected readonly codes = signal<string[]>([]);
+  protected readonly otp = new FormControl('', {nonNullable: true, validators: [Validators.required, Validators.pattern(/^\s*\d{6}\s*$/)]});
+  protected readonly codes = signal<string[]>([]);
   protected readonly busy = signal(false); protected readonly error = signal<string | null>(null);
 
   protected grouped(secret: string): string { return secret.replace(/(.{4})/g, '$1 ').trim(); }
@@ -38,9 +43,10 @@ export class MfaSetupComponent {
 
   protected async confirm(): Promise<void> {
     if (this.busy()) return;
+    if (this.otp.invalid) { this.otp.markAsTouched(); return; }
     this.busy.set(true); this.error.set(null);
     try {
-      const result = await this.api.save<{recoveryCodes: string[]}>(CONFIRM_MFA_ENROLLMENT, {otp: this.otp().trim()});
+      const result = await this.api.save<{recoveryCodes: string[]}>(CONFIRM_MFA_ENROLLMENT, {otp: this.otp.value.trim()});
       this.codes.set(result.recoveryCodes ?? []); this.step.set('done');
     } catch (e) { this.error.set(errorMessage(e)); } finally { this.busy.set(false); }
   }

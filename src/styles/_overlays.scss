@@ -1,4 +1,4 @@
-// Dialogs and side sheets opened through DialogService, plus SVG icon sizing.
+// Overlays: dialogs and side sheets opened through DialogService, menus, and SVG icon sizing.
 // A dialog component's template is: <app-modal-header/> <mat-dialog-content>…</mat-dialog-content> <app-save-area/>.
 
 .pcw-dialog .mat-mdc-dialog-surface { display: flex; flex-direction: column; overflow: hidden; color: var(--text-1); }
@@ -31,3 +31,13 @@
 
 // Form fields stretch to their column by default, as ea-input did.
 .mat-mdc-form-field.full, form .mat-mdc-form-field { width: 100%; }
+
+// Menus render in the overlay container, outside any component's styles.
+.mat-mdc-menu-panel.account-menu { min-width: 272px; max-width: calc(100vw - 32px); }
+.account-menu .who { display: flex; align-items: center; gap: 12px; padding: 8px 16px 12px; border-bottom: 1px solid var(--color-border); margin-bottom: 4px; cursor: default; }
+.account-menu .who div { display: grid; min-width: 0; }
+.account-menu .who strong { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu .who span { font-size: 12px; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu .menu-note { margin: 8px 16px; font-size: 12px; color: var(--color-text-secondary); }
+.mat-mdc-menu-item.danger, .mat-mdc-menu-item.danger .mat-icon { color: var(--color-danger); }
+.mat-mdc-menu-item .mat-icon[svgIcon] { width: 18px; height: 18px; }

@@ -3,7 +3,9 @@
     <p class="muted">Two-factor sign-in asks for a six-digit code from an authenticator app (Google Authenticator,
       Microsoft Authenticator, 1Password and similar) after your password.</p>
     @if (error()) { <p class="server-error" role="alert">{{ error() }}</p> }
-    <div class="actions"><ea-button icon="lock" [busy]="busy()" (pressed)="begin()">Set up two-factor sign-in</ea-button></div>
+    <div class="actions">
+      <button mat-flat-button type="button" [disabled]="busy()" (click)="begin()"><mat-icon svgIcon="lock"/>{{ busy() ? 'Starting…' : 'Set up two-factor sign-in' }}</button>
+    </div>
   }
   @case ('confirm') {
     <ol class="steps">
@@ -14,15 +16,19 @@
       </li>
       <li>
         <form class="confirm" (ngSubmit)="confirm()" novalidate>
-          <ea-input label="Enter the six-digit code the app shows" name="otp" autocomplete="one-time-code" inputmode="numeric"
-                    [maxLength]="6" [disabled]="busy()" [(ngModel)]="otp" [error]="error()"/>
-          <ea-button type="submit" [busy]="busy()" [disabled]="otp().trim().length < 6">Turn on</ea-button>
+          <mat-form-field appearance="outline">
+            <mat-label>Enter the six-digit code the app shows</mat-label>
+            <input matInput [formControl]="otp" autocomplete="one-time-code" inputmode="numeric" maxlength="6"/>
+            <mat-error>{{ otp | fieldError }}</mat-error>
+          </mat-form-field>
+          @if (error()) { <p class="server-error" role="alert">{{ error() }}</p> }
+          <button mat-flat-button type="submit" [disabled]="busy()">{{ busy() ? 'Checking…' : 'Turn on' }}</button>
         </form>
       </li>
     </ol>
   }
   @case ('done') {
     <pcw-recovery-codes [codes]="codes()"/>
-    <div class="actions"><ea-button (pressed)="finished.emit()">I have saved my recovery codes</ea-button></div>
+    <div class="actions"><button mat-flat-button type="button" (click)="finished.emit()">I have saved my recovery codes</button></div>
   }
 }

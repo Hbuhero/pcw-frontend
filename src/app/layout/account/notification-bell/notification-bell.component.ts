@@ -1,13 +1,16 @@
 import {DatePipe} from '@angular/common';
-import {ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal} from '@angular/core';
+import {CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition} from '@angular/cdk/overlay';
+import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
+import {MatIconButton} from '@angular/material/button';
+import {MatIcon} from '@angular/material/icon';
+import {MatTooltip} from '@angular/material/tooltip';
 import {Router, RouterLink} from '@angular/router';
-import {IconComponent} from '../../../shared/ui';
 import {InboxItem, NotificationInboxService} from '../../../services/notification-inbox.service';
 
 @Component({
   selector: 'pcw-notification-bell',
   standalone: true,
-  imports: [DatePipe, IconComponent, RouterLink],
+  imports: [DatePipe, RouterLink, CdkConnectedOverlay, CdkOverlayOrigin, MatIconButton, MatIcon, MatTooltip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notification-bell.component.html',
   styleUrl: './notification-bell.component.scss',
@@ -15,8 +18,12 @@ import {InboxItem, NotificationInboxService} from '../../../services/notificatio
 export class NotificationBellComponent {
   protected readonly inbox = inject(NotificationInboxService);
   private readonly router = inject(Router);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly open = signal(false);
+  /** Below the bell, right-aligned; flips above when there is no room. */
+  protected readonly positions: ConnectedPosition[] = [
+    {originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 8},
+    {originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -8},
+  ];
   protected readonly label = computed(() => {
     const count = this.inbox.unread();
     return count ? `Notifications, ${count} unread` : 'Notifications';
@@ -35,13 +42,14 @@ export class NotificationBellComponent {
     if (item.url?.startsWith('/')) { this.open.set(false); void this.router.navigateByUrl(item.url); }
   }
 
-  @HostListener('document:keydown.escape') protected onEscape(): void {
-    if (!this.open()) return;
+  /** Escape or a click outside closes the panel; the overlay returns nothing to focus, so the bell takes it back. */
+  protected close(origin?: CdkOverlayOrigin): void {
     this.open.set(false);
-    this.host.nativeElement.querySelector<HTMLElement>('.trigger')?.focus();
+    (origin?.elementRef.nativeElement as HTMLElement | undefined)?.focus();
   }
 
-  @HostListener('document:click', ['$event']) protected onDocumentClick(event: MouseEvent): void {
-    if (this.open() && !this.host.nativeElement.contains(event.target as Node)) this.open.set(false);
+  /** A click on the bell itself is its own toggle, not an outside click. */
+  protected outsideClick(event: MouseEvent, origin: CdkOverlayOrigin): void {
+    if (!(origin.elementRef.nativeElement as HTMLElement).contains(event.target as Node)) this.close();
   }
 }

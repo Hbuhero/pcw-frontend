@@ -1,12 +1,13 @@
 import {ChangeDetectionStrategy, Component, input, signal} from '@angular/core';
-import {ButtonComponent} from '../../../shared/ui';
+import {MatButton} from '@angular/material/button';
+import {MatIcon} from '@angular/material/icon';
 import {saveBlob} from '../../../shared/helpers/format';
 
 /** One-time display of two-factor recovery codes, with copy and download. */
 @Component({
   selector: 'pcw-recovery-codes',
   standalone: true,
-  imports: [ButtonComponent],
+  imports: [MatButton, MatIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './recovery-codes.component.html',
   styleUrl: './recovery-codes.component.scss',

@@ -1,5 +1,5 @@
 import {Injectable, signal} from '@angular/core';
-import {NavModule} from '../shared/ui/navigation/navigation.components';
+import {NavModule} from './sidebar/nav.model';
 export type PcwRole = 'DATA_ENTRY' | 'SUPER_ADMIN';
 export const PCW_NAVIGATION:NavModule[] = [
   {key:'dashboard',label:'Dashboard',icon:'grid'},

@@ -1,5 +1,5 @@
 @if (loadingRoute) {
-  <div class="route-loader"><ea-loader [label]="null"/></div>
+  <div class="route-loader"><app-loader [message]="null"/></div>
 }
 <ngx-loading-bar color="var(--color-accent)" [includeSpinner]="false" height="3px"/>
 <router-outlet/>

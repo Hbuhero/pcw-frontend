@@ -1,10 +1,14 @@
-<button type="button" class="trigger" [attr.aria-label]="label()" [attr.title]="label()"
-        [attr.aria-expanded]="open()" aria-controls="notification-panel" aria-haspopup="true" (click)="toggle()">
-  <ea-icon name="bell" [size]="20" color="var(--color-text)"/>
+<button mat-icon-button type="button" class="trigger" cdkOverlayOrigin #origin="cdkOverlayOrigin"
+        [attr.aria-label]="label()" [matTooltip]="label()" [attr.aria-expanded]="open()" aria-controls="notification-panel"
+        aria-haspopup="dialog" (click)="toggle()">
+  <mat-icon svgIcon="bell"/>
   @if (inbox.unread() > 0) { <span class="badge" aria-hidden="true">{{ inbox.unread() > 99 ? '99+' : inbox.unread() }}</span> }
 </button>
-@if (open()) {
-  <section id="notification-panel" class="panel" aria-label="Notifications">
+<ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="origin" [cdkConnectedOverlayOpen]="open()"
+             [cdkConnectedOverlayPositions]="positions" [cdkConnectedOverlayPush]="true"
+             (overlayOutsideClick)="outsideClick($event, origin)"
+             (overlayKeydown)="$event.key === 'Escape' && close(origin)" (detach)="open.set(false)">
+  <section id="notification-panel" class="panel" role="dialog" aria-label="Notifications">
     <header>
       <h2>Notifications</h2>
       @if (inbox.unread() > 0) { <button type="button" class="link" (click)="inbox.markAllRead()">Mark all as read</button> }
@@ -36,4 +40,4 @@
     </div>
     <footer><a routerLink="/admin/notifications" (click)="open.set(false)">View all notifications</a></footer>
   </section>
-}
+</ng-template>
