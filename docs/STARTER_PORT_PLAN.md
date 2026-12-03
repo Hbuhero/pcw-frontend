@@ -106,6 +106,10 @@ into `shared/`), and dead `store/entities/*` slices.
 Each phase ends with a green `ng build`, green `ng test`, and `make validate-fe` reporting 0 failures.
 Sizes are relative (S/M/L).
 
+**Status (branch `feat/starter-port`):** phases 0–7 done, one commit each. 80 specs pass and 199
+GraphQL documents validate. Phase 8 is open until the decisions it needs are made. Screens built in phases 6 and 7 live at `/admin/system-configuration/*` and
+`/admin/workflows/*`. `<pcw-workflow-panel>` is ready, but no PCW app declares a workflow yet.
+
 ### Phase 0: Safety net (S), before anything else
 
 - [ ] **Backend:** make `_CONST_RE` in `apps/core/frontend_documents.py` accept an optional `gql` tag
