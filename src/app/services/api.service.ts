@@ -28,9 +28,11 @@ export interface PageRequest {
 
 /** SearchDataDto for a page request; filters travel separately as the operation's filter input. */
 export function searchDto(request: PageRequest = {}): Record<string, unknown> {
+  // Without a sort, newest first by `id`: every model has it, unlike `createdAt` (users and
+  // login history don't), and it is the backend's own default.
   const dto: Record<string, unknown> = {pageableParam: {
     pageNumber: request.page || 1, itemsPerPage: request.size || 15,
-    sortBy: request.sortBy || 'createdAt', sortDirection: request.sortDirection || 'DESC',
+    sortBy: request.sortBy || 'id', sortDirection: request.sortDirection || 'DESC',
   }};
   const term = request.search?.trim();
   if (term && request.searchFields?.length) {
