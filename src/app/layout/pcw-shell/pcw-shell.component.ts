@@ -13,13 +13,13 @@ import {ThemeService} from '../../services/theme.service';
 import {NotificationInboxService} from '../../services/notification-inbox.service';
 import {NotificationBellComponent} from '../account/notification-bell/notification-bell.component';
 import {UserAvatarComponent} from '../account/user-avatar/user-avatar.component';
-import {ChangePasswordDialogComponent} from '../account/change-password-dialog/change-password-dialog.component';
+import {ChangePasswordComponent} from '../../modules/account/my-profile/change-password/change-password.component';
 import {CONFIGURATION_PERMISSIONS} from '../../modules/system-configuration/sections';
 import {WORKFLOW_PERMISSIONS} from '../../shared/domain/workflow';
 @Component({
   selector:'pcw-shell',standalone:true,
   imports:[RouterLink,RouterOutlet,SidebarComponent,TopBarComponent,IconButtonComponent,ButtonComponent,DrawerComponent,IconComponent,
-    NotificationBellComponent,UserAvatarComponent,ChangePasswordDialogComponent],
+    NotificationBellComponent,UserAvatarComponent,ChangePasswordComponent],
   changeDetection:ChangeDetectionStrategy.OnPush,
   templateUrl: './pcw-shell.component.html',
   styleUrl: './pcw-shell.component.scss',

@@ -30,20 +30,13 @@
 </section>
 
 <section class="card" aria-labelledby="email-heading">
-  <header><div><h2 id="email-heading">Sign-in email</h2><p>Currently <strong>{{ access.profile()?.email }}</strong>.</p></div></header>
-  @if (session()?.pendingEmail || emailStep() === 'confirm') {
-    <form class="toolbar" (ngSubmit)="confirmEmail()" novalidate>
-      <ea-input class="grow" [label]="'Code sent to ' + (session()?.pendingEmail || newEmail())" name="emailOtp" autocomplete="one-time-code"
-                [disabled]="busy() === 'email'" [(ngModel)]="emailOtp" [error]="emailError()"/>
-      <ea-button type="submit" size="md" [busy]="busy() === 'email'" [disabled]="!emailOtp().trim()">Confirm new email</ea-button>
-    </form>
-  } @else {
-    <form class="toolbar" (ngSubmit)="requestEmail()" novalidate>
-      <ea-input class="grow" label="New email" type="email" name="newEmail" autocomplete="email" [disabled]="busy() === 'email'"
-                [(ngModel)]="newEmail" [error]="emailError()"/>
-      <ea-button type="submit" size="md" icon="mail" [busy]="busy() === 'email'" [disabled]="!newEmail().includes('@')">Send code</ea-button>
-    </form>
-  }
+  <header>
+    <div>
+      <h2 id="email-heading">Sign-in email</h2>
+      <p>Currently <strong>{{ access.profile()?.email }}</strong>.@if (session()?.pendingEmail) { Waiting for the code sent to <strong>{{ session()?.pendingEmail }}</strong>. }</p>
+    </div>
+    <ea-button variant="secondary" size="md" icon="mail" (pressed)="emailOpen.set(true)">{{ session()?.pendingEmail ? 'Enter code' : 'Change email' }}</ea-button>
+  </header>
 </section>
 
 <section class="card" aria-labelledby="data-heading">
@@ -68,3 +61,5 @@
     </div>
   </form>
 </ea-dialog>
+
+<pcw-change-email [open]="emailOpen()" (close)="emailOpen.set(false)"/>

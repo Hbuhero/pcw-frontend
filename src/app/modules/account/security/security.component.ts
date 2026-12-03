@@ -10,8 +10,7 @@ import {MfaSetupComponent} from '../../../layout/account/mfa-setup/mfa-setup.com
 import {RecoveryCodesComponent} from '../../../layout/account/recovery-codes/recovery-codes.component';
 import {dateTime, saveBlob} from '../../../shared/helpers/format';
 import {
-  CONFIRM_EMAIL_CHANGE, DISABLE_MFA, EXPORT_MY_DATA, MY_SESSIONS, REGENERATE_MFA_RECOVERY_CODES, REQUEST_EMAIL_CHANGE,
-  REVOKE_ALL_MY_SESSIONS, REVOKE_MY_SESSION,
+  DISABLE_MFA, EXPORT_MY_DATA, MY_SESSIONS, REGENERATE_MFA_RECOVERY_CODES, REVOKE_ALL_MY_SESSIONS, REVOKE_MY_SESSION,
 } from '../../../store/entities/account/account.graphql';
 
 interface Session {
@@ -20,11 +19,12 @@ interface Session {
 }
 type OtpAction = 'disable' | 'regenerate';
 
+import {ChangeEmailComponent} from '../my-profile/change-email/change-email.component';
 @Component({
   selector: 'pcw-security-page',
   standalone: true,
   imports: [FormsModule, ButtonComponent, DataTableComponent, DialogComponent, InputComponent, ModalHeaderComponent, StatusChipComponent,
-    MfaSetupComponent, RecoveryCodesComponent],
+    MfaSetupComponent, RecoveryCodesComponent, ChangeEmailComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './security.component.html',
   styleUrl: './security.component.scss',
@@ -52,9 +52,8 @@ export class SecurityComponent {
   protected readonly sessionActions = (row: {session: Session}) =>
     row.session.isCurrent ? [] : [{key: 'revoke', label: 'Sign out'}];
 
-  protected readonly busy = signal<'all' | 'email' | 'export' | 'otp' | null>(null);
-  protected readonly newEmail = signal(''); protected readonly emailOtp = signal('');
-  protected readonly emailStep = signal<'request' | 'confirm'>('request'); protected readonly emailError = signal<string | null>(null);
+  protected readonly busy = signal<'all' | 'export' | 'otp' | null>(null);
+  protected readonly emailOpen = signal(false);
   protected readonly otpAction = signal<OtpAction | null>(null); protected readonly otp = signal('');
   protected readonly otpError = signal<string | null>(null); protected readonly newCodes = signal<string[]>([]);
 
@@ -99,25 +98,6 @@ export class SecurityComponent {
       }
       this.otpAction.set(null); await this.access.refresh();
     } catch (e) { this.otpError.set(errorMessage(e)); } finally { this.busy.set(null); }
-  }
-
-  protected async requestEmail(): Promise<void> {
-    if (this.busy()) return;
-    this.busy.set('email'); this.emailError.set(null);
-    try {
-      const {message} = await this.api.run(REQUEST_EMAIL_CHANGE, {newEmail: this.newEmail().trim()});
-      this.toast.successSnackbar(message); this.emailStep.set('confirm'); this.emailOtp.set('');
-    } catch (e) { this.emailError.set(errorMessage(e)); } finally { this.busy.set(null); }
-  }
-
-  protected async confirmEmail(): Promise<void> {
-    if (this.busy()) return;
-    this.busy.set('email'); this.emailError.set(null);
-    try {
-      const {message} = await this.api.run(CONFIRM_EMAIL_CHANGE, {otp: this.emailOtp().trim()});
-      this.toast.successSnackbar(message); this.emailStep.set('request'); this.newEmail.set('');
-      await this.access.refresh();
-    } catch (e) { this.emailError.set(errorMessage(e)); } finally { this.busy.set(null); }
   }
 
   protected async exportData(): Promise<void> {

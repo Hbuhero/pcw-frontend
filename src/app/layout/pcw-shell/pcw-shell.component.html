@@ -49,7 +49,7 @@
     <router-outlet/>
   </main>
 </div>
-<pcw-change-password-dialog [open]="passwordOpen()" (close)="passwordOpen.set(false)"/>
+<pcw-change-password [open]="passwordOpen()" (close)="passwordOpen.set(false)"/>
 <ea-drawer [open]="navOpen()" title="Navigation" side="left" [width]="280" (close)="navOpen.set(false)">
   <ea-sidebar [modules]="modules()" [prefix]="prefix()" [active]="context().key" (select)="navOpen.set(false)"/>
 </ea-drawer>

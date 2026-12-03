@@ -1,8 +1,8 @@
 import {ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
-import {DialogComponent, InputComponent, ModalHeaderComponent, SaveAreaComponent} from '../../../shared/ui';
-import {AccountService} from '../../../services/account.service';
-import {NotificationService} from '../../../services/notification.service';
+import {DialogComponent, InputComponent, ModalHeaderComponent, SaveAreaComponent} from '../../../../shared/ui';
+import {AccountService} from '../../../../services/account.service';
+import {NotificationService} from '../../../../services/notification.service';
 
 /** Mirrors the server's StrongPasswordValidator, so people see the rules before they submit. */
 const RULES: Array<{label: string; test: (value: string) => boolean}> = [
@@ -13,14 +13,14 @@ const RULES: Array<{label: string; test: (value: string) => boolean}> = [
 ];
 
 @Component({
-  selector: 'pcw-change-password-dialog',
+  selector: 'pcw-change-password',
   standalone: true,
   imports: [FormsModule, DialogComponent, ModalHeaderComponent, InputComponent, SaveAreaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './change-password-dialog.component.html',
-  styleUrl: './change-password-dialog.component.scss',
+  templateUrl: './change-password.component.html',
+  styleUrl: './change-password.component.scss',
 })
-export class ChangePasswordDialogComponent {
+export class ChangePasswordComponent {
   private readonly account = inject(AccountService);
   private readonly toast = inject(NotificationService);
   readonly open = input(false);

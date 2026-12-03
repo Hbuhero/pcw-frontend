@@ -1,18 +1,19 @@
-import {ChangeDetectionStrategy, Component, effect, inject, signal, untracked} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {ButtonComponent, InputComponent, SelectComponent, SelectOption} from '../../../shared/ui';
+import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
+import {ButtonComponent, IconComponent} from '../../../shared/ui';
 import {AccountService, PHOTO_MAX_MB, PHOTO_TYPES} from '../../../services/account.service';
-import {AccessService, Profile} from '../../../services/access.service';
+import {AccessService} from '../../../services/access.service';
 import {NotificationService} from '../../../services/notification.service';
+import {dateOnly} from '../../../shared/helpers/format';
 import {UserAvatarComponent} from '../../../layout/account/user-avatar/user-avatar.component';
-import {ChangePasswordDialogComponent} from '../../../layout/account/change-password-dialog/change-password-dialog.component';
+import {ChangePasswordComponent} from './change-password/change-password.component';
+import {ChangeEmailComponent} from './change-email/change-email.component';
+import {GENDERS, MyProfileFormComponent} from './my-profile-form/my-profile-form.component';
 
-type Gender = 'MALE' | 'FEMALE';
-
+/** My profile: the photo (change it in place), personal details to read, and the dialogs that change them. */
 @Component({
   selector: 'pcw-my-profile-page',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, InputComponent, SelectComponent, UserAvatarComponent, ChangePasswordDialogComponent],
+  imports: [ButtonComponent, IconComponent, UserAvatarComponent, ChangePasswordComponent, ChangeEmailComponent, MyProfileFormComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-profile.component.html',
   styleUrl: './my-profile.component.scss',
@@ -24,48 +25,24 @@ export class MyProfileComponent {
   protected readonly profile = this.access.profile;
   protected readonly photoTypes = PHOTO_TYPES.join(',');
   protected readonly maxMb = PHOTO_MAX_MB;
-  protected readonly genders: SelectOption<Gender | null>[] = [{value: 'MALE', label: 'Male'}, {value: 'FEMALE', label: 'Female'}];
 
-  protected readonly firstName = signal(''); protected readonly middleName = signal(''); protected readonly lastName = signal('');
-  protected readonly phone = signal(''); protected readonly gender = signal<Gender | null>(null); protected readonly dateOfBirth = signal('');
-  protected readonly touched = signal(false); protected readonly saving = signal(false); protected readonly uploading = signal(false);
-  protected readonly serverError = signal<string | null>(null); protected readonly passwordOpen = signal(false);
+  protected readonly uploading = signal(false);
+  protected readonly editOpen = signal(false);
+  protected readonly passwordOpen = signal(false);
+  protected readonly emailOpen = signal(false);
+  protected readonly pendingEmail = computed(() => this.access.session()?.pendingEmail || null);
 
-  constructor() {
-    void this.access.ensureLoaded();
-    // Fill when the profile arrives or changes (e.g. after a save), unless the person has unsaved edits.
-    effect(() => {
-      const profile = this.profile();
-      untracked(() => { if (profile && (!this.filledFrom || !this.dirtyAgainst(this.filledFrom))) this.fill(profile); });
-    });
-  }
+  /** What the details list shows; blanks read "Not set". */
+  protected readonly details = computed(() => {
+    const p = this.profile();
+    return [
+      {label: 'First name', value: p?.firstName}, {label: 'Middle name', value: p?.middleName}, {label: 'Last name', value: p?.lastName},
+      {label: 'Email', value: p?.email}, {label: 'Phone', value: p?.phone},
+      {label: 'Gender', value: GENDERS.find(g => g.value === p?.gender)?.label}, {label: 'Date of birth', value: p?.dateOfBirth ? dateOnly(p.dateOfBirth) : ''},
+    ];
+  });
 
-  protected dirty(): boolean { const profile = this.profile(); return !!profile && this.dirtyAgainst(profile); }
-
-  private filledFrom: Profile | null = null;
-
-  protected fill(profile: Profile | null): void {
-    this.filledFrom = profile;
-    this.firstName.set(profile?.firstName ?? ''); this.middleName.set(profile?.middleName ?? ''); this.lastName.set(profile?.lastName ?? '');
-    this.phone.set(profile?.phone ?? ''); this.gender.set((profile?.gender as Gender) || null); this.dateOfBirth.set(profile?.dateOfBirth ?? '');
-    this.touched.set(false); this.serverError.set(null);
-  }
-
-  protected async save(): Promise<void> {
-    if (this.saving() || !this.dirty()) return;
-    this.touched.set(true); this.serverError.set(null);
-    if (!this.firstName().trim() || !this.lastName().trim()) return;
-    this.saving.set(true);
-    try {
-      await this.account.updateProfile({
-        firstName: this.firstName().trim(), middleName: this.middleName().trim(), lastName: this.lastName().trim(),
-        phone: this.phone().trim(), gender: this.gender(), dateOfBirth: this.dateOfBirth() || null,
-      });
-      this.toast.successSnackbar('Your profile has been updated.');
-    } catch (error) {
-      this.serverError.set((error as Error).message);
-    } finally { this.saving.set(false); }
-  }
+  constructor() { void this.access.ensureLoaded(); }
 
   protected async onPhoto(picker: HTMLInputElement): Promise<void> {
     const file = picker.files?.[0];
@@ -78,10 +55,5 @@ export class MyProfileComponent {
     } catch (error) {
       this.toast.errorSnackbar((error as Error).message);
     } finally { this.uploading.set(false); }
-  }
-
-  private dirtyAgainst(profile: Profile): boolean {
-    return this.firstName() !== profile.firstName || this.middleName() !== profile.middleName || this.lastName() !== profile.lastName
-      || this.phone() !== profile.phone || (this.gender() ?? null) !== (profile.gender || null) || this.dateOfBirth() !== (profile.dateOfBirth ?? '');
   }
 }
