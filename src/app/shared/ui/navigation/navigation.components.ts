@@ -99,7 +99,7 @@ export class SidebarComponent {
     <div class="right"><ng-content/></div>
   `,
   styles: [`
-    :host { height:var(--header-height); flex-shrink:0; padding:0 var(--pad-page); border-bottom:1px solid var(--color-border); display:flex; align-items:center; gap:16px; background:white; }
+    :host { height:var(--header-height); flex-shrink:0; padding:0 var(--pad-page); border-bottom:1px solid var(--color-border); display:flex; align-items:center; gap:16px; background:var(--color-surface); }
     .left { display: flex; align-items: center; min-width: 0; flex: 1; }
     .right { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
   `],

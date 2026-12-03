@@ -1,14 +1,18 @@
-import {Injectable, signal} from '@angular/core';
+import {Injectable, inject} from '@angular/core';
+import {ThemeService} from './theme.service';
+
 export type EaTheme = 'dark' | 'light';
-/** Compatibility facade: Portico ships only the approved light theme. */
+
+/**
+ * Compatibility facade for starter-era callers. ThemeService owns the theme; this only forwards,
+ * so there is one source of truth. Injected at boot by AppComponent, which also starts
+ * ThemeService on every page (the login page included).
+ */
 @Injectable({providedIn: 'root'})
 export class DarkModeService {
-  readonly theme = signal<EaTheme>('light');
-  constructor() { this.setTheme('light'); }
-  get isDarkMode(): boolean { return false; }
-  toggleDarkMode(): void { this.setTheme('light'); }
-  setTheme(_theme: EaTheme): void {
-    this.theme.set('light'); document.documentElement.setAttribute('data-theme', 'light');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#F5F6F4');
-  }
+  private readonly themes = inject(ThemeService);
+  readonly theme = this.themes.theme;
+  get isDarkMode(): boolean { return this.themes.isDark(); }
+  toggleDarkMode(): void { this.themes.toggle(); }
+  setTheme(theme: EaTheme): void { this.themes.set(theme); }
 }

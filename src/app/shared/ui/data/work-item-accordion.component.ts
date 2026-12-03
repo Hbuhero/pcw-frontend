@@ -19,9 +19,9 @@ export interface AccordionItem { uid:string; title:string; summary?:string; }
     }
   `,
   styles:[`
-    :host { display:block; border:1px solid var(--color-border); border-radius:12px; overflow:hidden; background:white; }
+    :host { display:block; border:1px solid var(--color-border); border-radius:12px; overflow:hidden; background:var(--color-surface); }
     section + section { border-top:1px solid var(--color-border); } h3 { margin:0; }
-    button { display:flex; justify-content:space-between; align-items:center; gap:16px; width:100%; text-align:left; min-height:56px; padding:16px; border:0; background:white; color:var(--color-text); font:500 14px var(--font); cursor:pointer; }
+    button { display:flex; justify-content:space-between; align-items:center; gap:16px; width:100%; text-align:left; min-height:56px; padding:16px; border:0; background:var(--color-surface); color:var(--color-text); font:500 14px var(--font); cursor:pointer; }
     small { display:block; margin-top:4px; color:var(--color-text-secondary); font-size:12px; font-weight:400; }
     .content { padding:0 16px 16px; } .content[hidden] { display:none; }
   `],

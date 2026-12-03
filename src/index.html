@@ -12,8 +12,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/vendor-css/mapbox-gl.css" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="/assets/vendor-css/quill.snow.css" media="print" onload="this.media='all'">
+  <!-- Apply the saved (or OS) theme before first paint so a dark-mode user never sees a light flash.
+       Keep the key and logic in step with ThemeService. -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('pcw-theme');
+        var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
   <style>
     html { background: #F3F3F2; color: #080804; font-family: Figtree, ui-sans-serif, system-ui, sans-serif; }
+    html[data-theme="dark"] { background: #11110F; color: #EDEDE8; }
+    html[data-theme="dark"] .boot-screen span { color: #A9ADA4; }
     .boot-screen { min-height: 100dvh; display: grid; place-content: center; gap: 8px; text-align: center; }
     .boot-screen strong { font-size: 24px; font-weight: 600; } .boot-screen span { font-size: 14px; color: #62665F; }
   </style>

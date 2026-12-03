@@ -216,7 +216,7 @@ export interface TableRowAction { key: string; label: string; disabled?: boolean
     :host { display:block; min-width:0; border:1px solid var(--color-border); border-radius:12px; background:var(--color-surface); }
     .table-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 16px; border-bottom:1px solid var(--color-border); }
     .search-controls,.toolbar-actions,.menu-shortcuts { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-    .search-controls input { min-height:40px; width:min(300px,70vw); padding:8px 12px; border:1px solid var(--color-border-control); border-radius:8px; background:white; color:var(--color-text); font:14px var(--font); }
+    .search-controls input { min-height:40px; width:min(300px,70vw); padding:8px 12px; border:1px solid var(--color-border-control); border-radius:8px; background:var(--color-surface); color:var(--color-text); font:14px var(--font); }
     .menu { position:relative; } .menu summary { display:inline-flex; align-items:center; gap:8px; cursor:pointer; list-style:none; }
     .menu summary::-webkit-details-marker { display:none; }
     .menu-panel { display:grid; gap:2px; min-width:180px; padding:8px; border:1px solid var(--color-border); border-radius:8px; background:var(--color-surface); box-shadow:var(--shadow-popover); text-align:left; }
@@ -241,12 +241,12 @@ export interface TableRowAction { key: string; label: string; disabled?: boolean
     tr.selected { background:var(--color-accent-soft); } tr.clickable { cursor:pointer; } tr.clickable:hover { background:var(--color-surface-subtle); }
     .sort { min-height:44px; padding:0; border:0; background:transparent; color:inherit; font:inherit; cursor:pointer; }
     .sort span { margin-left:8px; } .strong { font-weight:600; } .muted,.sub { color:var(--color-text-secondary); }
-    .sub { display:block; font-size:12px; margin-top:4px; } .action { min-height:44px; padding:8px 16px; border:1px solid var(--color-border-control); border-radius:8px; background:white; font:500 14px var(--font); color:var(--color-text); cursor:pointer; }
+    .sub { display:block; font-size:12px; margin-top:4px; } .action { min-height:44px; padding:8px 16px; border:1px solid var(--color-border-control); border-radius:8px; background:var(--color-surface); font:500 14px var(--font); color:var(--color-text); cursor:pointer; }
     .action.primary { background:var(--color-accent); color:var(--color-on-accent); border-color:var(--color-accent); }
     button:disabled { opacity:.55; cursor:not-allowed; } .pagination { padding:16px; display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
     .pagination span { color:var(--color-text-secondary); } .pagination .selection-count { margin-right:auto; }
     .page-size { display:flex; align-items:center; gap:8px; color:var(--color-text-secondary); font-size:13px; }
-    .page-size select { min-height:40px; border:1px solid var(--color-border-control); border-radius:8px; padding:6px; background:white; color:var(--color-text); }
+    .page-size select { min-height:40px; border:1px solid var(--color-border-control); border-radius:8px; padding:6px; background:var(--color-surface); color:var(--color-text); }
     .state { padding:24px; text-align:center; }
     .skeleton { display:block; height:16px; width:70%; background:var(--color-border); border-radius:4px; }
     .cards { display:none; } .cards article { padding:16px; border-bottom:1px solid var(--color-border); }
@@ -255,7 +255,7 @@ export interface TableRowAction { key: string; label: string; disabled?: boolean
     .card-select { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; flex-shrink:0; }
     .card-field { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-top:16px; }
     .card-action { justify-content:flex-start; } .mobile-sort { display:flex; gap:8px; flex-wrap:wrap; padding:16px; background:var(--color-surface-subtle); border-bottom:1px solid var(--color-border); }
-    .mobile-sort label { display:flex; align-items:center; gap:8px; } .mobile-sort select { min-height:44px; border:1px solid var(--color-border-control); border-radius:8px; padding:8px; background:white; color:var(--color-text); font-size:16px; }
+    .mobile-sort label { display:flex; align-items:center; gap:8px; } .mobile-sort select { min-height:44px; border:1px solid var(--color-border-control); border-radius:8px; padding:8px; background:var(--color-surface); color:var(--color-text); font-size:16px; }
     @media(max-width:767px) { .viewport.mobile-cards { display:none; } .cards { display:block; } .table-toolbar>* { width:100%; } .toolbar-actions { justify-content:space-between; } }
     .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
   `],

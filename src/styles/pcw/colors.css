@@ -1,4 +1,4 @@
-:root, [data-theme="light"], [data-theme="dark"] {
+:root, [data-theme="light"] {
   color-scheme: light;
   --color-canvas: #F3F3F2; --color-surface: #FFFFFF; --color-surface-subtle: #F8F8F6;
   --color-text: #080804; --color-text-secondary: #62665F; --color-text-muted: #72766F;
@@ -21,4 +21,20 @@
   --surface-overlay: var(--color-surface); --border-card: var(--color-border); --status-ok: var(--color-success);
   --status-warn: var(--color-warning); --status-bad: var(--color-danger); --status-info: var(--color-accent-ink); --status-admin: var(--color-text-secondary);
   --link: var(--color-accent-ink); --link-hover: #374400; --brand-mark: url('/assets/brand/pcw-icon.svg'); --glass-shadow: none;
+}
+
+/* Dark theme: only the semantic tokens change. Every alias above is defined in terms of them on
+   the same element (<html>), so components that use either layer follow automatically. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #11110F; --color-surface: #1A1A18; --color-surface-subtle: #22221F;
+  --color-text: #EDEDE8; --color-text-secondary: #A9ADA4; --color-text-muted: #8F938A;
+  --color-border: #2E2E2A; --color-border-control: #5A5E54;
+  --color-accent: #E4F468; --color-accent-hover: #D5E65A; --color-accent-pressed: #C5D64E;
+  --color-accent-soft: #2A2F10; --color-accent-ink: #D9EA5E; --color-on-accent: #080804;
+  --color-success: #74C48C; --color-success-soft: #15261A;
+  --color-warning: #E5B652; --color-warning-soft: #2C230D; --color-danger: #F27C7C; --color-danger-soft: #311717;
+  --color-disabled: #2A2A27; --color-focus: #D9EA5E;
+  --overlay: rgb(0 0 0 / 64%);
+  --on-tone: #0F0F0D; --on-amber: #0F0F0D; --link-hover: #E4F468;
 }

@@ -1,7 +1,7 @@
 import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
-import {ButtonComponent, IconButtonComponent, InputComponent} from '../../shared/ui';
+import {ButtonComponent, InputComponent} from '../../shared/ui';
 import {AuthService} from '../../services/auth.service';
 import {focusFirstInvalid} from '../../shared/ui/forms/validation-summary.component';
 
@@ -9,7 +9,7 @@ import {focusFirstInvalid} from '../../shared/ui/forms/validation-summary.compon
 @Component({
   selector: 'ea-login-page',
   standalone: true,
-  imports: [FormsModule, InputComponent, ButtonComponent, IconButtonComponent],
+  imports: [FormsModule, InputComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form #nativeForm class="card" (ngSubmit)="submit(nativeForm)" [attr.aria-busy]="busy()" novalidate>
@@ -28,10 +28,7 @@ import {focusFirstInvalid} from '../../shared/ui/forms/validation-summary.compon
         <ea-input label="Username or official email" icon="user" name="username" autocomplete="username"
                   [required]="true" [disabled]="busy()" [(ngModel)]="username" [error]="userError()" (blurred)="touched.set(true)"/>
         <ea-input label="Password" icon="lock" name="password" autocomplete="current-password"
-                  [type]="show() ? 'text' : 'password'" [required]="true" [disabled]="busy()" [(ngModel)]="password" [error]="passError()">
-          <ea-icon-button suffix [icon]="show() ? 'eyeOff' : 'eye'" [size]="44" [iconSize]="18" [disabled]="busy()"
-                          [label]="show() ? 'Hide password' : 'Show password'" (pressed)="show.set(!show())"/>
-        </ea-input>
+                  type="password" [required]="true" [disabled]="busy()" [(ngModel)]="password" [error]="passError()"/>
         @if(needsOtp()) {
           <ea-input label="Two-factor code" icon="lock" name="otp" autocomplete="one-time-code"
                     [required]="true" [disabled]="busy()" [(ngModel)]="otp"/>
@@ -77,7 +74,6 @@ export class LoginPage {
   protected username = '';
   protected password = '';
   protected otp = '';
-  protected readonly show = signal(false);
   protected readonly busy = signal(false);
   protected readonly touched = signal(false);
   protected readonly submitted = signal(false);

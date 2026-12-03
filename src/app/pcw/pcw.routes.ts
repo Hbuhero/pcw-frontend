@@ -72,6 +72,10 @@ function children(): Routes {
     {path: 'currencies', pathMatch: 'full', redirectTo: 'system-settings/currencies'},
     {path: 'work-categories', pathMatch: 'full', redirectTo: 'system-settings/work-categories'},
     register('cash-accounts','Cash accounts','can_view_cash_accounts'),
+    {path:'profile',loadComponent:()=>import('./pages/my-profile/my-profile.page').then(m=>m.MyProfilePage),title:'My profile · Portico',data:{title:'My profile',navKey:'profile'}},
+    // Deep links the backend writes into notifications (apps/notifications/routes.py).
+    {path:'admin/profile',pathMatch:'full',redirectTo:'profile'},
+    {path:'admin/profile/:section',redirectTo:'profile'},
     {path:'**',component:NotFoundPage,title:'Not found · Portico'},
   ];
 }

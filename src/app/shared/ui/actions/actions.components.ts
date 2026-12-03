@@ -46,7 +46,7 @@ export type ButtonSize = keyof typeof SIZES;
     :host(.v-primary) button:hover:not(:disabled) { background:var(--color-accent-hover); }
     :host(.v-primary) button:active:not(:disabled) { background:var(--color-accent-pressed); }
     :host(.v-tone) button { background:var(--tone); color:var(--on); }
-    :host(.v-secondary) button { background:white; color:var(--color-text); border-color:var(--color-border-control); }
+    :host(.v-secondary) button { background:var(--color-surface); color:var(--color-text); border-color:var(--color-border-control); }
     :host(.v-ghost) button { background:transparent; color:var(--color-accent-ink); }
     :host(.v-secondary) button:hover:not(:disabled), :host(.v-ghost) button:hover:not(:disabled) { background:var(--color-surface-subtle); }
     :host(.v-soft) button { background:var(--soft-surface); color:var(--tone); border-color:var(--color-border); }

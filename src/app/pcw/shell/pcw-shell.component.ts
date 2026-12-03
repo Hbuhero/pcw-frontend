@@ -8,9 +8,16 @@ import {DrawerComponent,ConfirmService} from '../../shared/ui/overlays/overlays.
 import {AuthService} from '../../services/auth.service';
 import {PcwNavigationService} from './pcw-navigation.service';
 import {PcwAccessService} from '../data/pcw-access.service';
+import {IconComponent} from '../../shared/ui/core/icon.component';
+import {ThemeService} from '../../services/theme.service';
+import {NotificationInboxService} from '../data/notification-inbox.service';
+import {NotificationBellComponent} from './account/notification-bell.component';
+import {UserAvatarComponent} from './account/user-avatar.component';
+import {ChangePasswordDialogComponent} from './account/change-password-dialog.component';
 @Component({
   selector:'pcw-shell',standalone:true,
-  imports:[RouterLink,RouterOutlet,SidebarComponent,TopBarComponent,IconButtonComponent,ButtonComponent,DrawerComponent],
+  imports:[RouterLink,RouterOutlet,SidebarComponent,TopBarComponent,IconButtonComponent,ButtonComponent,DrawerComponent,IconComponent,
+    NotificationBellComponent,UserAvatarComponent,ChangePasswordDialogComponent],
   changeDetection:ChangeDetectionStrategy.OnPush,
   template:`
     <a class="skip" href="#main-content" (click)="focusMain($event)">Skip to main content</a>
@@ -21,19 +28,40 @@ import {PcwAccessService} from '../data/pcw-access.service';
           <ea-icon-button class="menu-trigger" icon="menu" label="Open navigation" (pressed)="navOpen.set(true)"/>
           <nav aria-label="Breadcrumb"><a [routerLink]="prefix() + '/dashboard'">Portico</a><span aria-hidden="true">/</span><span aria-current="page">{{ context().title }}</span></nav>
         </div>
-        <div class="account">
-          <button type="button" class="account-trigger" [attr.title]="accountName() + ' · ' + roleLabel()" [attr.aria-expanded]="accountOpen()" aria-controls="account-menu"
-            (click)="accountOpen.set(!accountOpen())"><span>{{ accountName() }}<small>{{ roleLabel() }}</small></span><span aria-hidden="true">⌄</span></button>
-          @if (accountOpen()) {
-            <div id="account-menu" class="account-panel">
-              @if (preview()) {
-                <p>Development-only role preview</p>
-                <ea-button variant="secondary" (pressed)="changePreviewRole()">{{ role() === 'SUPER_ADMIN' ? 'Show data-entry view' : 'Show super-admin view' }}</ea-button>
-              } @else {
-                <p>{{ accountName() }}</p><ea-button variant="secondary" (pressed)="signOut()">Sign out</ea-button>
-              }
-            </div>
-          }
+        <div class="header-actions">
+          <button type="button" class="header-button" [attr.aria-label]="theme.isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
+            [attr.title]="theme.isDark() ? 'Switch to light theme' : 'Switch to dark theme'" (click)="theme.toggle()">
+            <ea-icon [name]="theme.isDark() ? 'sun' : 'moon'" [size]="20" color="var(--color-text)"/>
+          </button>
+          @if (!preview()) { <pcw-notification-bell/> }
+          <div class="account">
+            <button type="button" class="account-trigger" [attr.title]="accountName()" [attr.aria-expanded]="accountOpen()" aria-controls="account-menu"
+              (click)="accountOpen.set(!accountOpen())">
+              @if (preview()) { <span class="preview-avatar" aria-hidden="true">P</span> } @else { <pcw-user-avatar [size]="32"/> }
+              <span class="account-name">{{ shortName() }}</span>
+              <ea-icon name="chevronDown" [size]="16" color="var(--color-text-secondary)"/>
+            </button>
+            @if (accountOpen()) {
+              <div id="account-menu" class="account-panel">
+                @if (preview()) {
+                  <p>Development-only role preview</p>
+                  <ea-button variant="secondary" (pressed)="changePreviewRole()">{{ role() === 'SUPER_ADMIN' ? 'Show data-entry view' : 'Show super-admin view' }}</ea-button>
+                } @else {
+                  <div class="who">
+                    <pcw-user-avatar [size]="40"/>
+                    <div><strong>{{ accountName() }}</strong><span>{{ access.profile()?.email }}</span></div>
+                  </div>
+                  <ul class="menu">
+                    <li><a [routerLink]="prefix() + '/profile'" (click)="accountOpen.set(false)"><ea-icon name="user" [size]="18"/>My profile</a></li>
+                    @if (access.profile()?.hasPassword !== false) {
+                      <li><button type="button" (click)="openChangePassword()"><ea-icon name="lock" [size]="18"/>Change password</button></li>
+                    }
+                    <li class="separator"><button type="button" class="danger" (click)="signOut()"><ea-icon name="logout" [size]="18"/>Log out</button></li>
+                  </ul>
+                }
+              </div>
+            }
+          </div>
         </div>
       </ea-top-bar>
       <main id="main-content" tabindex="-1">
@@ -43,6 +71,7 @@ import {PcwAccessService} from '../data/pcw-access.service';
         <router-outlet/>
       </main>
     </div>
+    <pcw-change-password-dialog [open]="passwordOpen()" (close)="passwordOpen.set(false)"/>
     <ea-drawer [open]="navOpen()" title="Navigation" side="left" [width]="280" (close)="navOpen.set(false)">
       <ea-sidebar [modules]="modules()" [prefix]="prefix()" [active]="context().key" (select)="navOpen.set(false)"/>
     </ea-drawer>
@@ -58,15 +87,30 @@ import {PcwAccessService} from '../data/pcw-access.service';
     h1 { margin:0; font-size:28px; line-height:36px; font-weight:600; } .view-access { color:var(--color-text-secondary); font-size:12px; }
     .preview-note { margin-bottom:16px; color:var(--color-warning); font-size:12px; line-height:18px; }
     .access-error { margin-bottom:20px; padding:12px 16px; border:1px solid var(--color-danger); border-radius:8px; display:flex; align-items:center; gap:12px; color:var(--color-danger); }
-    .account { position:relative; } .account-trigger { display:flex; gap:12px; align-items:center; min-height:44px; border:0; border-radius:8px; background:white; padding:4px 8px; color:var(--color-text); text-align:left; font:500 14px var(--font); cursor:pointer; }
-    .account-trigger > span:first-child { min-width:0; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    small { display:block; font-size:12px; font-weight:400; color:var(--color-text-secondary); }
-    .account-panel { position:absolute; top:calc(100% + 8px); right:0; width:248px; max-width:calc(100vw - 32px); padding:16px; border:1px solid var(--color-border); border-radius:12px; background:white; box-shadow:var(--shadow-popover); z-index:30; }
-    .account-panel p { margin:0 0 12px; color:var(--color-text-secondary); } .menu-trigger { display:none; }
-    .skip { position:fixed; top:8px; left:8px; z-index:200; padding:12px 16px; background:white; color:var(--color-accent-ink); border:1px solid var(--color-focus); border-radius:8px; transform:translateY(-150%); }
+    .header-actions { display:flex; align-items:center; gap:4px; }
+    .header-button { display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:8px; background:transparent; cursor:pointer; }
+    .header-button:hover { background:var(--color-surface-subtle); } .header-button:focus-visible { outline:none; box-shadow:var(--ring-focus); }
+    .account { position:relative; margin-left:4px; }
+    .account-trigger { display:flex; gap:8px; align-items:center; min-height:44px; border:0; border-radius:8px; background:transparent; padding:4px 8px 4px 4px; color:var(--color-text); text-align:left; font:500 14px var(--font); cursor:pointer; }
+    .account-trigger:hover { background:var(--color-surface-subtle); } .account-trigger:focus-visible { outline:none; box-shadow:var(--ring-focus); }
+    .account-name { min-width:0; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .preview-avatar { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:var(--color-surface-subtle); font-weight:600; }
+    .account-panel { position:absolute; top:calc(100% + 8px); right:0; width:272px; max-width:calc(100vw - 32px); padding:8px; border:1px solid var(--color-border); border-radius:12px; background:var(--color-surface); box-shadow:var(--shadow-popover); z-index:30; }
+    .account-panel > p { margin:8px 8px 12px; color:var(--color-text-secondary); }
+    .who { display:flex; align-items:center; gap:12px; padding:8px 8px 12px; border-bottom:1px solid var(--color-border); margin-bottom:4px; }
+    .who div { display:grid; min-width:0; } .who strong { font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .who span { font-size:12px; color:var(--color-text-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .menu { margin:0; padding:0; list-style:none; }
+    .menu a, .menu button { display:flex; align-items:center; gap:10px; width:100%; min-height:40px; padding:8px; border:0; border-radius:8px; background:transparent;
+      color:var(--color-text); font:400 14px var(--font); text-decoration:none; text-align:left; cursor:pointer; }
+    .menu a:hover, .menu button:hover { background:var(--color-surface-subtle); }
+    .menu a:focus-visible, .menu button:focus-visible { outline:none; box-shadow:var(--ring-focus); }
+    .menu .separator { margin-top:4px; padding-top:4px; border-top:1px solid var(--color-border); } .menu .danger { color:var(--color-danger); }
+    .menu-trigger { display:none; }
+    .skip { position:fixed; top:8px; left:8px; z-index:200; padding:12px 16px; background:var(--color-surface); color:var(--color-accent-ink); border:1px solid var(--color-focus); border-radius:8px; transform:translateY(-150%); }
     .skip:focus { transform:none; }
     @media(max-width:1199px) { :host { grid-template-columns:minmax(0,1fr); } .rail { display:none; } .menu-trigger { display:inline-flex; } }
-    @media(max-width:767px) { h1 { font-size:24px; line-height:32px; } .page-heading { align-items:flex-start; flex-direction:column; gap:8px; } nav { font-size:12px; gap:8px; } nav a,nav span[aria-hidden] { display:none; } .account-trigger { font-size:12px; max-width:154px; } }
+    @media(max-width:767px) { h1 { font-size:24px; line-height:32px; } .page-heading { align-items:flex-start; flex-direction:column; gap:8px; } nav { font-size:12px; gap:8px; } nav a,nav span[aria-hidden] { display:none; } .account-name { display:none; } }
   `],
 })
 export class PcwShellComponent {
@@ -75,7 +119,8 @@ export class PcwShellComponent {
   protected readonly access=inject(PcwAccessService);
   protected readonly context=signal({key:'dashboard',title:'Dashboard',admin:false});
   protected readonly preview=signal(false); protected readonly prefix=computed(()=>this.preview()?'/development':'');
-  protected readonly navOpen=signal(false); protected readonly accountOpen=signal(false);
+  protected readonly navOpen=signal(false); protected readonly accountOpen=signal(false); protected readonly passwordOpen=signal(false);
+  protected readonly theme=inject(ThemeService); private readonly inbox=inject(NotificationInboxService);
   protected readonly role=computed(()=>this.preview()?this.nav.previewRole():this.access.roles().includes('SUPER_ADMIN')?'SUPER_ADMIN':this.access.roles().includes('DATA_ENTRY')?'DATA_ENTRY':null);
   private readonly navPermission:Record<string,string | string[]>={rentals:'can_view_rentals','work-logs':'can_view_workdays',breakdowns:'can_view_breakdowns',maintenance:'can_view_maintenance',
     equipment:'can_view_equipments',customers:'can_view_customers',operators:'can_view_operators',currencies:'can_view_currencies','cash-accounts':'can_view_cash_accounts',
@@ -86,7 +131,7 @@ export class PcwShellComponent {
     ...(this.preview()?[{key:'components',label:'Component previews',icon:'settings'}]:[]),
   ]);
   protected readonly accountName=computed(()=>this.preview()?'Preview account':this.access.displayName());
-  protected readonly roleLabel=computed(()=>this.preview()?(this.role()==='SUPER_ADMIN'?'Super admin':'Data entry'):(this.access.roles()[0] || 'Staff'));
+  protected readonly shortName=computed(()=>this.preview()?'Preview':this.access.shortName());
   private canNavigate(key: string): boolean {
     const permission = this.navPermission[key];
     if (this.preview() || !permission) return true;
@@ -112,13 +157,14 @@ export class PcwShellComponent {
     document.querySelector<HTMLElement>('.account-trigger')?.focus();
     if(this.context().admin && this.role()!=='SUPER_ADMIN')void this.router.navigateByUrl('/development/dashboard');
   }
+  protected openChangePassword():void { this.accountOpen.set(false); this.passwordOpen.set(true); }
   protected retryAccess():void { void this.access.ensureLoaded(); }
   protected focusMain(event:Event):void { event.preventDefault(); document.getElementById('main-content')?.focus(); }
   protected async signOut():Promise<void> {
     this.accountOpen.set(false);
     document.querySelector<HTMLElement>('.account-trigger')?.focus();
     if(await this.confirm.ask({title:'Sign out of Portico?',message:'You will need to sign in again to continue.',confirmLabel:'Sign out'})){
-      await this.auth.logout(); this.access.clear();
+      this.inbox.stop(); await this.auth.logout(); this.access.clear();
     }
   }
   @HostListener('document:keydown.escape') closeAccount():void {

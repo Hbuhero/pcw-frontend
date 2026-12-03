@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, input, output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, input, output, signal} from '@angular/core';
 import {IconComponent} from '../core/icon.component';
 import {FIELD_STYLES, FieldValueAccessor, fieldId, provideValueAccessor} from './field';
 import {nf, Tone, toneColor} from '../tone';
@@ -10,16 +10,29 @@ import {nf, Tone, toneColor} from '../tone';
     @if (label()) { <label class="label" [for]="controlId">{{ label() }}@if (required()) {<span class="req"> *</span>}</label> }
     <div class="box" [class.error]="!!error()" [class.disabled]="isDisabled()" [class.readonly]="readonly()">
       @if (icon()) { <ea-icon [name]="icon()!" [size]="18" color="var(--color-text-secondary)"/> }
-      <input class="text" [id]="controlId" [type]="type()" [value]="value() ?? ''" [placeholder]="placeholder()"
+      <input class="text" [id]="controlId" [type]="inputType()" [value]="value() ?? ''" [placeholder]="placeholder()"
         [disabled]="isDisabled()" [readOnly]="readonly()" [required]="required()" [attr.maxlength]="maxLength()"
         [attr.name]="name()" [attr.autocomplete]="autocomplete()" [attr.min]="min()" [attr.max]="max()" [attr.step]="step()"
         [attr.aria-invalid]="error() ? 'true' : null" [attr.aria-describedby]="error() || hint() ? controlId + '-note' : null"
         (input)="commit($any($event.target).value)" (blur)="onTouched(); blurred.emit()"/>
       @if (suffix()) { <span class="suffix">{{ suffix() }}</span> }
+      @if (type() === 'password' && revealable()) {
+        <button type="button" class="reveal" [disabled]="isDisabled()" [attr.aria-controls]="controlId" [attr.aria-pressed]="revealed()"
+          [attr.aria-label]="revealed() ? 'Hide password' : 'Show password'" [attr.title]="revealed() ? 'Hide password' : 'Show password'"
+          (click)="revealed.set(!revealed())"><ea-icon [name]="revealed() ? 'eyeOff' : 'eye'" [size]="18" color="var(--color-text-secondary)"/></button>
+      }
       <ng-content select="[suffix]"/>
     </div>
     @if (error() || hint()) { <span class="note" [id]="controlId + '-note'" [class.error]="!!error()">{{ error() || hint() }}</span> }
-  `, styles: [FIELD_STYLES, '.suffix { color: var(--color-text-secondary); font-size: 14px; }'],
+  `, styles: [FIELD_STYLES, `.suffix { color: var(--color-text-secondary); font-size: 14px; }
+    /* The toggle stays inside the 24px text line so a password box is exactly as tall as any other
+       field; the ::before pseudo-element widens only the tap target to 44px, not the layout. */
+    .reveal { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; padding: 0;
+      border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
+    .reveal::before { content: ''; position: absolute; inset: -10px; }
+    .reveal:hover:not(:disabled) { background: var(--color-surface-subtle); }
+    .reveal:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+    .reveal:disabled { cursor: not-allowed; opacity: .5; }`],
 })
 export class InputComponent extends FieldValueAccessor<string> {
   readonly controlId = fieldId();
@@ -30,6 +43,10 @@ export class InputComponent extends FieldValueAccessor<string> {
   readonly maxLength = input<number | null>(null); readonly name = input<string | null>(null); readonly autocomplete = input<string | null>(null);
   readonly min = input<number | string | null>(null); readonly max = input<number | string | null>(null); readonly step = input<number | string | null>(null);
   readonly blurred = output<void>(); protected readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
+  /** type="password" gets a built-in show/hide toggle; set false to opt out. */
+  readonly revealable = input(true);
+  protected readonly revealed = signal(false);
+  protected readonly inputType = computed(() => this.type() === 'password' && this.revealed() ? 'text' : this.type());
 }
 
 @Component({
@@ -180,7 +197,7 @@ export class ChipGroupComponent<T = unknown> extends FieldValueAccessor<T | T[]>
     <input [id]="controlId" type="search" [value]="value() ?? ''" [placeholder]="placeholder()" [disabled]="cvaDisabled()"
       [attr.aria-label]="label() || placeholder()" (input)="commit($any($event.target).value); searched.emit($any($event.target).value)" (blur)="onTouched()"/></div>`,
   styles: [`:host { display:flex; flex-direction:column; gap:8px; max-width:100%; } label { font:500 14px/20px var(--font-ui); }
-    .search-box { display:flex; align-items:center; gap:8px; min-height:44px; padding:8px 12px; border:1px solid var(--color-border-control); border-radius:8px; background:white; }
+    .search-box { display:flex; align-items:center; gap:8px; min-height:44px; padding:8px 12px; border:1px solid var(--color-border-control); border-radius:8px; background:var(--color-surface); }
     .search-box:focus-within { box-shadow:var(--ring-focus); } input:focus-visible { outline:none; }
     input { width:100%; min-width:0; border:0; outline:0; font:400 16px/24px var(--font-ui); background:transparent; color:var(--color-text); }`],
 })

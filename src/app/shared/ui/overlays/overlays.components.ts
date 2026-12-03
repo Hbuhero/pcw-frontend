@@ -255,7 +255,7 @@ export class DialogComponent {
     .title { font-size:20px; line-height:28px; font-weight:600; }
     .msg { font-size:14px; font-weight:400; color: var(--text-2); margin-top: 6px; line-height: 1.5; }
     .foot { padding: 16px 26px; border-top: 1px solid var(--rule); display: flex; gap: 10px; }
-    .cancel-button { min-height:44px; padding:10px 16px; border:1px solid var(--color-border-control); border-radius:8px; background:white; color:var(--color-text); font:500 14px var(--font); cursor:pointer; }
+    .cancel-button { min-height:44px; padding:10px 16px; border:1px solid var(--color-border-control); border-radius:8px; background:var(--color-surface); color:var(--color-text); font:500 14px var(--font); cursor:pointer; }
   `],
 })
 export class ConfirmationDialogComponent {
