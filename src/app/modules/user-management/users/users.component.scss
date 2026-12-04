@@ -1,4 +1,1 @@
-@use '../../../shared/components/admin/admin';
-
-.label { font-size:14px; font-weight:500; } .dialog-body { display:grid; gap:16px; padding:0 24px 24px; }
-.actions { align-items:flex-end; }
+:host{display:block;min-width:0}

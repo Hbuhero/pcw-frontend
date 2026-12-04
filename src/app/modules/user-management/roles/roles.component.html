@@ -1,11 +1,28 @@
-<p class="intro">A role is a named set of permissions. Give people roles rather than permissions one by one.</p>
-<section class="card stack">
-  <div class="toolbar">
-    <app-search-field class="grow" label="Search" placeholder="Role name" [value]="roles.search()" (valueChange)="roles.setSearch($event)"/>
-    @if (access.can('can_create_role')) { <button mat-flat-button type="button" (click)="create()"><mat-icon svgIcon="plus"/>New role</button> }
+<app-shared-layout
+  [Analysis]="title"
+  subtitle="A role is a named set of permissions. Give people roles rather than permissions one by one. Open a role to choose its permissions."
+  addButtonName="New role"
+  [addPermission]="addPermission"
+  [useBackButton]="false"
+  [viewDetails]="false"
+  animationSize="full"
+  (addItem)="onAdd()">
+  <div ngProjectAs="primary-panel">
+    <app-data-table-pageable
+      (btnClicked)="btnClicked($event)"
+      (rowClicked)="onView($event)"
+      [deleteAction]="deleteAction"
+      [filters]="filters"
+      [mapFunction]="mapFunction"
+      [query]="query"
+      [searchDto]="searchDto"
+      [searchFields]="searchFields"
+      [storeEntity]="storeEntity"
+      [tableActions]="tableActions"
+      [tableColumns]="tableColumns"
+      [upsertAction]="upsertAction">
+      <ng-template #actions let-data="data"></ng-template>
+    </app-data-table-pageable>
   </div>
-  <app-data-table label="Roles" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="open($any($event))"
-    [loading]="roles.loading()" [error]="roles.error()" (retry)="roles.reload()"
-    [total]="roles.total()" [page]="roles.page()" [pageSize]="roles.size()" (pageChange)="roles.setPage($event)"
-    [sort]="roles.sort()" (sortChange)="roles.setSort($event)" emptyTitle="No roles match"/>
-</section>
+  <div ngProjectAs="secondary-panel"></div>
+</app-shared-layout>

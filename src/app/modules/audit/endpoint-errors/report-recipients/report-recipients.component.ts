@@ -8,7 +8,7 @@ import {ApiService, errorMessage} from '../../../../services/api.service';
 import {DialogCloseGuard} from '../../../../services/dialog.service';
 import {NotificationService} from '../../../../services/notification.service';
 import {ERROR_REPORT_RECIPIENTS, SET_ERROR_REPORT_RECIPIENTS} from '../../../../store/entities/audit/audit.graphql';
-import {USERS_PAGE} from '../../../../store/entities/user-management/users.graphql';
+import {USERS_PAGE} from '../../../../store/entities/user/user.graphql';
 
 interface Recipient { uid: string; userUid: string; userName: string; userEmail: string; }
 

@@ -1,53 +1,68 @@
-import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
-import {FormControl, Validators, FormGroup} from '@angular/forms';
-import {MatDialogRef} from '@angular/material/dialog';
-import {DIALOG_FORM_IMPORTS} from '../../../../shared/material-module/form-imports';
-import {readyToSubmit} from '../../../../shared/helpers/forms';
-import {SelectOption} from '../../../../shared/interfaces/data.interfaces';
-import {ApiService, errorMessage} from '../../../../services/api.service';
-import {DialogCloseGuard} from '../../../../services/dialog.service';
+import {Component, inject, OnInit} from '@angular/core';
+import {FormGroup, Validators} from '@angular/forms';
+import {MatDialogModule, MatDialogRef} from '@angular/material/dialog';
+import {map} from 'rxjs/operators';
+import {SharedModule} from '../../../../shared/shared.module';
+import {DynamicFormService} from '../../../../shared/components/dynamic-forms-components/dynamic-form.service';
+import {FieldConfig, FieldType} from '../../../../shared/components/dynamic-forms-components/field.interface';
+import {GraphqlService} from '../../../../services/graphql.service';
 import {NotificationService} from '../../../../services/notification.service';
-import {LDAP_CONFIG_CHOICES, PULL_LDAP_USERS} from '../../../../store/entities/user-management/users.graphql';
+import {LDAP_CONFIG_CHOICES, PULL_LDAP_USERS} from '../../../../store/entities/user/user.graphql';
 
-/** Create accounts for directory (LDAP) users who don't have one yet. Closes with true after importing. */
+/** Create accounts for directory (LDAP) users who don't have one yet. */
 @Component({
-  selector: 'pcw-import-users',
+  selector: 'import-users',
   standalone: true,
-  imports: [...DIALOG_FORM_IMPORTS],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatDialogModule, SharedModule],
   templateUrl: './import-users.component.html',
 })
-export class ImportUsersComponent implements DialogCloseGuard {
-  private readonly ref = inject(MatDialogRef<ImportUsersComponent, boolean>);
-  private readonly api = inject(ApiService);
-  private readonly toast = inject(NotificationService);
+export class ImportUsersComponent implements OnInit {
+  private readonly dialogRef = inject(MatDialogRef<ImportUsersComponent>);
+  private readonly dynamicFormService = inject(DynamicFormService);
+  private readonly graphqlService = inject(GraphqlService);
+  private readonly notificationService = inject(NotificationService);
 
-  protected readonly directories = signal<SelectOption<string>[] | null>(null);
-  protected readonly directory = new FormControl<string | null>(null, Validators.required);
-  /** Gives the <form> its directive: (ngSubmit) and the submitted state mat-error reads. */
-  protected readonly form = new FormGroup({directory: this.directory});
-  protected readonly saving = signal(false);
-  protected readonly serverError = signal<string | null>(null);
+  saveLoading = false;
+  form!: FormGroup;
+  fields: FieldConfig[] = this.formFields();
+  title = 'Import From Directory';
 
-  canClose = (): boolean => !this.saving();
-
-  constructor() { void this.load(); }
-
-  private async load(): Promise<void> {
-    try {
-      const configs = await this.api.list<{uid: string; name: string}>(LDAP_CONFIG_CHOICES, {filtering: {isActive: true}});
-      this.directories.set(configs.map(c => ({value: c.uid, label: c.name})));
-      if (configs.length === 1) this.directory.setValue(configs[0].uid);
-    } catch (e) { this.directories.set([]); this.serverError.set(errorMessage(e)); }
+  ngOnInit(): void {
+    this.form = this.dynamicFormService.createControl(this.fields, {configUid: null});
   }
 
-  protected async pull(form: HTMLElement): Promise<void> {
-    if (this.saving() || !readyToSubmit(this.directory, form)) return;
-    this.saving.set(true); this.serverError.set(null);
+  async submitForm(value: {configUid: string}): Promise<void> {
+    this.saveLoading = true;
     try {
-      const {message} = await this.api.run(PULL_LDAP_USERS, {configUid: this.directory.value});
-      this.toast.successSnackbar(message);
-      this.ref.close(true);
-    } catch (e) { this.serverError.set(errorMessage(e)); } finally { this.saving.set(false); }
+      const response: any = await this.graphqlService.mutate({mutation: PULL_LDAP_USERS, variables: {configUid: value.configUid}});
+      const result = response?.data?.pullLdapUsers;
+      if (result?.status) {
+        this.notificationService.successMessage(result?.message);
+      } else {
+        this.notificationService.errorMessage(result?.message);
+      }
+    } finally {
+      this.saveLoading = false;
+    }
+  }
+
+  closeModal(): void {
+    this.dialogRef.close();
+  }
+
+  private formFields(): FieldConfig[] {
+    return [
+      {
+        type: FieldType.select,
+        label: 'Directory',
+        key: 'configUid',
+        options: this.graphqlService
+          .queryObservable({query: LDAP_CONFIG_CHOICES, variables: {filtering: {isActive: true}}})
+          .pipe(map(({data}: any) => (data?.getLdapConfigs?.dataList ?? []).map((config: any) => ({value: config.uid, name: config.name})))),
+        validations: [{message: 'Choose a directory', validator: Validators.required, name: 'required'}],
+        rowClass: 'col-span-12',
+      },
+      {type: FieldType.button, label: 'Import', rowClass: 'col-span-12'},
+    ];
   }
 }

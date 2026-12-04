@@ -1,28 +1,30 @@
-import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {ActivatedRoute, RouterLink} from '@angular/router';
-import {MatButton} from '@angular/material/button';
-import {MatChipListbox, MatChipOption} from '@angular/material/chips';
-import {MatIcon} from '@angular/material/icon';
-import {MatTabsModule} from '@angular/material/tabs';
-import {MatTooltip} from '@angular/material/tooltip';
+import {Component, computed, effect, inject, OnInit, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {ActivatedRoute} from '@angular/router';
+import {Store} from '@ngrx/store';
 import {DocumentNode} from 'graphql';
-import {DataTableComponent} from '../../../../shared/components/data-table/data-table.component';
+import {SharedModule} from '../../../../shared/shared.module';
 import {DataColumn} from '../../../../shared/components/data-table/data-table.model';
-import {StatusChipComponent} from '../../../../shared/components/status-chip/status-chip.component';
-import {DialogService} from '../../../../services/dialog.service';
-import {EditUserComponent} from './edit-user/edit-user.component';
-import {ApiService, errorMessage} from '../../../../services/api.service';
-import {AccessService} from '../../../../services/access.service';
-import {NotificationService} from '../../../../services/notification.service';
-import {pagedList} from '../../../../shared/components/admin/paged-list';
 import {RecordHistoryComponent} from '../../../../shared/components/admin/record-history/record-history.component';
+import {initializedPageableParameter} from '../../../../shared/interfaces/global-interfaces';
+import {TableColumn, TableColumnType} from '../../../../shared/interfaces/table.interface';
 import {dateOnly, dateTime, enumLabel} from '../../../../shared/helpers/format';
+import {AccessService} from '../../../../services/access.service';
+import {GraphqlService} from '../../../../services/graphql.service';
+import {NotificationService} from '../../../../services/notification.service';
+import {SettingsService} from '../../../../services/settings.service';
+import {AppState} from '../../../../store';
+import {firstResult} from '../../../../store/base.entity';
+import {StoreItemActions} from '../../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
+import {selectFilterStoreItem} from '../../../../store/entities/store-item/store-item.selectors';
 import {
   ACTIVATE_USER, ASSIGN_ROLES_TO_USER, CANCEL_USER_INVITATION, DEACTIVATE_USER, DELETE_USER, REQUIRE_USER_PASSWORD_CHANGE, RESEND_USER_INVITATION,
   RESET_USER_MFA, RESTORE_USER, REVOKE_USER_SESSIONS, SEND_USER_PASSWORD_RESET, SET_USER_ACCOUNT_STATUS, USER_CONSENTS, USER_DETAIL, USER_LOGINS,
-} from '../../../../store/entities/user-management/users.graphql';
-import {ROLE_CHOICES} from '../../../../store/entities/user-management/roles.graphql';
-import {AccountStatus, RoleChoice, UserDetail, userName, userStatus} from '../../user.model';
+} from '../../../../store/entities/user/user.graphql';
+import {AccountStatus, UserDetail, userName, userStatus} from '../../../../store/entities/user/user.model';
+import {fetchRoles, RoleChoice} from '../../../../store/entities/role/role.model';
+import {EditUserComponent, EditUserDialogData} from './edit-user/edit-user.component';
 
 interface UserAction {
   key: string; label: string; group: 'access' | 'security'; permission: string; when: (user: UserDetail) => boolean;
@@ -58,34 +60,33 @@ const ACTIONS: UserAction[] = [
     confirm: {title: 'Sign this person out everywhere?', message: 'Every browser and device they use will need to sign in again.', label: 'Sign out'}},
 ];
 
+interface Consent { uid: string; document: string; version: string; acceptedAt: string; ipAddress: string; }
+
+/** One account: its details from the store, its roles, and the actions an administrator may take on it. */
 @Component({
-  selector: 'pcw-user-detail-page',
+  selector: 'user-detail',
   standalone: true,
-  imports: [RouterLink, MatButton, MatIcon, MatChipListbox, MatChipOption, MatTabsModule, MatTooltip, DataTableComponent, StatusChipComponent,
-    RecordHistoryComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SharedModule, RecordHistoryComponent],
   templateUrl: './user-detail.component.html',
   styleUrl: './user-detail.component.scss',
 })
-export class UserDetailComponent {
+export class UserDetailComponent implements OnInit {
   protected readonly access = inject(AccessService);
-  private readonly api = inject(ApiService);
-  private readonly toast = inject(NotificationService);
-  private readonly dialog = inject(DialogService);
+  private readonly graphqlService = inject(GraphqlService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly settingsService = inject(SettingsService);
+  private readonly store: Store<AppState> = inject(Store<AppState>);
   private readonly uid = inject(ActivatedRoute).snapshot.paramMap.get('uid') ?? '';
   protected readonly dateTime = dateTime; protected readonly dateOnly = dateOnly; protected readonly enumLabel = enumLabel;
+  protected readonly storeEntity = StoreItemEntity.user;
 
-  protected readonly user = signal<UserDetail | null>(null);
-  protected readonly error = signal<string | null>(null);
+  protected readonly user = toSignal(this.store.select(selectFilterStoreItem(this.storeEntity, {uid: this.uid})), {initialValue: undefined}) as
+    () => UserDetail | undefined;
   protected readonly busy = signal<string | null>(null);
   protected readonly name = computed(() => { const u = this.user(); return u ? userName(u) : ''; });
   protected readonly badge = computed(() => { const u = this.user(); return u ? userStatus(u) : {label: '', tone: 'neutral'}; });
 
   protected readonly groups = [{key: 'access' as const, label: 'Access'}, {key: 'security' as const, label: 'Security'}];
-  protected actions(group: 'access' | 'security'): UserAction[] {
-    const user = this.user();
-    return user ? ACTIONS.filter(a => a.group === group && this.access.can(a.permission) && a.when(user)) : [];
-  }
 
   protected readonly roleNames = computed(() => (this.user()?.roles ?? []).map(r => r.name).join(', '));
   protected readonly roles = signal<RoleChoice[]>([]);
@@ -100,60 +101,102 @@ export class UserDetailComponent {
     {key: 'logins', label: 'Sign-ins', disabled: !this.access.can('can_view_login_history')},
     {key: 'consents', label: 'Consents'}, {key: 'history', label: 'Change history', disabled: !this.access.can('can_view_audit_logs')},
   ]);
-  protected readonly logins = pagedList(request => this.access.can('can_view_login_history')
-    ? this.api.page<{id: string; loggedInAt: string; ipAddress: string; browser: string; os: string; label: string; isNewDevice: boolean}>(
-      USER_LOGINS, request, {filtering: {userUid: this.uid}})
-    : Promise.resolve({items: [], total: 0, page: 1, pages: 1}), {size: 10});
-  protected readonly loginColumns: DataColumn[] = [{key: 'when', label: 'When'}, {key: 'device', label: 'Device'}, {key: 'ip', label: 'IP address'}];
-  protected readonly loginRows = computed(() => this.logins.rows().map(r => ({
-    uid: r.id, when: dateTime(r.loggedInAt), device: r.label || [r.browser, r.os].filter(Boolean).join(' on ') || '—', ip: r.ipAddress || '—',
-  })));
-  protected readonly consents = signal<Array<{uid: string; document: string; version: string; acceptedAt: string; ipAddress: string}>>([]);
+
+  // Sign-ins: the NCC table, filtered to this person.
+  loginQuery = USER_LOGINS;
+  loginEntity = StoreItemEntity.loginHistory;
+  loginVariables = {userUid: this.uid};
+  loginSearchDto = {pageableParam: {...initializedPageableParameter, sortBy: 'loggedInAt'}};
+  loginColumns: TableColumn[] = [
+    {keyword: 'loggedInAt', title: 'When', type: TableColumnType.date},
+    {keyword: 'modDevice', title: 'Device'},
+    {keyword: 'modIp', title: 'IP address'},
+  ];
+  loginMapFunction = (row: any) => ({
+    ...row,
+    modDevice: row?.label || [row?.browser, row?.os].filter(Boolean).join(' on ') || '—',
+    modIp: row?.ipAddress || '—',
+  });
+
+  protected readonly consents = signal<Consent[]>([]);
   protected readonly consentColumns: DataColumn[] = [{key: 'document', label: 'Document'}, {key: 'version', label: 'Version'}, {key: 'when', label: 'Accepted'}, {key: 'ip', label: 'IP address'}];
   protected readonly consentRows = computed(() => this.consents().map(c => ({uid: c.uid, document: enumLabel(c.document), version: c.version, when: dateTime(c.acceptedAt), ip: c.ipAddress || '—'})));
 
-
   constructor() {
-    void this.load();
-    void this.loadRoles();
-    this.api.list<{uid: string; document: string; version: string; acceptedAt: string; ipAddress: string}>(USER_CONSENTS, {userUid: this.uid})
-      .then(list => this.consents.set(list), () => undefined);
+    // The picker starts from the saved roles, and again after every save re-reads the account.
+    effect(() => this.roleUids.set((this.user()?.roles ?? []).map(r => r.uid)));
   }
 
-  private async load(): Promise<void> {
-    try {
-      const user = await this.api.one<UserDetail>(USER_DETAIL, {uid: this.uid});
-      this.user.set(user); this.roleUids.set((user.roles ?? []).map(r => r.uid));
-    } catch (e) { this.error.set(errorMessage(e)); }
+  ngOnInit(): void {
+    this.load();
+    if (this.access.can('can_view_roles')) fetchRoles(this.graphqlService).subscribe(roles => this.roles.set(roles));
+    void this.loadConsents();
   }
 
-  private async loadRoles(): Promise<void> {
-    if (!this.access.can('can_view_roles')) return;
-    try { this.roles.set((await this.api.page<RoleChoice>(ROLE_CHOICES, {size: 200, sortBy: 'name', sortDirection: 'ASC'}, {filtering: {active: true}})).items); }
-    catch { /* Roles stay read-only. */ }
+  protected actions(group: 'access' | 'security'): UserAction[] {
+    const user = this.user();
+    return user ? ACTIONS.filter(a => a.group === group && this.access.can(a.permission) && a.when(user)) : [];
   }
 
-  protected async run(action: UserAction): Promise<void> {
+  /** Read the account into the store; the roles picker starts from what it holds. */
+  load(): void {
+    this.store.dispatch(StoreItemActions.getStoreItems({
+      query: USER_DETAIL,
+      entity: this.storeEntity,
+      filtering: {uid: this.uid},
+      isNotFiltering: true,
+      useUpsert: true,
+    }));
+  }
+
+  private async loadConsents(): Promise<void> {
+    const response: any = await this.graphqlService.query({query: USER_CONSENTS, variables: {userUid: this.uid}});
+    const result = response?.data?.getUserConsents;
+    if (result?.status) this.consents.set(result.dataList ?? []);
+  }
+
+  async run(action: UserAction): Promise<void> {
     const user = this.user(); if (!user || this.busy()) return;
-    if (action.confirm && !await this.dialog.confirmation({title: action.confirm.title, message: action.confirm.message, confirmLabel: action.confirm.label, tone: 'rose'})) return;
+    if (action.confirm) {
+      const {isConfirmed} = await this.notificationService.confirmation({title: action.confirm.title, message: action.confirm.message});
+      if (!isConfirmed) return;
+    }
     this.busy.set(action.key);
     try {
       const {document, variables} = action.run(user);
-      const {message} = await this.api.run(document, variables);
-      this.toast.successSnackbar(message); await this.load();
-    } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.busy.set(null); }
+      await this.mutate(document, variables);
+    } finally {
+      this.busy.set(null);
+    }
   }
 
-  protected async saveRoles(): Promise<void> {
+  async saveRoles(): Promise<void> {
     this.busy.set('roles');
     try {
-      const {message} = await this.api.run(ASSIGN_ROLES_TO_USER, {input: {userUid: this.uid, roleUids: this.roleUids()}});
-      this.toast.successSnackbar(message); await this.load();
-    } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.busy.set(null); }
+      await this.mutate(ASSIGN_ROLES_TO_USER, {input: {userUid: this.uid, roleUids: this.roleUids()}});
+    } finally {
+      this.busy.set(null);
+    }
   }
 
-  protected async openEdit(): Promise<void> {
+  /** Run an account mutation, report its answer, and re-read the account. */
+  private async mutate(mutation: DocumentNode, variables: Record<string, unknown>): Promise<void> {
+    const response: any = await this.graphqlService.mutate({mutation, variables});
+    const result = firstResult(response?.data);
+    if (result?.status) {
+      this.notificationService.successMessage(result?.message);
+      this.load();
+    } else {
+      this.notificationService.errorMessage(result?.message);
+    }
+  }
+
+  openEdit(): void {
     const user = this.user(); if (!user) return;
-    if (await this.dialog.sheet<boolean, UserDetail>({component: EditUserComponent, data: user, width: '560px'})) await this.load();
+    this.settingsService.openDialogModal({
+      component: EditUserComponent,
+      width: '640px',
+      data: {user, entity: this.storeEntity} as EditUserDialogData,
+    });
   }
 }

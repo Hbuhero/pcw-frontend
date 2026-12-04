@@ -29,7 +29,7 @@ export const CREATE_USER = gql`mutation CreateUser($input: CreateUserInput!) {
   createUser(input: $input) { status code message data { ${USER_ROW_FIELDS} } }
 }`;
 export const UPDATE_USER = gql`mutation UpdateUser($input: UpdateUserInput!) {
-  updateUser(input: $input) { status code message data { ${USER_ROW_FIELDS} } }
+  updateUser(input: $input) { status code message data { ${USER_DETAIL_FIELDS} } }
 }`;
 export const ASSIGN_ROLES_TO_USER = gql`mutation AssignRolesToUser($input: AssignRolesInput!) {
   assignRolesToUser(input: $input) { status code message data { uid roles { uid name } } }

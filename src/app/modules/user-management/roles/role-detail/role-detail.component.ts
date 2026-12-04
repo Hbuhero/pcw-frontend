@@ -9,19 +9,13 @@ import {readyToSubmit, trimmed} from '../../../../shared/helpers/forms';
 import {SearchFieldComponent} from '../../../../shared/components/search-field/search-field.component';
 import {StatusChipComponent} from '../../../../shared/components/status-chip/status-chip.component';
 import {DialogService} from '../../../../services/dialog.service';
-import {ApiService, errorMessage} from '../../../../services/api.service';
+import {GraphqlService} from '../../../../services/graphql.service';
 import {AccessService} from '../../../../services/access.service';
 import {NotificationService} from '../../../../services/notification.service';
 import {
   ASSIGN_PERMISSIONS_TO_ROLE, DELETE_ROLE, PERMISSION_GROUPS, ROLE_DETAIL, UPDATE_ROLE,
-} from '../../../../store/entities/user-management/roles.graphql';
-
-interface Permission { uid: string; code: string; name: string; description: string; accessLevel: string | null; }
-interface PermissionGroup { uid: string; name: string; description: string; permissions: Permission[]; }
-interface Role {
-  uid: string; name: string; description: string; isSystem: boolean; active: boolean; permissionCount: number; userCount: number;
-  permissions: Array<{uid: string; code: string}>;
-}
+} from '../../../../store/entities/role/role.graphql';
+import {PermissionGroup, Role} from '../../../../store/entities/role/role.model';
 
 /** One role: its name and the permissions it grants, grouped as the backend groups them. */
 @Component({
@@ -34,7 +28,7 @@ interface Role {
 })
 export class RoleDetailComponent {
   protected readonly access = inject(AccessService);
-  private readonly api = inject(ApiService);
+  private readonly graphqlService = inject(GraphqlService);
   private readonly router = inject(Router);
   private readonly toast = inject(NotificationService);
   private readonly dialog = inject(DialogService);
@@ -73,13 +67,23 @@ export class RoleDetailComponent {
   constructor() { void this.load(); }
 
   private async load(): Promise<void> {
-    try {
-      const [role, groups] = await Promise.all([
-        this.api.one<Role>(ROLE_DETAIL, {uid: this.uid}),
-        this.api.list<PermissionGroup>(PERMISSION_GROUPS),
-      ]);
-      this.groups.set(groups); this.apply(role);
-    } catch (e) { this.error.set(errorMessage(e)); }
+    const [roleResponse, groupsResponse]: any[] = await Promise.all([
+      this.graphqlService.query({query: ROLE_DETAIL, variables: {uid: this.uid}}),
+      this.graphqlService.query({query: PERMISSION_GROUPS}),
+    ]);
+    const role = roleResponse?.data?.getRole, groups = groupsResponse?.data?.getAllPermissionGroups;
+    if (!role?.status || !role?.data) { this.error.set(role?.message || 'This role could not be found.'); return; }
+    if (groups?.status) this.groups.set(groups.dataList ?? []);
+    this.apply(role.data);
+  }
+
+  /** Run a role mutation; on success, report it and read the role again. */
+  private async mutate(mutation: any, variables: Record<string, unknown>, done?: string): Promise<boolean> {
+    const response: any = await this.graphqlService.mutate({mutation, variables});
+    const result: any = response?.data ? Object.values(response.data)[0] : null;
+    if (!result?.status) { this.toast.errorMessage(result?.message); return false; }
+    this.toast.successMessage(done || result?.message);
+    return true;
   }
 
   private apply(role: Role): void {
@@ -93,15 +97,14 @@ export class RoleDetailComponent {
     this.selected.update(set => { const next = new Set(set); if (on) next.add(uid); else next.delete(uid); return next; });
   }
   protected toggleGroup(group: PermissionGroup, on: boolean): void { group.permissions.forEach(p => this.toggle(p.uid, on)); }
-  protected resetPermissions(): void { const r = this.role(); if (r) this.selected.set(new Set(r.permissions.map(p => p.uid))); }
+  protected resetPermissions(): void { const r = this.role(); if (r) this.selected.set(new Set((r.permissions ?? []).map(p => p.uid))); }
 
   protected async saveDetails(form: HTMLElement): Promise<void> {
     if (this.busy() || !readyToSubmit(this.details, form)) return;
     this.busy.set('details');
     try {
-      await this.api.run(UPDATE_ROLE, {input: {uid: this.uid, ...trimmed(this.details.getRawValue())}});
-      this.toast.successSnackbar('Role saved.'); this.apply(await this.api.one<Role>(ROLE_DETAIL, {uid: this.uid}));
-    } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.busy.set(null); }
+      if (await this.mutate(UPDATE_ROLE, {input: {uid: this.uid, ...trimmed(this.details.getRawValue())}}, 'Role saved.')) await this.load();
+    } finally { this.busy.set(null); }
   }
 
   protected async savePermissions(): Promise<void> {
@@ -110,9 +113,8 @@ export class RoleDetailComponent {
       message: `This applies straight away to the ${role.userCount} ${role.userCount === 1 ? 'person' : 'people'} with this role.`, confirmLabel: 'Save permissions'})) return;
     this.busy.set('permissions');
     try {
-      const {message} = await this.api.run(ASSIGN_PERMISSIONS_TO_ROLE, {input: {uid: this.uid, permissionUids: [...this.selected()]}});
-      this.toast.successSnackbar(message); this.apply(await this.api.one<Role>(ROLE_DETAIL, {uid: this.uid}));
-    } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.busy.set(null); }
+      if (await this.mutate(ASSIGN_PERMISSIONS_TO_ROLE, {input: {uid: this.uid, permissionUids: [...this.selected()]}})) await this.load();
+    } finally { this.busy.set(null); }
   }
 
   protected async remove(): Promise<void> {
@@ -121,8 +123,7 @@ export class RoleDetailComponent {
       ? `${role.userCount} ${role.userCount === 1 ? 'person loses' : 'people lose'} the permissions this role gives.` : 'Nobody has this role.', confirmLabel: 'Delete role'})) return;
     this.busy.set('delete');
     try {
-      const {message} = await this.api.run(DELETE_ROLE, {uid: this.uid});
-      this.toast.successSnackbar(message); void this.router.navigate(['/admin/roles']);
-    } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.busy.set(null); }
+      if (await this.mutate(DELETE_ROLE, {uid: this.uid})) void this.router.navigate(['/admin/roles']);
+    } finally { this.busy.set(null); }
   }
 }

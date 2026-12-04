@@ -1,94 +1,112 @@
-import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
+import {Component, inject, ViewChild} from '@angular/core';
 import {Router} from '@angular/router';
-import {MatButton} from '@angular/material/button';
-import {MatFormField, MatLabel} from '@angular/material/form-field';
-import {MatIcon} from '@angular/material/icon';
-import {MatSelect} from '@angular/material/select';
-import {MatOption} from '@angular/material/core';
-import {DataTableComponent} from '../../../shared/components/data-table/data-table.component';
-import {DataColumn} from '../../../shared/components/data-table/data-table.model';
-import {SearchFieldComponent} from '../../../shared/components/search-field/search-field.component';
-import {SelectOption} from '../../../shared/interfaces/data.interfaces';
-import {DialogService} from '../../../services/dialog.service';
-import {InviteUserComponent} from './invite-user/invite-user.component';
-import {ImportUsersComponent} from './import-users/import-users.component';
-import {ApiService, errorMessage} from '../../../services/api.service';
-import {AccessService} from '../../../services/access.service';
+import _ from 'lodash';
+import {map} from 'rxjs/operators';
+import {SharedModule} from '../../../shared/shared.module';
+import {DataTablePageableComponent} from '../../../shared/components/tables/data-table-pageable/data-table-pageable.component';
+import {BtnActions, IconTypeEnum, initializedPageableParameter, SearchCombinationType, SearchDataDtoInput} from '../../../shared/interfaces/global-interfaces';
+import {TableColumn, TableColumnType, TableFilter} from '../../../shared/interfaces/table.interface';
+import {SettingsService} from '../../../services/settings.service';
 import {NotificationService} from '../../../services/notification.service';
-import {pagedList} from '../../../shared/components/admin/paged-list';
-import {dateTime, saveBase64} from '../../../shared/helpers/format';
-import {EXPORT_USERS, USERS_PAGE} from '../../../store/entities/user-management/users.graphql';
-import {ROLE_CHOICES} from '../../../store/entities/user-management/roles.graphql';
-import {RoleChoice, STATUS_FILTERS, UserRow, userName, userStatus} from '../user.model';
-
+import {GraphqlService} from '../../../services/graphql.service';
+import {saveBase64} from '../../../shared/helpers/format';
+import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
+import {EXPORT_USERS, USERS_PAGE} from '../../../store/entities/user/user.graphql';
+import {User, UserMapFunc, UserSearch} from '../../../store/entities/user/user.model';
+import {fetchRoles, toRoleOptions} from '../../../store/entities/role/role.model';
+import {UserAddComponent, UserAddDialogData} from './user-add/user-add.component';
+import {ImportUsersComponent} from './import-users/import-users.component';
 
 @Component({
-  selector: 'pcw-users-page',
+  selector: 'users',
   standalone: true,
-  imports: [MatButton, MatIcon, MatFormField, MatLabel, MatSelect, MatOption, DataTableComponent, SearchFieldComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SharedModule],
   templateUrl: './users.component.html',
   styleUrl: './users.component.scss',
 })
 export class UsersComponent {
-  protected readonly access = inject(AccessService);
-  private readonly api = inject(ApiService);
+  private readonly settingsService = inject(SettingsService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly graphqlService = inject(GraphqlService);
   private readonly router = inject(Router);
-  private readonly toast = inject(NotificationService);
-  private readonly dialog = inject(DialogService);
+  @ViewChild(DataTablePageableComponent) table?: DataTablePageableComponent;
 
-  protected readonly status = signal('all');
-  protected readonly roleUid = signal<string | null>(null);
-  private readonly filtering = computed(() => ({...STATUS_FILTERS[this.status()], ...(this.roleUid() ? {roleUid: this.roleUid()} : {})}));
-  protected readonly users = pagedList(request => this.api.page<UserRow>(USERS_PAGE, request, {filtering: {...this.filtering(), search: request.search}}));
+  title = 'Users';
+  addPermission: string[] = ['can_create_user'];
+  exportPermission: string[] = ['can_export_users'];
+  importPermission: string[] = ['can_pull_ldap_users'];
+  query = USERS_PAGE;
+  mapFunction = UserMapFunc;
+  searchFields = UserSearch;
+  searchDto: SearchDataDtoInput = {pageableParam: initializedPageableParameter, searchCombinationType: SearchCombinationType.OR};
+  upsertAction = StoreItemActions.upsertStoreItem;
+  deleteAction = StoreItemActions.deleteStoreItem;
+  storeEntity: StoreItemEntity = StoreItemEntity.user;
+  exportFormats = [{value: 'EXCEL', name: 'Excel'}, {value: 'CSV', name: 'CSV'}, {value: 'PDF', name: 'PDF'}, {value: 'WORD', name: 'Word'}];
+  exporting = false;
 
-  protected readonly statusOptions: SelectOption<string>[] = [
-    {value: 'all', label: 'All'}, {value: 'active', label: 'Active'}, {value: 'invited', label: 'Invited'}, {value: 'suspended', label: 'Suspended'},
-    {value: 'blocked', label: 'Blocked'}, {value: 'inactive', label: 'Inactive'}, {value: 'deleted', label: 'Deleted'},
+  // keys match the backend `UserFilterInput` (getAllUsersPageable)
+  filters: TableFilter[] = [
+    {key: 'accountStatus', label: 'Status', options: [
+      {value: 'ACTIVE', name: 'Active'}, {value: 'SUSPENDED', name: 'Suspended'}, {value: 'BLOCKED', name: 'Blocked'}]},
+    {key: 'isActive', label: 'Active', options: [{value: true, name: 'Active'}, {value: false, name: 'Inactive'}]},
+    {key: 'invitationPending', label: 'Invitation', options: [{value: true, name: 'Invited'}, {value: false, name: 'Accepted'}]},
+    {key: 'deleted', label: 'Records', allLabel: 'Current', options: [{value: true, name: 'Deleted'}]},
+    {key: 'roleUid', label: 'Role', allLabel: 'Any role', options: fetchRoles(this.graphqlService).pipe(map(toRoleOptions))},
   ];
-  protected readonly formats: SelectOption<string>[] = [{value: 'EXCEL', label: 'Excel'}, {value: 'CSV', label: 'CSV'}, {value: 'PDF', label: 'PDF'}, {value: 'WORD', label: 'Word'}];
-  protected readonly format = signal('EXCEL');
-  protected readonly roles = signal<RoleChoice[]>([]);
-  protected readonly roleOptions = computed<SelectOption<string | null>[]>(() => [{value: null, label: 'Any role'}, ...this.roles().map(r => ({value: r.uid, label: r.name}))]);
 
-  protected readonly columns: DataColumn[] = [
-    {key: 'name', label: 'Name', sortable: true}, {key: 'roles', label: 'Roles'}, {key: 'status', label: 'Status', type: 'chip'},
-    {key: 'mfa', label: 'Two-factor', muted: true}, {key: 'lastLogin', label: 'Last sign-in', muted: true},
+  tableColumns: TableColumn[] = [
+    {keyword: '', title: 'SN', type: TableColumnType.index},
+    {keyword: 'modName', title: 'Name', sortableColumn: 'firstName'},
+    {keyword: 'email', title: 'Email', sortableColumn: 'email'},
+    {keyword: 'modRoles', title: 'Roles'},
+    {keyword: 'modStatus', title: 'Status'},
+    {keyword: 'modMfa', title: 'Two-factor'},
+    {keyword: 'lastLogin', title: 'Last sign-in', type: TableColumnType.date, sortableColumn: 'lastLogin'},
+    {keyword: 'actions', title: 'Action', isActionColumn: true},
   ];
-  protected readonly rows = computed(() => this.users.rows().map(user => ({
-    uid: user.uid, user, name: {text: userName(user), sub: user.email, strong: true},
-    roles: (user.roles ?? []).map(role => role.name).join(', ') || '—', status: userStatus(user),
-    mfa: user.mfaEnabled ? 'On' : 'Off', lastLogin: dateTime(user.lastLogin),
-  })));
 
-  protected readonly exporting = signal(false);
+  tableActions: BtnActions[] = [
+    {id: 'view', title: 'View', permissions: ['can_view_users'], icon: 'visibility', iconType: IconTypeEnum.SVG},
+  ];
 
-  constructor() { void this.loadRoles(); }
-
-  private async loadRoles(): Promise<void> {
-    if (!this.access.can('can_view_roles')) return;
-    try { this.roles.set((await this.api.page<RoleChoice>(ROLE_CHOICES, {size: 200, sortBy: 'name', sortDirection: 'ASC'}, {filtering: {active: true}})).items); }
-    catch { /* The role filter and picker stay empty; the list still works. */ }
+  onAdd(): void {
+    this.settingsService.openDialogModal({
+      component: UserAddComponent,
+      width: '640px',
+      data: {entity: this.storeEntity} as UserAddDialogData,
+    });
   }
 
-  protected setStatus(value: string): void { this.status.set(value); void this.users.refresh(); }
-  protected setRole(value: string | null): void { this.roleUid.set(value); void this.users.refresh(); }
-  protected open(row: {uid: string}): void { void this.router.navigate(['/admin/users', row.uid]); }
-
-  protected async invite(): Promise<void> {
-    const invited = await this.dialog.sheet<boolean, RoleChoice[]>({component: InviteUserComponent, data: this.roles(), width: '520px'});
-    if (invited) void this.users.reload();
+  onImport(): void {
+    this.settingsService.openDialogModal({component: ImportUsersComponent, width: '480px'});
   }
 
-  protected async export(): Promise<void> {
-    this.exporting.set(true);
+  btnClicked(ev: {id: string; data: User}): void {
+    if (ev?.id === 'view') this.onView(ev.data);
+  }
+
+  onView(user: User): void {
+    void this.router.navigate(['/admin/users', user?.uid]);
+  }
+
+  /** The backend's export (Excel, CSV, PDF, Word) of the rows the table's filters select. */
+  async onExport(format: string): Promise<void> {
+    this.exporting = true;
     try {
-      const file = await this.api.one<{fileName: string; mimeType: string; contentBase64: string}>(EXPORT_USERS, {format: this.format(), filtering: this.filtering()});
-      saveBase64(file.contentBase64, file.fileName, file.mimeType);
-    } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.exporting.set(false); }
-  }
-
-  protected async openImport(): Promise<void> {
-    if (await this.dialog.open<boolean>({component: ImportUsersComponent, width: '460px'})) void this.users.reload();
+      const response: any = await this.graphqlService.query({
+        query: EXPORT_USERS,
+        variables: {format, filtering: _.omitBy(this.table?.filterValues ?? {}, _.isNil)},
+      });
+      const result = response?.data?.exportUsers;
+      if (result?.status && result?.data) {
+        saveBase64(result.data.contentBase64, result.data.fileName, result.data.mimeType);
+      } else {
+        this.notificationService.errorMessage(result?.message || 'The export could not be prepared.');
+      }
+    } finally {
+      this.exporting = false;
+    }
   }
 }

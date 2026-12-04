@@ -1,53 +1,71 @@
-import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
+import {Component, inject} from '@angular/core';
 import {Router} from '@angular/router';
-import {MatButton} from '@angular/material/button';
-import {MatIcon} from '@angular/material/icon';
-import {DataTableComponent} from '../../../shared/components/data-table/data-table.component';
-import {DataColumn} from '../../../shared/components/data-table/data-table.model';
-import {SearchFieldComponent} from '../../../shared/components/search-field/search-field.component';
-import {ApiService} from '../../../services/api.service';
-import {DialogService} from '../../../services/dialog.service';
-import {RoleFormComponent} from './role-form/role-form.component';
-import {AccessService} from '../../../services/access.service';
-import {NotificationService} from '../../../services/notification.service';
-import {pagedList} from '../../../shared/components/admin/paged-list';
-import {ROLES_PAGE} from '../../../store/entities/user-management/roles.graphql';
-
-interface RoleRow { uid: string; name: string; description: string; isSystem: boolean; active: boolean; permissionCount: number; userCount: number; }
+import {SharedModule} from '../../../shared/shared.module';
+import {BtnActions, IconTypeEnum, initializedPageableParameter, SearchCombinationType, SearchDataDtoInput} from '../../../shared/interfaces/global-interfaces';
+import {TableColumn, TableColumnType, TableFilter} from '../../../shared/interfaces/table.interface';
+import {SettingsService} from '../../../services/settings.service';
+import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
+import {ROLES_PAGE} from '../../../store/entities/role/role.graphql';
+import {Role, RoleMapFunc, RoleSearch} from '../../../store/entities/role/role.model';
+import {RoleAddComponent, RoleAddDialogData} from './role-add/role-add.component';
 
 @Component({
-  selector: 'pcw-roles-page',
+  selector: 'roles',
   standalone: true,
-  imports: [MatButton, MatIcon, DataTableComponent, SearchFieldComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SharedModule],
   templateUrl: './roles.component.html',
   styleUrl: './roles.component.scss',
 })
 export class RolesComponent {
-  protected readonly access = inject(AccessService);
-  private readonly api = inject(ApiService);
+  private readonly settingsService = inject(SettingsService);
   private readonly router = inject(Router);
-  private readonly toast = inject(NotificationService);
-  private readonly dialog = inject(DialogService);
 
-  protected readonly roles = pagedList(request => this.api.page<RoleRow>(ROLES_PAGE, request, {filtering: {search: request.search}}),
-    {sort: {key: 'name', direction: 'asc'}});
-  protected readonly columns: DataColumn[] = [
-    {key: 'name', label: 'Role', sortable: true}, {key: 'permissions', label: 'Permissions', align: 'right'},
-    {key: 'users', label: 'People', align: 'right'}, {key: 'kind', label: '', type: 'chip'},
+  title = 'Roles and permissions';
+  addPermission: string[] = ['can_create_role'];
+  query = ROLES_PAGE;
+  mapFunction = RoleMapFunc;
+  searchFields = RoleSearch;
+  searchDto: SearchDataDtoInput = {
+    pageableParam: {...initializedPageableParameter, sortBy: 'name', sortDirection: 'ASC'},
+    searchCombinationType: SearchCombinationType.OR,
+  };
+  upsertAction = StoreItemActions.upsertStoreItem;
+  deleteAction = StoreItemActions.deleteStoreItem;
+  storeEntity: StoreItemEntity = StoreItemEntity.role;
+
+  // keys match the backend `RoleFilterInput` (getAllRolesPageable)
+  filters: TableFilter[] = [
+    {key: 'active', label: 'Status', options: [{value: true, name: 'Active'}, {value: false, name: 'Inactive'}]},
   ];
-  protected readonly rows = computed(() => this.roles.rows().map(role => ({
-    uid: role.uid, name: {text: role.name, sub: role.description || undefined, strong: true},
-    permissions: role.permissionCount ?? 0, users: role.userCount ?? 0,
-    kind: role.isSystem ? {label: 'Built in', tone: 'neutral'} : !role.active ? {label: 'Inactive', tone: 'neutral'} : null,
-  })));
 
-  protected open(row: {uid: string}): void { void this.router.navigate(['/admin/roles', row.uid]); }
+  tableColumns: TableColumn[] = [
+    {keyword: '', title: 'SN', type: TableColumnType.index},
+    {keyword: 'name', title: 'Role', sortableColumn: 'name'},
+    {keyword: 'modDescription', title: 'What it is for'},
+    {keyword: 'permissionCount', title: 'Permissions'},
+    {keyword: 'userCount', title: 'People'},
+    {keyword: 'modKind', title: 'Kind'},
+    {keyword: 'actions', title: 'Action', isActionColumn: true},
+  ];
 
-  protected async create(): Promise<void> {
-    const uid = await this.dialog.open<string>({component: RoleFormComponent, width: '480px'});
-    if (!uid) return;
-    this.toast.successSnackbar('Role created. Now choose its permissions.');
-    void this.router.navigate(['/admin/roles', uid]);
+  tableActions: BtnActions[] = [
+    {id: 'view', title: 'Open', permissions: ['can_view_roles'], icon: 'visibility', iconType: IconTypeEnum.SVG},
+  ];
+
+  onAdd(): void {
+    this.settingsService.openDialogModal({
+      component: RoleAddComponent,
+      width: '520px',
+      data: {entity: this.storeEntity} as RoleAddDialogData,
+    });
+  }
+
+  btnClicked(ev: {id: string; data: Role}): void {
+    if (ev?.id === 'view') this.onView(ev.data);
+  }
+
+  onView(role: Role): void {
+    void this.router.navigate(['/admin/roles', role?.uid]);
   }
 }

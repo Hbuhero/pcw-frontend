@@ -1,7 +1,5 @@
 <a routerLink="/admin/users" class="back">← All users</a>
-@if (error()) {
-  <p class="server-error" role="alert">{{ error() }}</p>
-} @else if (user(); as u) {
+@if (user(); as u) {
   <section class="card">
     <header>
       <div>
@@ -65,8 +63,16 @@
     <mat-tab-nav-panel #recordsPanel>
     @switch (tab()) {
       @case ('logins') {
-        <app-data-table label="Sign-ins" [columns]="loginColumns" [rows]="loginRows()" [loading]="logins.loading()" [error]="logins.error()"
-          [total]="logins.total()" [page]="logins.page()" [pageSize]="logins.size()" (pageChange)="logins.setPage($event)" emptyTitle="No sign-ins yet"/>
+        <app-data-table-pageable
+          [additionalVariables]="loginVariables"
+          [mapFunction]="loginMapFunction"
+          [query]="loginQuery"
+          [searchDto]="loginSearchDto"
+          [storeEntity]="loginEntity"
+          [tableColumns]="loginColumns"
+          [hideSearch]="true">
+          <ng-template #actions let-data="data"></ng-template>
+        </app-data-table-pageable>
       }
       @case ('consents') {
         <app-data-table label="Consents" [columns]="consentColumns" [rows]="consentRows()" emptyTitle="No consents recorded"/>

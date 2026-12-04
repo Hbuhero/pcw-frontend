@@ -17,7 +17,7 @@ import {ApiService, errorMessage} from '../../../../services/api.service';
 import {AccessService} from '../../../../services/access.service';
 import {NotificationService} from '../../../../services/notification.service';
 import {dateTime} from '../../../../shared/helpers/format';
-import {ROLE_CHOICES} from '../../../../store/entities/user-management/roles.graphql';
+import {ROLE_CHOICES} from '../../../../store/entities/role/role.graphql';
 import {
   ARCHIVE_WORKFLOW, DELETE_WORKFLOW, PUBLISH_WORKFLOW, REVERT_WORKFLOW_TO_DRAFT, SAVE_WORKFLOW_DESIGN, WORKFLOW_ACTION_CATALOG,
   WORKFLOW_DETAIL, WORKFLOW_ITEMS_PAGE,

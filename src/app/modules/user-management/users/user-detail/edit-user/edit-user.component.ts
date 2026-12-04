@@ -1,42 +1,60 @@
-import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
-import {FormBuilder} from '@angular/forms';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
-import {DIALOG_FORM_IMPORTS} from '../../../../../shared/material-module/form-imports';
-import {readyToSubmit} from '../../../../../shared/helpers/forms';
-import {PersonFieldsComponent, personDetailsForm, personDetailsValue} from '../../../../../shared/domain/forms/person-fields/person-fields.component';
-import {ApiService, errorMessage} from '../../../../../services/api.service';
-import {DialogCloseGuard} from '../../../../../services/dialog.service';
-import {NotificationService} from '../../../../../services/notification.service';
-import {UPDATE_USER} from '../../../../../store/entities/user-management/users.graphql';
-import {UserDetail} from '../../../user.model';
+import {Component, inject, OnInit} from '@angular/core';
+import {FormGroup} from '@angular/forms';
+import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from '@angular/material/dialog';
+import {Store} from '@ngrx/store';
+import {SharedModule} from '../../../../../shared/shared.module';
+import {DynamicFormService} from '../../../../../shared/components/dynamic-forms-components/dynamic-form.service';
+import {FieldConfig} from '../../../../../shared/components/dynamic-forms-components/field.interface';
+import {AppState} from '../../../../../store';
+import {StoreItemActions} from '../../../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../../../store/entities/store-item/store-item.model';
+import {UPDATE_USER} from '../../../../../store/entities/user/user.graphql';
+import {PersonDetails, personDetailsFields, toPersonDetails, UserDetail} from '../../../../../store/entities/user/user.model';
 
-/** An administrator edits a person's details: a side sheet opened with the user. Closes with true once saved. */
+export interface EditUserDialogData {
+  user: UserDetail;
+  entity: StoreItemEntity;
+}
+
+/** An administrator edits a person's details; the saved record replaces the one in the store. */
 @Component({
-  selector: 'pcw-edit-user',
+  selector: 'edit-user',
   standalone: true,
-  imports: [...DIALOG_FORM_IMPORTS, PersonFieldsComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatDialogModule, SharedModule],
   templateUrl: './edit-user.component.html',
 })
-export class EditUserComponent implements DialogCloseGuard {
-  private readonly user = inject<UserDetail>(MAT_DIALOG_DATA);
-  private readonly ref = inject(MatDialogRef<EditUserComponent, boolean>);
-  private readonly api = inject(ApiService);
-  private readonly toast = inject(NotificationService);
+export class EditUserComponent implements OnInit {
+  private readonly dialogRef = inject(MatDialogRef<EditUserComponent>);
+  private readonly dynamicFormService = inject(DynamicFormService);
+  private readonly store: Store<AppState> = inject(Store<AppState>);
+  private readonly data: EditUserDialogData = inject(MAT_DIALOG_DATA);
 
-  protected readonly form = personDetailsForm(inject(FormBuilder), this.user);
-  protected readonly saving = signal(false);
-  protected readonly serverError = signal<string | null>(null);
+  saveLoading = false;
+  form!: FormGroup;
+  fields: FieldConfig[] = personDetailsFields();
+  title = 'Edit Details';
 
-  canClose = (): boolean => !this.saving();
+  ngOnInit(): void {
+    const user = this.data.user;
+    this.form = this.dynamicFormService.createControl(this.fields, {
+      firstName: user?.firstName ?? '', middleName: user?.middleName ?? '', lastName: user?.lastName ?? '',
+      phone: user?.phone ?? '', gender: user?.gender ?? null, dateOfBirth: user?.dateOfBirth ?? null,
+    });
+  }
 
-  protected async save(form: HTMLElement): Promise<void> {
-    if (this.saving() || !readyToSubmit(this.form, form)) return;
-    this.saving.set(true); this.serverError.set(null);
-    try {
-      const {message} = await this.api.run(UPDATE_USER, {input: {uid: this.user.uid, ...personDetailsValue(this.form)}});
-      this.toast.successSnackbar(message);
-      this.ref.close(true);
-    } catch (e) { this.serverError.set(errorMessage(e)); } finally { this.saving.set(false); }
+  submitForm(value: PersonDetails): void {
+    this.saveLoading = true;
+    this.store.dispatch(
+      StoreItemActions.createUpdateStoreItem({
+        mutation: UPDATE_USER,
+        input: {uid: this.data.user.uid, ...toPersonDetails(value)},
+        entity: this.data.entity,
+        isInput: true,
+      }),
+    );
+  }
+
+  closeModal(): void {
+    this.dialogRef.close();
   }
 }

@@ -1,41 +1,41 @@
-<p class="intro">Everyone who can sign in to Portico. Invite people, give them roles, and lock or restore their access.</p>
-<section class="card stack">
-  <div class="toolbar">
-    <app-search-field class="grow" label="Search" placeholder="Name, email or phone" [value]="users.search()" (valueChange)="users.setSearch($event)"/>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>Status</mat-label>
-      <mat-select [value]="status()" (selectionChange)="setStatus($event.value)">
-        @for (o of statusOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-      </mat-select>
-    </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>Role</mat-label>
-      <mat-select [value]="roleUid()" (selectionChange)="setRole($event.value)">
-        @for (o of roleOptions(); track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-      </mat-select>
-    </mat-form-field>
+<app-shared-layout
+  [Analysis]="title"
+  subtitle="Everyone who can sign in to Portico. Invite people, give them roles, and lock or restore their access."
+  addButtonName="Invite user"
+  [addPermission]="addPermission"
+  [useBackButton]="false"
+  [viewDetails]="false"
+  animationSize="full"
+  (addItem)="onAdd()">
+  <div ngProjectAs="moreActions">
+    <button *ngxPermissionsOnly="importPermission" mat-stroked-button type="button" (click)="onImport()">
+      <mat-icon svgIcon="users"></mat-icon> Import from directory
+    </button>
+    <button *ngxPermissionsOnly="exportPermission" mat-stroked-button type="button" [disabled]="exporting" [matMenuTriggerFor]="exportMenu">
+      <mat-icon svgIcon="download"></mat-icon> {{ exporting ? 'Exporting…' : 'Export' }}
+    </button>
+    <mat-menu #exportMenu="matMenu">
+      @for (format of exportFormats; track format.value) {
+        <button mat-menu-item type="button" (click)="onExport(format.value)">{{ format.name }}</button>
+      }
+    </mat-menu>
   </div>
-  <div class="actions">
-    @if (access.can('can_export_users')) {
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Export as</mat-label>
-        <mat-select [value]="format()" (selectionChange)="format.set($event.value)">
-          @for (o of formats; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-        </mat-select>
-      </mat-form-field>
-      <button mat-stroked-button type="button" [disabled]="exporting()" (click)="export()"><mat-icon svgIcon="download"/>{{ exporting() ? 'Exporting…' : 'Export' }}</button>
-    }
-    @if (access.can('can_pull_ldap_users')) {
-      <button mat-stroked-button type="button" (click)="openImport()"><mat-icon svgIcon="users"/>Import from directory</button>
-    }
-    @if (access.can('can_create_user')) {
-      <button mat-flat-button type="button" (click)="invite()"><mat-icon svgIcon="plus"/>Invite user</button>
-    }
+  <div ngProjectAs="primary-panel">
+    <app-data-table-pageable
+      (btnClicked)="btnClicked($event)"
+      (rowClicked)="onView($event)"
+      [deleteAction]="deleteAction"
+      [filters]="filters"
+      [mapFunction]="mapFunction"
+      [query]="query"
+      [searchDto]="searchDto"
+      [searchFields]="searchFields"
+      [storeEntity]="storeEntity"
+      [tableActions]="tableActions"
+      [tableColumns]="tableColumns"
+      [upsertAction]="upsertAction">
+      <ng-template #actions let-data="data"></ng-template>
+    </app-data-table-pageable>
   </div>
-  <app-data-table label="Users" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="open($any($event))"
-    [loading]="users.loading()" [error]="users.error()" (retry)="users.reload()"
-    [total]="users.total()" [page]="users.page()" [pageSize]="users.size()" (pageChange)="users.setPage($event)"
-    [pageSizeOptions]="[15, 30, 50]" (pageSizeChange)="users.setSize($event)"
-    [sort]="users.sort()" (sortChange)="users.setSort($event)"
-    emptyTitle="No users match" emptyBody="Try another search or status."/>
-</section>
+  <div ngProjectAs="secondary-panel"></div>
+</app-shared-layout>

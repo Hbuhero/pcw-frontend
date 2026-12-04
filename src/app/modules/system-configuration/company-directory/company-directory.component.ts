@@ -7,7 +7,7 @@ import {ApiService, errorMessage} from '../../../services/api.service';
 import {AccessService} from '../../../services/access.service';
 import {DialogService} from '../../../services/dialog.service';
 import {NotificationService} from '../../../services/notification.service';
-import {ROLE_CHOICES} from '../../../store/entities/user-management/roles.graphql';
+import {ROLE_CHOICES} from '../../../store/entities/role/role.graphql';
 import {DELETE_LDAP_CONFIG, LDAP_CONFIGS, PULL_LDAP_USERS} from '../../../store/entities/system-configuration/directory.graphql';
 import {Directory, DirectoryFormData} from './directory.model';
 import {DirectoryFormComponent} from './directory-form/directory-form.component';
