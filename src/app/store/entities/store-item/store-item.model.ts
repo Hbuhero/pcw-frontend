@@ -5,22 +5,7 @@ export interface StoreItem {
   name?: string;
 }
 
-/** Which kind of request failed. */
-export type StoreItemOperation = 'load' | 'save' | 'remove';
-
-/** A fresh request ref. */
-export const newRequestRef = (): string => crypto.randomUUID();
-
-/**
- * Every request may carry a `ref`: its outcome (`storeItemSaved` / `storeItemRemoved` /
- * `storeItemsLoaded` / `storeItemRequestFailed`) echoes it, so the screen that asked can react to
- * its own answer and nobody else's.
- */
-export interface StoreItemRequest {
-  ref?: string;
-}
-
-export interface StoreItemInput extends StoreItemRequest {
+export interface StoreItemInput {
   entity: StoreItemEntity;
   input?: object;
   mutation: DocumentNode;
@@ -28,7 +13,7 @@ export interface StoreItemInput extends StoreItemRequest {
   isInput: boolean;
 }
 
-export interface StoreItemDeleteInput extends StoreItemRequest {
+export interface StoreItemDeleteInput {
   entity: StoreItemEntity;
   id: string;
   input: object;
@@ -41,9 +26,9 @@ export enum SortOrderEnum {
   DESC = "DESC",
 }
 
-export interface StoreItemFiltering extends StoreItemRequest {
+export interface StoreItemFiltering {
   filtering?: object;
-  /** SearchDataDto for a page query (see `searchDto()` in api.service). */
+  /** SearchDataDto for a page query. */
   searchDto?: object;
   /** Spread `filtering` as top-level variables (e.g. `{uid}` for a detail query) instead of `{filtering}`. */
   isNotFiltering?: boolean;

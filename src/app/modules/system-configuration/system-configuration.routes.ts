@@ -26,9 +26,7 @@ export const SYSTEM_CONFIGURATION_ROUTES: Routes = [
     children: [
       {path: '', pathMatch: 'full', canActivate: [firstSection], children: []},
       child('settings', () => import('./system-settings/system-settings.component').then(m => m.SystemSettingsComponent)),
-      child('currencies', () => import('./register/register.component').then(m => m.RegisterComponent), {
-        data: {register: 'currencies'}, canDeactivate: [(component: {canLeave: () => Promise<boolean>}) => component.canLeave()],
-      }),
+      child('currencies', () => import('./currency/currency.component').then(m => m.CurrencyComponent)),
       child('email', () => import('./email-servers/email-servers.component').then(m => m.EmailServersComponent)),
       child('sms', () => import('./sms-gateways/sms-gateways.component').then(m => m.SmsGatewaysComponent)),
       child('templates', () => import('./message-templates/message-templates.component').then(m => m.MessageTemplatesComponent)),

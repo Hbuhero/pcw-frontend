@@ -1,10 +1,17 @@
-<app-modal-header [title]="data.record ? 'Edit equipment' : 'Add equipment'"/>
-<mat-dialog-content>
-  @if (currencyError()) {
-    <p class="error" role="alert">{{ currencyError() }}</p>
-    <button mat-stroked-button type="button" (click)="loadCurrencies()" [disabled]="currenciesLoading()">Retry currencies</button>
-  }
-  <pcw-equipment-form [initialValue]="initialValue" [currencies]="currencies()" [currenciesLoading]="currenciesLoading()"
-    [busy]="saving()" [showCancel]="true" [saveDisabled]="!!currencyError()"
-    [submitLabel]="data.record ? 'Save changes' : 'Create equipment'" (submitted)="save($event)" (cancelled)="close()"/>
-</mat-dialog-content>
+<app-modal-header
+  (closeModal)="closeModal()"
+  [title]="title"
+></app-modal-header>
+<div class="p-4">
+  <main-dynamic-form
+    (submit)="submitForm($event)"
+    [confirmFirst]="true"
+    [fields]="fields"
+    [form]="form"
+    [loading]="saveLoading"
+    [showRequiredTitle]="false"
+    class="py-5"
+    confirmMessage="You are about to save your data. Do you want to continue?"
+    loadingMessage="Operation in progress, please wait..."
+  ></main-dynamic-form>
+</div>

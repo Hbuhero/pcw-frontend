@@ -1,15 +1,28 @@
-<div class="intro"><p>Independent operator contacts for equipment assignments.</p></div>
-@if (access.loading()) { <p role="status" class="notice">Checking your access…</p> }
-@else if (!canView()) { <div class="state" role="alert">You do not have permission to view this register.</div> }
-@else {
-  <app-paginated-data-table [tableConfigurations]="table" [tableList]="displayRows()"
-    [externalPaging]="true" [externalPage]="page()" [externalTotal]="total()" [pageSize]="15" [pageSizeOptions]="[15]"
-    [loading]="loading()" [errorMessage]="error()" [emptyKind]="search() ? 'filtered' : 'initial'"
-    searchPlaceholder="Search operators" [showTableSelect]="false"
-    [showTableFilters]="true" [filterFields]="filterFields"
-    [primaryActionLabel]="canManage() ? 'Add operator' : ''" [showExportButton]="false"
-    (searchRequested)="searchChanged($event)" (pageRequested)="pageChanged($event)" (rowPreview)="open($event)"
-    (rowUpdate)="edit($event)" (rowDelete)="remove($event)"
-    (onFilterOutput)="filtersChanged($event)"
-    (onPrimaryAction)="create()" (retry)="load()"/>
-}
+<app-shared-layout
+  [Analysis]="title"
+  subtitle="Independent operator contacts for equipment assignments."
+  addButtonName="Add operator"
+  [addPermission]="addPermission"
+  [useBackButton]="false"
+  [viewDetails]="false"
+  animationSize="full"
+  (addItem)="onAdd()">
+  <div ngProjectAs="primary-panel">
+    <app-data-table-pageable
+      (btnClicked)="btnClicked($event)"
+      (rowClicked)="onView($event)"
+      [deleteAction]="deleteAction"
+      [filters]="filters"
+      [mapFunction]="mapFunction"
+      [query]="query"
+      [searchDto]="searchDto"
+      [searchFields]="searchFields"
+      [storeEntity]="storeEntity"
+      [tableActions]="tableActions"
+      [tableColumns]="tableColumns"
+      [upsertAction]="upsertAction">
+      <ng-template #actions let-data="data"></ng-template>
+    </app-data-table-pageable>
+  </div>
+  <div ngProjectAs="secondary-panel"></div>
+</app-shared-layout>

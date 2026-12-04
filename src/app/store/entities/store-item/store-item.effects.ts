@@ -1,124 +1,149 @@
-import {inject, Injectable} from '@angular/core';
-import {Router} from '@angular/router';
+import {Injectable} from '@angular/core';
 import {Actions, createEffect, ofType} from '@ngrx/effects';
-import {Action} from '@ngrx/store';
-import {Apollo} from 'apollo-angular';
-import {DocumentNode} from 'graphql';
-import {from, Observable, of} from 'rxjs';
-import {catchError, concatMap, groupBy, map, mergeMap, switchMap} from 'rxjs/operators';
-import {Envelope, EnvelopeResponse, failure, followSessionRestriction, readEnvelope} from '../../../services/api.service';
+import {Store} from '@ngrx/store';
+import {EMPTY, Observable} from 'rxjs';
+import {catchError, exhaustMap, map, mergeMap, switchMap} from 'rxjs/operators';
+import _ from 'lodash';
+import {StoreItemActions} from './store-item.actions';
+import {StoreItem, StoreItemFiltering} from './store-item.model';
+import {BaseResponse, firstResult} from '../../base.entity';
 import {NotificationService} from '../../../services/notification.service';
-import {Pagination, StoreItemActions} from './store-item.actions';
-import {StoreItem, StoreItemEntity, StoreItemFiltering, StoreItemOperation} from './store-item.model';
-
-type Row = Record<string, unknown>;
+import {GraphqlService} from '../../../services/graphql.service';
+import {AppState} from '../../index';
 
 /**
- * The store's GraphQL side, as in NCC: screens dispatch `createUpdateStoreItem`, `removeStoreItem`
- * or `getStoreItems`, and these effects run the operation on the shared Apollo client, unwrap the
- * envelope with the same rules as ApiService, and write the result into the store.
+ * NCC's store effects. Screens dispatch `createUpdateStoreItem`, `removeStoreItem` or `getStoreItems`;
+ * the operation runs through GraphqlService, the envelope is read here, and the rows go into the store.
+ * A successful write calls `successMessage()`, which also closes the open dialog.
  *
- * As in NCC, a successful write calls `successMessage()`, which also closes every open dialog: that is
- * how an add/edit dialog closes after its save. Every request also ends in an outcome action
- * (`storeItemSaved`, `storeItemRemoved`, `storeItemsLoaded` or `storeItemRequestFailed`) carrying
- * the request's `ref`, for screens that need to react to their own answer.
+ * Two differences from NCC, both kept small: records are keyed by `uid` (PCW has no numeric `id`), so
+ * rows get `id = uid`; and a failed request is caught and toasted, because an uncaught error would end
+ * the effect and no later save or load would run until the page reloaded.
  */
 @Injectable()
 export class StoreItemEffects {
-  private readonly actions$ = inject(Actions);
-  private readonly apollo = inject(Apollo);
-  private readonly router = inject(Router);
-  private readonly notification = inject(NotificationService);
 
-  /**
-   * Writes run one after another, in order. NCC used exhaustMap, which silently drops a second save
-   * while the first is in flight; a dialog already guards against double submits.
-   */
-  save$ = createEffect(() => this.actions$.pipe(
-    ofType(StoreItemActions.createUpdateStoreItem),
-    concatMap(action => this.mutate<Row>(action.mutation, action.isInput ? {input: action.input} : {...action.input}).pipe(
-      mergeMap(result => {
-        const saved = result.data ? withId(result.data) : null;
-        const message = result.message || 'Saved.';
-        this.notification.successMessage(message);
-        const out: Action[] = [];
-        if (saved) out.push(StoreItemActions.upsertStoreItem({entity: action.entity, storeItem: saved}));
-        out.push(StoreItemActions.storeItemSaved({entity: action.entity, storeItem: saved, message, ref: action.ref}));
-        return from(out);
-      }),
-      catchError(error => of(this.failed(action.entity, 'save', error, action.ref))),
-    )),
-  ));
+  create$ = createEffect(() => this.actions$.pipe(
+      ofType(StoreItemActions.createUpdateStoreItem),
+      exhaustMap((action) => {
+        return this.graphqlService
+          .mutateObservable({
+            mutation: _.cloneDeep(action?.mutation),
+            variables: action?.isInput ? {input: action?.input} : {...action?.input}
+          })
+          .pipe(
+            map(({data}: any) => {
+              const result: BaseResponse<any> | undefined = firstResult(data);
+              if (result?.status) {
+                this.notificationService.successMessage(result?.message);
+                if (result?.data || result?.dataList) {
+                  this.store.dispatch(StoreItemActions.upsertStoreItem({
+                    storeItem: withId(result?.data ?? result?.dataList),
+                    entity: action?.entity
+                  }));
+                }
+              } else {
+                this.notificationService.errorMessage(result?.message);
+              }
+            }),
+            catchError((error) => this.failed(error)),
+          );
+      })
+    ),
+    {dispatch: false}
+  );
 
-  remove$ = createEffect(() => this.actions$.pipe(
-    ofType(StoreItemActions.removeStoreItem),
-    concatMap(action => this.mutate<Row>(action.mutation, action.isInput ? {input: action.input} : {...action.input}).pipe(
-      mergeMap(result => {
-        const message = result.message || 'Removed.';
-        this.notification.successMessage(message);
-        return from([
-          StoreItemActions.deleteStoreItem({entity: action.entity, id: action.id}),
-          StoreItemActions.storeItemRemoved({entity: action.entity, id: action.id, message, ref: action.ref}),
-        ]);
-      }),
-      catchError(error => of(this.failed(action.entity, 'remove', error, action.ref))),
-    )),
-  ));
+  delete$ = createEffect(() => this.actions$.pipe(
+      ofType(StoreItemActions.removeStoreItem),
+      exhaustMap((action) => {
+        return this.graphqlService
+          .mutateObservable({
+            mutation: _.cloneDeep(action?.mutation),
+            variables: action?.isInput ? {input: action?.input} : action?.input
+          })
+          .pipe(
+            map(({data}: any) => {
+              const result: BaseResponse<any> | undefined = firstResult(data);
+              if (result?.status) {
+                this.notificationService.successMessage(result?.message);
+                this.store.dispatch(StoreItemActions.deleteStoreItem({
+                  id: action?.id,
+                  entity: action?.entity
+                }));
+              } else {
+                this.notificationService.errorMessage(result?.message);
+              }
+            }),
+            catchError((error) => this.failed(error)),
+          );
+      })
+    ),
+    {dispatch: false}
+  );
 
-  /**
-   * A newer read of an entity cancels the older one (typing in a search box), but reads of different
-   * entities never cancel each other: NCC's single switchMap did, hence its separate MergeMap action.
-   */
   get$ = createEffect(() => this.actions$.pipe(
     ofType(StoreItemActions.getStoreItems),
-    groupBy(action => action.entity),
-    mergeMap(reads => reads.pipe(switchMap(action => this.read(action)))),
-  ));
+    switchMap((action) => this.read(action)),
+  ), {dispatch: false});
 
-  /** Reads that must all land, e.g. several pickers filling the same entity. */
   getMergeMap$ = createEffect(() => this.actions$.pipe(
     ofType(StoreItemActions.getStoreItemsMergeMap),
-    mergeMap(action => this.read(action)),
-  ));
+    mergeMap((action) => this.read(action)),
+  ), {dispatch: false});
 
-  private read(action: StoreItemFiltering): Observable<Action> {
-    const variables: Record<string, unknown> = action.isNotFiltering
-      ? {...action.filtering}
-      : {filtering: action.filtering};
-    if (action.searchDto) variables['searchDto'] = action.searchDto;
-    return this.apollo.query<Record<string, Envelope<Row>>>({query: action.query, variables, fetchPolicy: 'network-only', errorPolicy: 'all'}).pipe(
-      map(response => readEnvelope(action.query, response)),
-      mergeMap(result => {
-        const rows = (result.content ?? result.dataList ?? (result.data ? [result.data] : []))
-          .filter((row): row is Row => !!row).map(withId);
-        const out: Action[] = [];
-        if (result.page) out.push(StoreItemActions.setStoreItemPagination({entity: action.entity, page: result.page as Pagination}));
-        out.push(action.useUpsert
-          ? StoreItemActions.upsertStoreItem({entity: action.entity, storeItem: rows})
-          : StoreItemActions.loadStoreItems({entity: action.entity, storeItems: rows}));
-        out.push(StoreItemActions.storeItemsLoaded({entity: action.entity, count: rows.length, ref: action.ref}));
-        return from(out);
+  constructor(private readonly actions$: Actions,
+              private readonly graphqlService: GraphqlService,
+              private readonly store: Store<AppState>,
+              private readonly notificationService: NotificationService,
+  ) {
+  }
+
+  private read(action: StoreItemFiltering): Observable<void> {
+    return this.graphqlService.queryObservable({
+      query: _.cloneDeep(action?.query),
+      variables: action?.isNotFiltering
+        ? {searchDto: action?.searchDto, ...action?.filtering}
+        : {searchDto: action?.searchDto, filtering: action?.filtering},
+    }).pipe(
+      map(({data}: any) => {
+        const rawResult: any = data ? Object.values(data)[0] : undefined;
+        if (Array.isArray(rawResult)) {
+          this.load(action, rawResult);
+          return;
+        }
+        const result: BaseResponse<any> = rawResult as BaseResponse<any>;
+        if (result?.status) {
+          if (result?.content) {
+            this.store.dispatch(StoreItemActions.setStoreItemPagination({
+              page: result.page as any, entity: action?.entity
+            }));
+            this.load(action, Array.isArray(result?.content) ? result?.content : [result?.content]);
+          } else {
+            this.load(action, result?.dataList ?? [result?.data]);
+          }
+        } else if (result?.message) {
+          this.notificationService.errorMessage(result?.message);
+        }
       }),
-      catchError(error => of(this.failed(action.entity, 'load', error, action.ref))),
+      catchError((error) => this.failed(error)),
     );
   }
 
-  private mutate<T>(mutation: DocumentNode, variables: Record<string, unknown>): Observable<Envelope<T>> {
-    return this.apollo.mutate<Record<string, Envelope<T>>>({mutation, variables, errorPolicy: 'all'}).pipe(
-      map(response => readEnvelope<T>(mutation, response as EnvelopeResponse<T>)),
-    );
+  private load(action: StoreItemFiltering, rows: any[]): void {
+    const storeItems = rows.filter(Boolean).map(withId);
+    this.store.dispatch(action?.useUpsert
+      ? StoreItemActions.upsertStoreItem({storeItem: storeItems, entity: action?.entity})
+      : StoreItemActions.loadStoreItems({storeItems, entity: action?.entity}));
   }
 
-  /** Writes report failure as a toast, as NCC did; reads leave it to the screen, which shows it in place. */
-  private failed(entity: StoreItemEntity, operation: StoreItemOperation, error: unknown, ref?: string): Action {
-    const problem = failure(error);
-    followSessionRestriction(this.router, problem);
-    if (operation !== 'load') this.notification.errorMessage(problem.message);
-    return StoreItemActions.storeItemRequestFailed({entity, operation, message: problem.message, code: problem.code, ref});
+  private failed(error: unknown): Observable<never> {
+    this.notificationService.errorMessage((error as Error)?.message || 'Something went wrong. Try again.');
+    return EMPTY;
   }
 }
 
-/** The store keys rows by `id`; the API's records carry `uid`. */
-function withId(row: Row): StoreItem {
-  return {...row, id: String(row['id'] ?? row['uid'])} as StoreItem;
+/** The store keys rows by `id`; PCW's records carry `uid`. */
+function withId(row: any): any {
+  if (Array.isArray(row)) return row.map(withId);
+  return row && typeof row === 'object' ? {...row, id: String(row.id ?? row.uid)} as StoreItem : row;
 }

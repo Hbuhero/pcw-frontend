@@ -1,139 +1,112 @@
-import {ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal} from '@angular/core';
+import {Component, inject} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {Store} from '@ngrx/store';
-import {Actions} from '@ngrx/effects';
-import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {SharedModule} from '../../../shared/shared.module';
-import {TableConfiguration} from '../../../shared/components/paginated-table/paginated-data-table/paginated-table-configuration.model';
-import {FieldConfig, FieldType} from '../../../shared/components/dynamic-forms-components/field.interface';
+import {BtnActions, IconTypeEnum, initializedPageableParameter, SearchCombinationType, SearchDataDtoInput} from '../../../shared/interfaces/global-interfaces';
+import {TableColumn, TableColumnType, TableFilter} from '../../../shared/interfaces/table.interface';
+import {SettingsService} from '../../../services/settings.service';
+import {NotificationService} from '../../../services/notification.service';
 import {AppState} from '../../../store';
-import {isFailure, settled, StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
-import {newRequestRef, StoreItemEntity, StoreItem} from '../../../store/entities/store-item/store-item.model';
-import {selectStoreItemPage, selectStoreItems} from '../../../store/entities/store-item/store-item.selectors';
-import {EQUIPMENT_PAGE, SAVE_EQUIPMENT} from '../../../store/entities/registers/registers.graphql';
-import {searchDto} from '../../../services/api.service';
-import {AccessService} from '../../../services/access.service';
-import {DialogService} from '../../../services/dialog.service';
-import {EquipmentAddComponent, EquipmentAddData, equipmentInput} from './equipment-add/equipment-add.component';
-
-type EquipmentRow = StoreItem & {uid: string; name: string; [key: string]: unknown};
+import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
+import {EQUIPMENT_PAGE, SAVE_EQUIPMENT} from '../../../store/entities/equipment/equipment.graphql';
+import {Equipment, EquipmentMapFunc, EquipmentSearch, toEquipmentInput} from '../../../store/entities/equipment/equipment.model';
+import {EquipmentAddComponent, EquipmentAddDialogData} from './equipment-add/equipment-add.component';
 
 @Component({
-  selector: 'equipment', standalone: true, imports: [SharedModule],
-  templateUrl: './equipment.component.html', styleUrl: './equipment.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'equipment',
+  standalone: true,
+  imports: [SharedModule],
+  templateUrl: './equipment.component.html',
+  styleUrl: './equipment.component.scss',
 })
-export class EquipmentCatalogueComponent implements OnInit {
-  private readonly actions$ = inject(Actions);
-  private readonly store = inject(Store<AppState>);
-  private readonly route = inject(ActivatedRoute);
+export class EquipmentComponent {
+  private readonly settingsService = inject(SettingsService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly store: Store<AppState> = inject(Store<AppState>);
   private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly dialog = inject(DialogService);
-  protected readonly access = inject(AccessService);
+  private readonly route = inject(ActivatedRoute);
 
-  protected readonly rows = toSignal(this.store.select(selectStoreItems(StoreItemEntity.equipment)), {initialValue: [] as EquipmentRow[]});
-  protected readonly displayRows = computed(() => this.rows().map(row => ({
-    ...row, state: row['active'] === false ? 'Inactive' : 'Active',
-  })));
-  protected readonly loading = signal(false); protected readonly error = signal<string | null>(null);
-  protected readonly page = signal(1);
-  private readonly pagination = toSignal(this.store.select(selectStoreItemPage(StoreItemEntity.equipment)));
-  protected readonly total = computed(() => this.pagination()?.totalElements ?? 0);
-  protected readonly search = signal(''); protected readonly includeInactive = signal(false);
-  protected table!: TableConfiguration;
-  protected filterFields: FieldConfig[] = [];
-  private timer: ReturnType<typeof setTimeout> | null = null;
+  title = 'Equipment';
+  addPermission: string[] = ['can_manage_equipments'];
+  query = EQUIPMENT_PAGE;
+  mapFunction = EquipmentMapFunc;
+  searchFields = EquipmentSearch;
+  // the backend ANDs search fields unless told otherwise; one search term should match any of them
+  searchDto: SearchDataDtoInput = {pageableParam: initializedPageableParameter, searchCombinationType: SearchCombinationType.OR};
+  upsertAction = StoreItemActions.upsertStoreItem;
+  deleteAction = StoreItemActions.deleteStoreItem;
+  storeEntity: StoreItemEntity = StoreItemEntity.equipment;
 
-  ngOnInit(): void {
-    this.table = {
-      tableColumns: [
-        {name: 'code', label: 'Code', align: undefined},
-        {name: 'name', label: 'Equipment', align: undefined},
-        {name: 'dailyRate', label: 'Daily rate', align: 'right'},
-        {name: 'currency', label: 'Currency', align: undefined},
-        {name: 'state', label: 'State', type: 'status', statusTone: (row: EquipmentRow) => row['state'] === 'Inactive' ? 'neutral' : 'green'},
+  // keys match the backend `EquipmentFilterInput` (getEquipmentPageable)
+  filters: TableFilter[] = [
+    {key: 'includeInactive', label: 'Records', allLabel: 'Active only', options: [{value: true, name: 'Include inactive'}]},
+  ];
+
+  tableColumns: TableColumn[] = [
+    {keyword: '', title: 'SN', type: TableColumnType.index},
+    {keyword: 'code', title: 'Code', sortableColumn: 'code'},
+    {keyword: 'name', title: 'Equipment', sortableColumn: 'name'},
+    {keyword: 'modRate', title: 'Daily rate'},
+    {keyword: 'modStatus', title: 'Status', sortableColumn: 'active'},
+    {keyword: 'actions', title: 'Action', isActionColumn: true},
+  ];
+
+  tableActions: BtnActions[] = [
+    {
+      id: 'more',
+      title: 'View more',
+      permissions: [],
+      icon: 'more_vert',
+      iconType: IconTypeEnum.SVG,
+      children: [
+        {id: 'view', title: 'View', permissions: ['can_view_equipments'], icon: 'visibility', iconType: IconTypeEnum.SVG},
+        {id: 'edit', title: 'Edit', permissions: ['can_manage_equipments'], icon: 'edit', iconType: IconTypeEnum.SVG},
+        {
+          id: 'archive',
+          title: 'Archive',
+          permissions: ['can_manage_equipments'],
+          icon: 'archive',
+          iconType: IconTypeEnum.SVG,
+          danger: true,
+          showFunction: (equipment: Equipment) => equipment?.active !== false,
+        },
       ],
-      tableCaption: 'Equipment', allowPagination: true, useRowClick: true,
-      actionIcons: {edit: true, delete: true, more: true}, deleting: {}, active: {},
-      showSearch: true, showBorder: true, showNumbers: false, useMultiViews: false,
-      empty_msg: 'No equipment yet',
-    };
-    const params = this.route.snapshot.queryParamMap;
-    this.search.set(params.get('search') || '');
-    this.includeInactive.set(params.get('inactive') === 'true');
-    this.page.set(Math.max(1, Number(params.get('page')) || 1));
-    this.filterFields = [{type: FieldType.checkbox, key: 'includeInactive', label: 'Include inactive records', value: this.includeInactive()}];
-    void this.init();
-  }
+    },
+  ];
 
-  private async init(): Promise<void> { await this.access.ensureLoaded(); if (this.canView()) this.load(); }
-  protected canView(): boolean { return this.access.can('can_view_equipments'); }
-  protected canManage(): boolean { return this.access.can('can_manage_equipments'); }
-
-  /**
-   * Ask the store for this page. A newer load cancels an older one in the effect, so a fast typist
-   * never sees an earlier search land last; the outcome of this load (by its ref) ends the spinner.
-   */
-  protected load(): void {
-    if (!this.canView()) return;
-    this.loading.set(true); this.error.set(null);
-    const filtering: Record<string, unknown> = {includeInactive: this.includeInactive()};
-    if (this.search().trim()) filtering['search'] = this.search().trim();
-    const ref = newRequestRef();
-    settled(this.actions$, ref).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(outcome => {
-      this.loading.set(false);
-      if (isFailure(outcome)) this.error.set(outcome.message);
+  onAdd(equipment?: Equipment): void {
+    this.settingsService.openDialogModal({
+      component: EquipmentAddComponent,
+      width: '640px',
+      data: {equipment, entity: this.storeEntity} as EquipmentAddDialogData,
     });
-    this.store.dispatch(StoreItemActions.getStoreItems({
-      ref, entity: StoreItemEntity.equipment, query: EQUIPMENT_PAGE,
-      searchDto: searchDto({page: this.page(), size: 15}), filtering,
-    }));
   }
 
-  private syncUrl(): void {
-    void this.router.navigate([], {relativeTo: this.route, queryParams: {
-      search: this.search() || null, inactive: this.includeInactive() ? 'true' : null,
-      page: this.page() === 1 ? null : this.page(),
-    }, queryParamsHandling: 'merge', replaceUrl: true});
-  }
-  protected searchChanged(value: string): void {
-    this.search.set(value); this.page.set(1); this.syncUrl();
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.load(), 300);
-  }
-  protected filtersChanged(value: Record<string, unknown>): void {
-    const inactive = !!value?.['includeInactive'];
-    if (inactive === this.includeInactive()) return;
-    this.includeInactive.set(inactive); this.page.set(1); this.syncUrl(); this.load();
-  }
-  protected pageChanged(value: number): void { this.page.set(value); this.syncUrl(); this.load(); }
-  protected open(row: EquipmentRow): void { void this.router.navigate([row.uid], {relativeTo: this.route}); }
-  protected async edit(row: EquipmentRow): Promise<void> {
-    if (!this.canManage()) return;
-    const saved = await this.dialog.open<boolean, EquipmentAddData>({component: EquipmentAddComponent, data: {record: row}, width: '640px'});
-    if (saved) this.load();
+  btnClicked(ev: {id: string; data: Equipment}): void {
+    const equipment = ev?.data;
+    if (ev?.id === 'view') return this.onView(equipment);
+    if (ev?.id === 'edit') return this.onAdd(equipment);
+    if (ev?.id === 'archive') return this.archive(equipment);
   }
 
-  protected async remove(row: EquipmentRow): Promise<void> {
-    if (!this.canManage()) return;
-    const ok = await this.dialog.confirmation({title: 'Archive equipment?',
-      message: `${row['name'] || 'This record'} will be hidden from pickers but kept for history.`,
-      tone: 'rose', confirmLabel: 'Archive'});
-    if (!ok) return;
-    // Success and failure are toasted by the effect; the reload drops the row unless inactive ones are shown.
-    const ref = newRequestRef();
-    settled(this.actions$, ref).pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(outcome => { if (!isFailure(outcome)) this.load(); });
-    this.store.dispatch(StoreItemActions.createUpdateStoreItem({
-      ref, entity: StoreItemEntity.equipment, mutation: SAVE_EQUIPMENT, isInput: true,
-      input: equipmentInput(row, {uid: row.uid, active: false}),
-    }));
+  onView(equipment: Equipment): void {
+    void this.router.navigate([equipment?.uid], {relativeTo: this.route, state: {equipment}});
   }
 
-  protected async create(): Promise<void> {
-    if (!this.canManage()) return;
-    const saved = await this.dialog.open<boolean, EquipmentAddData>({component: EquipmentAddComponent, data: {}, width: '640px'});
-    if (saved) { this.page.set(1); this.syncUrl(); this.load(); }
+  private archive(equipment: Equipment): void {
+    this.notificationService
+      .confirmation({title: 'Archive equipment?', message: `${equipment?.name || 'This equipment'} will be hidden from pickers but kept for history.`})
+      .then(({isConfirmed}) => {
+        if (!isConfirmed) return;
+        this.store.dispatch(
+          StoreItemActions.createUpdateStoreItem({
+            mutation: SAVE_EQUIPMENT,
+            input: toEquipmentInput(equipment, {active: false}),
+            entity: this.storeEntity,
+            isInput: true,
+          }),
+        );
+      });
   }
 }

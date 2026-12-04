@@ -1,4 +1,5 @@
-import {Currency,Equipment} from '../../shared/domain/interfaces';
+import {Currency} from '../../store/entities/currency/currency.model';
+import {Equipment} from '../../store/entities/equipment/equipment.model';
 // Fictional fixtures imported only by the development-only lazy preview.
 const audit={createdAt:'2026-10-01T08:00:00Z',updatedAt:'2026-10-01T08:00:00Z',createdByName:null,updatedByName:null,archivedAt:null};
 export const PREVIEW_CURRENCIES:Currency[]=[

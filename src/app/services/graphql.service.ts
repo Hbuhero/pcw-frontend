@@ -1,7 +1,6 @@
 import {Injectable} from "@angular/core";
 import {Apollo} from "apollo-angular";
-import { HttpHeaders } from "@angular/common/http";
-import {firstValueFrom, lastValueFrom} from "rxjs";
+import {firstValueFrom} from "rxjs";
 import {catchError, map} from "rxjs/operators";
 
 
@@ -17,9 +16,6 @@ export class GraphqlService {
     private apollo: Apollo,
   ) {
   }
-
-
-
   async query(
     options: {
       query: any,
@@ -32,7 +28,7 @@ export class GraphqlService {
   ): Promise<any> {
     // Set default namespace and check if environment is activated to enable namespace usage
     let segment = 'default';
-    return lastValueFrom(this.apollo.use(segment).query({
+    return firstValueFrom(this.apollo.use(segment).query({
       query: options.query,
       variables: options.variables,
       fetchPolicy,
@@ -50,7 +46,8 @@ export class GraphqlService {
     fetchPolicy: any = 'network-only',
     errorPolicy: any = 'all'
   ) {
-    let segment = 'default';    // Set default namespace and check if environment is activated to enable namespace usage
+    // Set default namespace and check if environment is activated to enable namespace usage
+    let segment = 'default';
     return this.apollo.use(segment).query({
       query: options.query,
       variables: options.variables,
@@ -97,14 +94,6 @@ export class GraphqlService {
         }
         throw new Error(e);
       }));
-  }
-
-  subscribe(options: { query: any; variables?: Record<string, unknown> }) {
-    const segment = 'default';
-    return this.apollo.use(segment).subscribe({
-      query: options.query,
-      variables: options.variables
-    });
   }
 
 }

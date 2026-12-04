@@ -37,12 +37,6 @@
         (retry)="legacyState.set('ready')" (rowPreview)="eventMessage.set('Opened fixture equipment ' + $event.code)"/>
       <p class="hint" role="status">{{ eventMessage() }}</p>
     }
-    @case ('register') {
-      <div class="toolbar"><h2>Equipment register form</h2>
-        <button mat-stroked-button type="button" (click)="busy.set(!busy())">{{ busy() ? 'End busy preview' : 'Preview busy state' }}</button>
-        <button mat-stroked-button type="button" (click)="serverError.set(serverError() ? null : 'Preview conflict: this record changed elsewhere. Your entries are retained; reload or review before resubmitting.')">Toggle supplied error</button></div>
-      <section class="card"><pcw-equipment-form [currencies]="currencies" [readonly]="readonly()" [busy]="busy()" [serverError]="serverError()" (submitted)="equipmentPayload($event)"/></section>
-    }
     @case ('primitives') {
       <div class="counters">
         <app-counter-card label="Active rentals" value="12" sub="3 ending this week"/>

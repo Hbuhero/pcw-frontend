@@ -1,12 +1,17 @@
-<app-modal-header [title]="data.record ? 'Edit operator' : 'Add operator'"/>
-<mat-dialog-content>
+<app-modal-header
+  (closeModal)="closeModal()"
+  [title]="title"
+></app-modal-header>
+<div class="p-4">
   <main-dynamic-form
+    (submit)="submitForm($event)"
+    [confirmFirst]="true"
     [fields]="fields"
     [form]="form"
-    [loading]="saving()"
-    [showCancel]="true"
-    [saveText]="data.record ? 'Save changes' : 'Create record'"
-    cancelText="Cancel"
-    (submit)="save($event)"
-    (closeForm)="close()"/>
-</mat-dialog-content>
+    [loading]="saveLoading"
+    [showRequiredTitle]="false"
+    class="py-5"
+    confirmMessage="You are about to save your data. Do you want to continue?"
+    loadingMessage="Operation in progress, please wait..."
+  ></main-dynamic-form>
+</div>

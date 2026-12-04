@@ -1,100 +1,97 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal, viewChild} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {Component, inject, OnInit} from '@angular/core';
+import {FormGroup, Validators} from '@angular/forms';
 import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from '@angular/material/dialog';
-import {MatButtonModule} from '@angular/material/button';
 import {Store} from '@ngrx/store';
-import {Actions} from '@ngrx/effects';
-import {ModalHeaderComponent} from '../../../../shared/components/modal-header/modal-header.component';
-import {EquipmentFormComponent} from '../../../../shared/domain/forms/equipment-form/equipment-form.component';
-import {CurrencyCatalogueService} from '../../../../shared/domain/currency-catalogue.service';
-import {Currency, EquipmentInput} from '../../../../shared/domain/interfaces';
-import {DialogCloseGuard} from '../../../../shared/helpers/dialog-close';
-import {DialogService} from '../../../../services/dialog.service';
-import {AccessService} from '../../../../services/access.service';
+import {SharedModule} from '../../../../shared/shared.module';
+import {DynamicFormService} from '../../../../shared/components/dynamic-forms-components/dynamic-form.service';
+import {FieldConfig, FieldType} from '../../../../shared/components/dynamic-forms-components/field.interface';
 import {AppState} from '../../../../store';
-import {isFailure, settled, StoreItemActions} from '../../../../store/entities/store-item/store-item.actions';
-import {newRequestRef, StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
-import {SAVE_EQUIPMENT} from '../../../../store/entities/registers/registers.graphql';
-import {EquipmentDraft} from '../../../../store/entities/equipment/equipment.model';
+import {StoreItemActions} from '../../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
+import {SAVE_EQUIPMENT} from '../../../../store/entities/equipment/equipment.graphql';
+import {Equipment, EquipmentInput, toEquipmentInput} from '../../../../store/entities/equipment/equipment.model';
+import {map} from 'rxjs/operators';
+import {GraphqlService} from '../../../../services/graphql.service';
+import {fetchCurrencies, toCurrencyOptions} from '../../../../store/entities/currency/currency.model';
 
-export interface EquipmentAddData { record?: Record<string, unknown> & {uid: string}; }
-
-function currencyCode(value: unknown): string | null {
-  return typeof value === 'string' ? value.trim() || null : (value as Currency | null)?.code || null;
+export interface EquipmentAddDialogData {
+  equipment?: Equipment;
+  entity: StoreItemEntity;
 }
 
-/** The EquipmentInput for a record and the changes to it; the list and detail pages archive through it too. */
-export function equipmentInput(value: Record<string, unknown> | Partial<EquipmentDraft>, changes: Record<string, unknown> = {}): Record<string, unknown> {
-  const v = value as Record<string, unknown>;
-  const text = (key: string) => String(v[key] ?? '').trim();
-  return {
-    code: text('code'), name: text('name'), description: text('description'),
-    dailyRate: v['dailyRate'] === null || v['dailyRate'] === '' || v['dailyRate'] === undefined ? null : text('dailyRate'),
-    currency: currencyCode(v['currency']), ...changes,
-  };
-}
-
-/**
- * Create or edit equipment. The record is optional: passing one opens an edit, omitting it creates.
- * Closing with unsaved input asks first. The save goes through the store (StoreItemEffects): the dialog
- * closes on its own request's outcome, and a failure is toasted by the effect while the form stays open.
- */
 @Component({
   selector: 'equipment-add',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, ModalHeaderComponent, EquipmentFormComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatDialogModule, SharedModule],
   templateUrl: './equipment-add.component.html',
-  styleUrl: './equipment-add.component.scss',
 })
-export class EquipmentAddComponent implements DialogCloseGuard, OnInit {
-  protected readonly data = inject<EquipmentAddData>(MAT_DIALOG_DATA, {optional: true}) ?? {};
-  private readonly ref = inject(MatDialogRef<EquipmentAddComponent, boolean>);
-  private readonly dialog = inject(DialogService);
-  private readonly store = inject(Store<AppState>);
-  private readonly actions$ = inject(Actions);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly access = inject(AccessService);
-  private readonly catalogue = inject(CurrencyCatalogueService);
-  private readonly editor = viewChild(EquipmentFormComponent);
-  protected readonly initialValue = (this.data.record ?? null) as EquipmentInput | null;
-  protected readonly currencies = signal<Currency[]>([]);
-  protected readonly currenciesLoading = signal(true);
-  protected readonly currencyError = signal<string | null>(null);
-  protected readonly saving = signal(false);
+export class EquipmentAddComponent implements OnInit {
+  private readonly dialogRef = inject(MatDialogRef<EquipmentAddComponent>);
+  private readonly dynamicFormService = inject(DynamicFormService);
+  private readonly store: Store<AppState> = inject(Store<AppState>);
+  private readonly data: EquipmentAddDialogData = inject(MAT_DIALOG_DATA);
+  private readonly graphql = inject(GraphqlService);
 
-  ngOnInit(): void { void this.loadCurrencies(); }
+  saveLoading = false;
+  form!: FormGroup;
+  fields: FieldConfig[] = this.formFields();
+  title = '';
 
-  protected async loadCurrencies(): Promise<void> {
-    this.currenciesLoading.set(true); this.currencyError.set(null);
-    try {
-      await this.access.ensureLoaded();
-      if (!this.access.can('can_view_currencies')) throw new Error('Currency view access is required to select an equipment currency.');
-      this.currencies.set(await this.catalogue.list());
-    } catch (error) { this.currencyError.set((error as Error).message); }
-    finally { this.currenciesLoading.set(false); }
+  ngOnInit(): void {
+    const equipment = this.data.equipment;
+    this.title = `${equipment?.uid ? 'Edit' : 'Add'} Equipment`;
+    this.form = this.dynamicFormService.createControl(this.fields, {
+      code: equipment?.code ?? '',
+      name: equipment?.name ?? '',
+      dailyRate: equipment?.dailyRate ?? '',
+      currency: equipment?.currency ?? null,
+      description: equipment?.description ?? '',
+    });
   }
 
-  canClose = async (): Promise<boolean> => {
-    if (this.saving()) return false;
-    return !this.editor()?.isDirty() || this.dialog.confirmation({
-      title: this.data.record ? 'Discard changes?' : 'Discard new equipment?',
-      message: 'Your unsaved details will be lost.', confirmLabel: 'Discard', tone: 'amber'});
-  };
+  submitForm(value: EquipmentInput): void {
+    this.saveLoading = true;
+    this.store.dispatch(
+      StoreItemActions.createUpdateStoreItem({
+        mutation: SAVE_EQUIPMENT,
+        input: toEquipmentInput({...value, uid: this.data.equipment?.uid} as Equipment),
+        entity: this.data.entity,
+        isInput: true,
+      }),
+    );
+  }
 
-  protected async close(): Promise<void> { if (await this.canClose()) this.ref.close(); }
+  closeModal(): void {
+    this.dialogRef.close();
+  }
 
-  protected save(draft: EquipmentDraft): void {
-    if (this.saving() || this.currencyError()) return;
-    this.saving.set(true);
-    const ref = newRequestRef();
-    settled(this.actions$, ref).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(outcome => {
-      this.saving.set(false);
-      if (!isFailure(outcome)) this.ref.close(true);
-    });
-    this.store.dispatch(StoreItemActions.createUpdateStoreItem({
-      ref, entity: StoreItemEntity.equipment, mutation: SAVE_EQUIPMENT, isInput: true,
-      input: equipmentInput(draft, this.data.record ? {uid: this.data.record.uid} : {}),
-    }));
+  private formFields(): FieldConfig[] {
+    const required = [{message: 'Field is required', validator: Validators.required, name: 'required'}];
+    return [
+      {type: FieldType.input, inputType: 'text', label: 'Equipment Code', key: 'code', validations: required, rowClass: 'col-span-12 md:col-span-6'},
+      {type: FieldType.input, inputType: 'text', label: 'Equipment Name', key: 'name', validations: required, rowClass: 'col-span-12 md:col-span-6'},
+      {
+        type: FieldType.input,
+        inputType: 'text',
+        label: 'Daily Rate',
+        key: 'dailyRate',
+        hint: 'Exact amount, up to two decimal places.',
+        validations: [
+          ...required,
+          {message: 'Use a number with up to two decimal places', validator: Validators.pattern(/^\d[\d,]*(\.\d{1,2})?$/), name: 'pattern'},
+        ],
+        rowClass: 'col-span-12 md:col-span-6',
+      },
+      {
+        type: FieldType.select,
+        label: 'Currency',
+        key: 'currency',
+        options: fetchCurrencies(this.graphql).pipe(map((currencies) => toCurrencyOptions(currencies, this.data.equipment?.currency))),
+        validations: required,
+        rowClass: 'col-span-12 md:col-span-6',
+      },
+      {type: FieldType.textarea, label: 'Description', key: 'description', rowClass: 'col-span-12'},
+      {type: FieldType.button, label: 'Save', rowClass: 'col-span-12'},
+    ];
   }
 }

@@ -11,7 +11,9 @@ import {CreateRentalDraft, RentalCustomerChoice, RentalDetailPreview, RentalEqui
 import {
   CANCEL_RENTAL, END_RENTAL, EQUIPMENT_CHOICES, EXTEND_RENTAL, RELEASE_HIRE_PERIOD, RENTAL_DETAIL, RENTAL_PAGE, RENTAL_SUMMARY, RETURN_RENTAL_ITEM, SAVE_RENTAL,
 } from '../../../store/entities/rental/rental.graphql';
-import {CURRENCY_CHOICES, CUSTOMER_CHOICES, EQUIPMENT_CHOICE, EQUIPMENT_CHOICE_PAGE, QUICK_CUSTOMER} from '../../../store/entities/registers/registers.graphql';
+import {CUSTOMER_CHOICES, QUICK_CUSTOMER} from '../../../store/entities/customer/customer.graphql';
+import {EQUIPMENT_CHOICE, EQUIPMENT_CHOICE_PAGE} from '../../../store/entities/equipment/equipment.graphql';
+import {CURRENCY_CHOICES} from '../../../store/entities/currency/currency.graphql';
 import {ApiService} from '../../../services/api.service';
 import {AccessService} from '../../../services/access.service';
 import {WorkLogService} from './work-log.service';

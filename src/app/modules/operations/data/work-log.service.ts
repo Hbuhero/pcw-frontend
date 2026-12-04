@@ -13,7 +13,7 @@ import {
   BREAKDOWN_DETAIL, DAILY_SUMMARY, HIRE_PERIODS, INCIDENT_PAGE, INCIDENT_SUMMARY, INTERRUPTED_DAYS, MISSING_PAGE, REPLACE_BROKEN_EQUIPMENT,
   REPORT_BREAKDOWN, RESOLVE_BREAKDOWN, SAVE_WORK_DAY, SAVE_WORK_ENTRY, UPDATE_BREAKDOWN, VOID_WORK_ENTRY, WORK_DAY, WORK_EXPORT, WORK_PAGE,
 } from '../../../store/entities/work-log/work-log.graphql';
-import {OPERATOR_CHOICES} from '../../../store/entities/registers/registers.graphql';
+import {OPERATOR_CHOICES} from '../../../store/entities/operator/operator.graphql';
 import {ApiService} from '../../../services/api.service';
 import {AccessService} from '../../../services/access.service';
 import {assignmentCoversDate, businessTimestamp, darDate} from '../../../shared/domain/operational-date';

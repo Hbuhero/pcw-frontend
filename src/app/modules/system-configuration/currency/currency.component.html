@@ -1,0 +1,28 @@
+<app-shared-layout
+  [Analysis]="title"
+  subtitle="Reference currencies used by rates, rentals, and cash accounts."
+  addButtonName="Add currency"
+  [addPermission]="addPermission"
+  [useBackButton]="false"
+  [viewDetails]="false"
+  animationSize="full"
+  (addItem)="onAdd()">
+  <div ngProjectAs="primary-panel">
+    <app-data-table-pageable
+      (btnClicked)="btnClicked($event)"
+      (rowClicked)="onAdd($event)"
+      [deleteAction]="deleteAction"
+      [filters]="filters"
+      [mapFunction]="mapFunction"
+      [query]="query"
+      [searchDto]="searchDto"
+      [searchFields]="searchFields"
+      [storeEntity]="storeEntity"
+      [tableActions]="tableActions"
+      [tableColumns]="tableColumns"
+      [upsertAction]="upsertAction">
+      <ng-template #actions let-data="data"></ng-template>
+    </app-data-table-pageable>
+  </div>
+  <div ngProjectAs="secondary-panel"></div>
+</app-shared-layout>

@@ -1,3 +1,0 @@
-:host { display:block; max-width:960px; } form { display:grid; gap:12px; } .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
-.hint { color:var(--color-text-secondary); margin:0; } .server-error { color:var(--color-danger); margin:0; }
-.actions { display:flex; gap:8px; } @media(max-width:767px) { .fields { grid-template-columns:minmax(0,1fr); } }

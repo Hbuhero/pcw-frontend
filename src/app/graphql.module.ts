@@ -11,6 +11,24 @@ import { getMainDefinition } from '@apollo/client/utilities';
 import { split } from '@apollo/client/link/core';
 import { ApolloLink } from '@apollo/client/link/core';
 import { StorageService } from './services/storage.service';
+import { Router } from '@angular/router';
+
+/** 8015 finish sign-in, 8016 accept the updated terms: the session must complete a step first. */
+const SESSION_GATE_CODES = new Set([8015, 8016]);
+
+/**
+ * Follows a session gate from any operation's envelope to the completion screen, so no screen has to:
+ * an administrator can require a new password or two-factor while someone is working.
+ */
+function sessionGateLink(router: Router): ApolloLink {
+  return new ApolloLink((operation, forward) => forward(operation).map((response) => {
+    const result: any = response?.data ? Object.values(response.data)[0] : null;
+    if (SESSION_GATE_CODES.has(result?.code) && !router.url.startsWith('/auth/complete')) {
+      void router.navigateByUrl('/auth/complete');
+    }
+    return response;
+  }));
+}
 
 const uri = environment.SERVER_URL + '/graphql';
 const wsUrl = environment.SERVER_WS_URL
@@ -20,6 +38,7 @@ const wsUrl = environment.SERVER_WS_URL
     provideApollo(() => {
       const httpLink = inject(HttpLink);
       const storageService = inject(StorageService);
+      const router = inject(Router);
       const authLink = setContext(() => {
         const token = storageService.get('currentClient');
         const headers = token
@@ -50,7 +69,7 @@ const wsUrl = environment.SERVER_WS_URL
         httpLink.create({ uri })
       );
       return {
-        link: ApolloLink.from([authLink, splitLink]),
+        link: ApolloLink.from([authLink, sessionGateLink(router), splitLink]),
         cache: new InMemoryCache({
           addTypename: false
         }),

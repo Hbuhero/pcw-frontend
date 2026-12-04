@@ -9,10 +9,8 @@ import {SearchFieldComponent} from '../../../shared/components/search-field/sear
 import {StatusChipComponent} from '../../../shared/components/status-chip/status-chip.component';
 import {CounterCardComponent} from '../../../shared/components/counter-card/counter-card.component';
 import {EmptyDataComponent} from '../../../shared/components/empty-data/empty-data.component';
-import {EquipmentFormComponent} from '../../../shared/domain/forms/equipment-form/equipment-form.component';
 import {PreviewRoleService} from '../preview-role.service';
-import {Equipment} from '../../../shared/domain/interfaces';
-import {EquipmentDraft} from '../../../store/entities/equipment/equipment.model';
+import {Equipment} from '../../../store/entities/equipment/equipment.model';
 import {SharedModule} from '../../../shared/shared.module';
 import {DialogService} from '../../../services/dialog.service';
 import {TableConfiguration} from '../../../shared/components/paginated-table/paginated-data-table/paginated-table-configuration.model';
@@ -27,7 +25,7 @@ export const previewLeaveGuard: CanDeactivateFn<ComponentPreviewComponent> = com
 @Component({
   selector: 'pcw-component-preview', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, MatButtonToggleModule, MatTabsModule, DataTableComponent, SearchFieldComponent, StatusChipComponent,
-    CounterCardComponent, EmptyDataComponent, EquipmentFormComponent, SharedModule],
+    CounterCardComponent, EmptyDataComponent, SharedModule],
   templateUrl: './component-preview.component.html',
   styleUrl: './component-preview.component.scss',
 })
@@ -40,9 +38,8 @@ export class ComponentPreviewComponent {
   readonly sort = signal<TableSort>({key: 'code', direction: 'asc'}); readonly selected = signal<Array<string | number>>([]);
   readonly eventMessage = signal('Selection and row actions are independent.'); readonly payload = signal('');
   readonly busy = signal(false); readonly serverError = signal<string | null>(null);
-  private readonly register = viewChild(EquipmentFormComponent);
   readonly equipment = PREVIEW_EQUIPMENT;
-  readonly views = [{key: 'table', label: 'Data table'}, {key: 'legacy-table', label: 'Paginated table'}, {key: 'register', label: 'Register form'},
+  readonly views = [{key: 'table', label: 'Data table'}, {key: 'legacy-table', label: 'Paginated table'},
     {key: 'primitives', label: 'Primitives'}];
   readonly legacyState = signal('ready');
   readonly legacyStates = [{value: 'ready', label: 'Ready'}, {value: 'loading', label: 'Loading'}, {value: 'empty', label: 'Empty'},
@@ -72,7 +69,6 @@ export class ComponentPreviewComponent {
   search(value: string): void { this.query.set(value || ''); this.page.set(1); }
   sortTable(value: TableSort): void { this.sort.set(value); this.page.set(1); this.eventMessage.set('Sort intent: ' + value.key + ' ' + value.direction); }
   openEquipment(equipment: Equipment): void { this.eventMessage.set('Opened ' + equipment.code); }
-  equipmentPayload(value: EquipmentDraft): void { this.payload.set(JSON.stringify(value, null, 2)); }
   async openDialog(): Promise<void> {
     const phone = await this.dialog.open<string>({component: PreviewDialogComponent, width: '480px'});
     this.eventMessage.set(phone ? `Dialog closed with ${phone}.` : 'Dialog dismissed.');
@@ -81,7 +77,7 @@ export class ComponentPreviewComponent {
     const accepted = await this.dialog.confirmation({title: 'Discard preview changes?', message: 'This only demonstrates a confirmation. No records will be changed.', tone: 'rose', confirmLabel: 'Discard preview'});
     this.eventMessage.set(accepted ? 'Preview confirmation accepted. No changes were saved.' : 'Preview confirmation cancelled.');
   }
-  isDirty(): boolean { return !!this.register()?.isDirty(); }
+  isDirty(): boolean { return false; }
   canLeave(): Promise<boolean> | boolean {
     return !this.isDirty() || this.dialog.confirmation({title: 'Leave unsaved preview?', message: 'These local entries have not been saved and will be discarded.', confirmLabel: 'Leave preview'});
   }

@@ -28,7 +28,7 @@ import {
 } from "rxjs";
 import {TableColumn, TableColumnType, TableFilter} from "../../../interfaces/table.interface";
 import {Option} from "../../dynamic-forms-components/field.interface";
-import {Apollo} from "apollo-angular";
+import {GraphqlService} from "../../../../services/graphql.service";
 import {DocumentNode} from "@apollo/client/core";
 import {ExcelService} from "../../../../services/excel/excel.service";
 import {Action, Store} from "@ngrx/store";
@@ -100,7 +100,7 @@ export class DataTablePageableComponent implements OnInit, OnDestroy, OnChanges 
   timerRunning: boolean;
   private dataRequestSub?: Subscription;
   private readonly store = inject(Store<AppState>);
-  private readonly apollo = inject(Apollo);
+  private readonly graphqlService = inject(GraphqlService);
   private readonly notify = inject(NotificationService);
   private readonly excel = inject(ExcelService);
   private readonly actions$ = inject(Actions);
@@ -319,10 +319,9 @@ export class DataTablePageableComponent implements OnInit, OnDestroy, OnChanges 
         : this.searchDto,
     };
 
-    return this.apollo
-      .query({
+    return this.graphqlService
+      .queryObservable({
         query: _.cloneDeep(this.query),
-        fetchPolicy: 'network-only',
         variables,
       })
       .pipe(
@@ -425,13 +424,10 @@ export class DataTablePageableComponent implements OnInit, OnDestroy, OnChanges 
           pageNumber,
           itemsPerPage: backendPageSize,
         };
-        return firstValueFrom(
-          this.apollo.query({
-            query: _.cloneDeep(this.query),
-            fetchPolicy: 'network-only',
-            variables: pageVariables,
-          }),
-        );
+        return this.graphqlService.query({
+          query: _.cloneDeep(this.query),
+          variables: pageVariables,
+        });
       },
     );
 

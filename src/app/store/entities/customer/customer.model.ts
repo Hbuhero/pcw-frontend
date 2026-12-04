@@ -1,19 +1,13 @@
 import {SearchFieldsDtoInput, SearchOperationType} from '../../../shared/interfaces/global-interfaces';
+import {BaseEntityResponse} from '../../base.entity';
 
-export interface Customer {
-  id?: string;
-  uid?: string;
+export interface Customer extends BaseEntityResponse {
   name?: string;
   phone?: string;
   email?: string;
   address?: string;
   identificationReference?: string;
   tin?: string;
-  active?: boolean;
-  createdAt?: string;
-  updatedAt?: string;
-  createdByName?: string;
-  updatedByName?: string;
 }
 
 export interface CustomerInput {

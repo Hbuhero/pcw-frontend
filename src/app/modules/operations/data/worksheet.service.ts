@@ -1,7 +1,7 @@
 import {Injectable, inject} from '@angular/core';
 import {ApiService} from '../../../services/api.service';
 import {SAVE_WORKSHEET_CELLS, WORKSHEET, WORKSHEET_COMMANDS, WORKSHEET_RENTALS} from '../../../store/entities/worksheet/worksheet.graphql';
-import {EQUIPMENT_CHOICE_PAGE} from '../../../store/entities/registers/registers.graphql';
+import {EQUIPMENT_CHOICE_PAGE} from '../../../store/entities/equipment/equipment.graphql';
 import {DayMark, EquipmentChoice, RentalChoice, SheetDraft, Worksheet} from '../../../shared/domain/worksheet.model';
 
 type Raw<T> = {[K in keyof T]: T[K] extends number | null ? string | number | null : T[K] extends Array<infer U> ? Array<Raw<U>> : T[K]};

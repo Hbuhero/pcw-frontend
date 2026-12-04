@@ -1,91 +1,101 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal} from '@angular/core';
-import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
+import {Component, inject, OnInit} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {Location} from '@angular/common';
 import {ActivatedRoute} from '@angular/router';
-import {MatButtonModule} from '@angular/material/button';
 import {Store} from '@ngrx/store';
-import {Actions} from '@ngrx/effects';
+import {SharedModule} from '../../../../shared/shared.module';
 import {AccessService} from '../../../../services/access.service';
-import {DialogService} from '../../../../services/dialog.service';
+import {NotificationService} from '../../../../services/notification.service';
+import {SettingsService} from '../../../../services/settings.service';
 import {AppState} from '../../../../store';
-import {isFailure, settled, StoreItemActions} from '../../../../store/entities/store-item/store-item.actions';
-import {newRequestRef, StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
+import {StoreItemActions} from '../../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
 import {selectFilterStoreItem} from '../../../../store/entities/store-item/store-item.selectors';
-import {OPERATOR_DETAIL, SAVE_OPERATOR} from '../../../../store/entities/registers/registers.graphql';
-import {OperatorAddComponent, OperatorAddData, operatorInput} from '../operator-add/operator-add.component';
+import {OPERATOR_DETAIL, SAVE_OPERATOR} from '../../../../store/entities/operator/operator.graphql';
+import {Operator, toOperatorInput} from '../../../../store/entities/operator/operator.model';
+import {OperatorAddComponent, OperatorAddDialogData} from '../operator-add/operator-add.component';
 
-type OperatorRow = Record<string, unknown> & {uid: string; name: string};
-
-const FIELDS: Array<{key: string; label: string}> = [
-  {key: 'name', label: 'Operator name'}, {key: 'phone', label: 'Phone'},
+const FIELDS: Array<{key: keyof Operator; label: string}> = [
+  {key: 'name', label: 'Operator name'},
+  {key: 'phone', label: 'Phone'},
 ];
 
+/** One operator, read from the store: a save anywhere (the edit dialog, the list) updates this page too. */
 @Component({
-  selector: 'specific-operator', standalone: true, imports: [MatButtonModule],
-  templateUrl: './specific-operator.component.html', styleUrl: './specific-operator.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'specific-operator',
+  standalone: true,
+  imports: [SharedModule],
+  templateUrl: './specific-operator.component.html',
+  styleUrl: './specific-operator.component.scss',
 })
 export class SpecificOperatorComponent implements OnInit {
   private readonly uid = inject(ActivatedRoute).snapshot.paramMap.get('id') || '';
-  private readonly actions$ = inject(Actions);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly location = inject(Location);
-  private readonly dialog = inject(DialogService);
-  private readonly store = inject(Store<AppState>);
+  private readonly settingsService = inject(SettingsService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly store: Store<AppState> = inject(Store<AppState>);
   protected readonly access = inject(AccessService);
-  /** The record as the store holds it: a save anywhere (the edit dialog, the list) updates this page too. */
-  protected readonly row = toSignal(this.store.select(selectFilterStoreItem(StoreItemEntity.operator, {uid: this.uid})), {initialValue: undefined as OperatorRow | undefined});
-  protected readonly loading = signal(true); protected readonly error = signal<string | null>(null);
-  protected readonly saving = signal(false);
+  protected readonly storeEntity = StoreItemEntity.operator;
+  protected readonly record = toSignal(this.store.select(selectFilterStoreItem(this.storeEntity, {uid: this.uid})), {initialValue: undefined});
   protected readonly fields = FIELDS;
+  managePermission: string[] = ['can_manage_operators'];
 
-  ngOnInit(): void { void this.init(); }
+  ngOnInit(): void {
+    void this.init();
+  }
+
   private async init(): Promise<void> {
     await this.access.ensureLoaded();
-    if (this.canView()) this.load(); else this.loading.set(false);
+    if (this.canView()) this.load();
   }
-  protected canView(): boolean { return this.access.can('can_view_operators'); }
-  protected canManage(): boolean { return this.access.can('can_manage_operators'); }
-  protected inactive(): boolean { const r = this.row(); return r?.['active'] === false || !!r?.['deactivatedAt']; }
 
-  /** Read the record into the store (upserted, so the list's page is left alone). */
-  protected load(): void {
-    this.loading.set(true); this.error.set(null);
-    const ref = newRequestRef();
-    settled(this.actions$, ref).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(outcome => {
-      this.loading.set(false);
-      if (isFailure(outcome)) this.error.set(outcome.message);
-      else if (!this.row()) this.error.set('This record could not be found.');
-    });
+  canView(): boolean {
+    return this.access.can('can_view_operators');
+  }
+
+  get operator(): Operator | undefined {
+    return this.record() as Operator | undefined;
+  }
+
+  load(): void {
     this.store.dispatch(StoreItemActions.getStoreItems({
-      ref, entity: StoreItemEntity.operator, query: OPERATOR_DETAIL,
-      filtering: {uid: this.uid}, isNotFiltering: true, useUpsert: true,
+      query: OPERATOR_DETAIL,
+      entity: this.storeEntity,
+      filtering: {uid: this.uid},
+      isNotFiltering: true,
+      useUpsert: true,
     }));
   }
 
-  protected back(): void { this.location.back(); }
-
-  protected async edit(): Promise<void> {
-    const record = this.row(); if (!record || !this.canManage()) return;
-    // No reload afterwards: the dialog's save upserts the record, and `row` follows the store.
-    await this.dialog.open<boolean, OperatorAddData>({component: OperatorAddComponent, data: {record}, width: '640px'});
+  back(): void {
+    this.location.back();
   }
 
-  protected async archive(): Promise<void> {
-    const record = this.row();
-    if (!record || !this.canManage() || this.saving() || this.inactive()) return;
-    const approved = await this.dialog.confirmation({title: 'Deactivate operator?',
-      message: 'Existing rentals and work history must keep their references. The server will reject an unsafe change.',
-      confirmLabel: 'Deactivate'});
-    if (!approved) return;
-    this.saving.set(true);
-    const ref = newRequestRef();
-    settled(this.actions$, ref).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.saving.set(false));
-    this.store.dispatch(StoreItemActions.createUpdateStoreItem({
-      ref, entity: StoreItemEntity.operator, mutation: SAVE_OPERATOR, isInput: true,
-      input: operatorInput(record, {uid: record.uid, active: false}),
-    }));
+  edit(): void {
+    this.settingsService.openDialogModal({
+      component: OperatorAddComponent,
+      width: '640px',
+      data: {operator: this.operator, entity: this.storeEntity} as OperatorAddDialogData,
+    });
   }
 
-  protected display(value: unknown): string { return value === null || value === undefined || value === '' ? '—' : String(value); }
+  deactivate(): void {
+    const operator = this.operator;
+    if (!operator) return;
+    this.notificationService
+      .confirmation({title: 'Deactivate operator?', message: `${operator.name || 'This operator'} will no longer be offered for new assignments; past work keeps the name.`})
+      .then(({isConfirmed}) => {
+        if (!isConfirmed) return;
+        this.store.dispatch(StoreItemActions.createUpdateStoreItem({
+          mutation: SAVE_OPERATOR,
+          input: toOperatorInput(operator, {active: false}),
+          entity: this.storeEntity,
+          isInput: true,
+        }));
+      });
+  }
+
+  display(value: unknown): string {
+    return value === null || value === undefined || value === '' ? '—' : String(value);
+  }
 }

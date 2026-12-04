@@ -1,8 +1,0 @@
-.body { display:grid; gap:16px; }
-.muted { color:var(--color-text-secondary); }
-.success { margin:0; color:var(--color-success); }
-.unavailable { display:grid; gap:4px; border-top:1px solid var(--color-border); padding-top:20px; }
-.unavailable h3 { margin:0; font-size:16px; font-weight:600; }
-.unavailable p { margin:0 0 12px; color:var(--color-text-secondary); font-size:13px; }
-.unavailable mat-form-field { width:100%; }
-.row { display:flex; flex-wrap:wrap; gap:10px; }
