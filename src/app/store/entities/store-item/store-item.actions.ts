@@ -1,7 +1,10 @@
 import { createActionGroup, emptyProps, props } from '@ngrx/store';
 import { Update } from '@ngrx/entity';
+import {Actions, ofType} from '@ngrx/effects';
+import {Observable} from 'rxjs';
+import {filter, take} from 'rxjs/operators';
 
-import {StoreItem, StoreItemDeleteInput, StoreItemEntity, StoreItemFiltering, StoreItemInput} from './store-item.model';
+import {StoreItem, StoreItemDeleteInput, StoreItemEntity, StoreItemFiltering, StoreItemInput, StoreItemOperation} from './store-item.model';
 
 export interface Pagination {
   number: number;
@@ -35,5 +38,33 @@ export const StoreItemActions = createActionGroup({
     'removeStoreItem': props<StoreItemDeleteInput>(),
     'GetStoreItems':  props<StoreItemFiltering>(),
     'GetStoreItemsMergeMap':  props<StoreItemFiltering>(),
+
+    // Outcomes of the effects actions, echoing the request's `ref`
+    'StoreItem Saved': props<{ entity: StoreItemEntity, storeItem: StoreItem | null, message: string, ref?: string }>(),
+    'StoreItem Removed': props<{ entity: StoreItemEntity, id: string, message: string, ref?: string }>(),
+    'StoreItems Loaded': props<{ entity: StoreItemEntity, count: number, ref?: string }>(),
+    'StoreItem Request Failed': props<{ entity: StoreItemEntity, operation: StoreItemOperation, message: string, code: number | null, ref?: string }>(),
   }
 });
+
+const outcomes = [
+  StoreItemActions.storeItemSaved, StoreItemActions.storeItemRemoved,
+  StoreItemActions.storeItemsLoaded, StoreItemActions.storeItemRequestFailed,
+] as const;
+
+export type StoreItemOutcome = ReturnType<(typeof outcomes)[number]>;
+
+/**
+ * The one outcome of the request dispatched with `ref`. Subscribe before dispatching.
+ *
+ *   const ref = newRequestRef();
+ *   settled(this.actions$, ref).subscribe(outcome => isFailure(outcome) ? … : …);
+ *   this.store.dispatch(StoreItemActions.createUpdateStoreItem({ref, …}));
+ */
+export function settled(actions$: Actions, ref: string): Observable<StoreItemOutcome> {
+  return actions$.pipe(ofType(...outcomes), filter(action => action.ref === ref), take(1));
+}
+
+export function isFailure(outcome: StoreItemOutcome): outcome is ReturnType<typeof StoreItemActions.storeItemRequestFailed> {
+  return outcome.type === StoreItemActions.storeItemRequestFailed.type;
+}

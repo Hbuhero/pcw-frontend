@@ -1,16 +1,15 @@
-import {REGISTER_DEFINITIONS} from '../../../shared/domain/registers';
-import {ReferenceApi} from '../../../shared/components/reference/reference-api.model';
-import {StoreItemEntity} from '../store-item/store-item.model';
-import {CustomerInput} from './customer.model';
+import gql from 'graphql-tag';
 
-/** How the register form serialises into the backend input. */
-export const CUSTOMER_API: ReferenceApi<CustomerInput> = {
-  entity: StoreItemEntity.customer,
-  definition: REGISTER_DEFINITIONS.customers,
-  toInput: value => ({
-    name: String(value['name'] ?? '').trim(), phone: String(value['phone'] ?? '').trim(),
-    email: String(value['email'] ?? '').trim(), address: String(value['address'] ?? '').trim(),
-    identificationReference: String(value['identificationReference'] ?? '').trim(),
-    tin: String(value['tin'] ?? '').trim(),
-  }),
-};
+export const CUSTOMER_FIELDS = `uid name phone email address identificationReference tin active createdAt updatedAt createdByName updatedByName`;
+
+export const CUSTOMER_PAGE = gql`query CustomerPage($searchDto:SearchDataDto!,$filtering:CustomerFilterInput) {
+  getCustomerPageable(searchDto:$searchDto,filters:$filtering) { status code message content { ${CUSTOMER_FIELDS} } page { number currentPageNumber itemsPerPage totalElements numberOfPages } }
+}`;
+
+export const CUSTOMER_DETAIL = gql`query CustomerDetail($uid:UUID!) {
+  getCustomer(uid:$uid) { status code message data { ${CUSTOMER_FIELDS} } }
+}`;
+
+export const SAVE_CUSTOMER = gql`mutation SaveCustomer($input:CustomerInput!) {
+  createUpdateCustomer(input:$input) { status code message data { ${CUSTOMER_FIELDS} } }
+}`;

@@ -9,7 +9,7 @@ import {AccountService} from '../../services/account.service';
 import {ApiService, errorMessage} from '../../services/api.service';
 import {AuthService} from '../../services/auth.service';
 import {ACCEPT_CONSENTS} from '../../store/entities/account/account.graphql';
-import {MfaSetupComponent} from '../../layout/account/mfa-setup/mfa-setup.component';
+import {MfaSetupComponent} from '../../modules/account/components/mfa-setup/mfa-setup.component';
 import {GuestCardComponent} from '../guest-card/guest-card.component';
 
 type Step = 'password' | 'mfa' | 'consents' | 'done';

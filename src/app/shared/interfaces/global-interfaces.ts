@@ -142,16 +142,6 @@ export interface PageMetadataObject {
   totalElements?: number;
 }
 
-export interface PageResult {
-  number: number;
-  hasNextPage: boolean;
-  hasPreviousPage: boolean;
-  nextPageNumber: number;
-  previousPageNumber: number;
-  numberOfPages: number;
-  //totalItems: number;
-  totalElements: number;
-}
 
 export interface EnvInterface {
   production: boolean;
@@ -363,3 +353,94 @@ export const yesNoOptions = [
   { name: 'YES', value: true },
   { name: 'NO', value: false },
 ];
+
+// ---- NCC table and search types (shared/components/tables/data-table-pageable) ----
+
+export interface PageableParam {
+  itemsPerPage?: number;
+  pageNumber?: number;
+  sortBy?: string;
+  sortDirection?: string;
+  searchFields?: SearchFieldsDtoInput[];
+}
+
+export enum SearchCombinationType {
+  AND = 'AND',
+  OR = 'OR',
+}
+
+export interface SearchDataDtoInput {
+  pageableParam: PageableParam;
+  searchCombinationType?: SearchCombinationType;
+  searchFields?: SearchFieldsDtoInput[];
+}
+
+export const initializedPageableParameter = {
+  pageNumber: 1,
+  itemsPerPage: 10,
+  sortBy: 'id',
+  sortDirection: 'DESC',
+};
+
+export interface Sort {
+  orders: Order[];
+}
+
+export interface Pagination {
+  pageNumber: number;
+  pageSize: number;
+  sort?: Sort;
+}
+
+export interface Order {
+  direction?: string;
+  property?: string;
+}
+
+export interface PageResult<T> {
+  page: PageData;
+  content?: T[];
+  data?: T[];
+  first?: boolean;
+  hasContent?: boolean;
+  hasNext?: boolean;
+  hasPrevious?: boolean;
+  last?: boolean;
+  nextOrLastPageable?: Pagination;
+  nextPageable?: Pagination;
+  numberOfElements?: number;
+  pageable?: Pagination;
+  previousOrFirstPageable?: Pagination;
+  previousPageable?: Pagination;
+  size?: number;
+  sort?: Sort;
+  totalPages?: number;
+}
+
+export interface PageData {
+  currentPageNumber?: number;
+  hasNextPage?: boolean;
+  hasPreviousPage?: boolean;
+  nextPageNumber?: number;
+  numberOfPages?: number;
+  number?: number;
+  itemsPerPage?: number;
+  pagesNumberArray?: number[];
+  previousPageNumber?: number;
+  totalElements?: number;
+}
+
+export interface BtnActions {
+  id: string;
+  title: string;
+  permissions: string[];
+  description?: string;
+  icon?: string;
+  iconType?: IconTypeEnum;
+  customClass?: string;
+  success?: boolean;
+  loading?: boolean;
+  danger?: boolean;
+  showFunction?: (item: any) => boolean;
+  children?: BtnActions[];
+}

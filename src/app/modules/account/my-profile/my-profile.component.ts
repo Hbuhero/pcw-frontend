@@ -6,7 +6,7 @@ import {AccountService, PHOTO_MAX_MB, PHOTO_TYPES} from '../../../services/accou
 import {AccessService} from '../../../services/access.service';
 import {NotificationService} from '../../../services/notification.service';
 import {dateOnly} from '../../../shared/helpers/format';
-import {UserAvatarComponent} from '../../../layout/account/user-avatar/user-avatar.component';
+import {UserAvatarComponent} from '../../../shared/components/user-avatar/user-avatar.component';
 import {ChangePasswordComponent} from './change-password/change-password.component';
 import {ChangeEmailComponent} from './change-email/change-email.component';
 import {MyProfileFormComponent} from './my-profile-form/my-profile-form.component';

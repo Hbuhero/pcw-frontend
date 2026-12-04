@@ -11,6 +11,7 @@ import {QuillEditorComponent} from 'ngx-quill';
 
 import {MaterialModule} from './material-module/material.module';
 import {LoaderComponent} from './components/loader/loader.component';
+import {NoDataComponent} from './components/no-data/no-data.component';
 import {StatusChipComponent} from './components/status-chip/status-chip.component';
 import {ProgressBarComponent} from './components/progress-bar/progress-bar.component';
 import {EmptyDataComponent} from './components/empty-data/empty-data.component';
@@ -62,23 +63,41 @@ import {RelativeTimePipe} from './pipes/relative-time.pipe';
 import {SanitizePipe} from './pipes/sanitize.pipe';
 import {FindFirstDefaultPipe} from './pipes/find-first-default.pipe';
 import {ExcludeFirstDefaultOrFirstPipe} from './pipes/exclude-first-default-or-first.pipe';
+import {CamelCaseSpacePipe} from './pipes/camel-case-space.pipe';
+import {DataTablePageableComponent} from './components/tables/data-table-pageable/data-table-pageable.component';
+import {TableRowDetailsDialogComponent} from './components/tables/table-row-details-dialog/table-row-details-dialog.component';
+import {MainLayoutComponent} from './components/app-layout/main-layout/main-layout.component';
+import {SideBarComponent} from './components/app-layout/side-bar/side-bar.component';
+import {SharedLayoutComponent} from './components/app-layout/shared-layout/shared-layout.component';
+import {TopBannerComponent} from './components/app-layout/shared-layout/topbanner/top-banner.component';
+import {NotificationListComponent} from './components/app-layout/main-layout/notification-list/notification-list.component';
+import {UserAvatarComponent} from './components/user-avatar/user-avatar.component';
+import {StarRatingComponent} from './components/dynamic-forms-components/star-rating/star-rating.component';
 
 const PIPES = [
   SplitPipe, ValueIncludesPipe, ToFixedPipe, RoundPipe, ArrayToStringPipe, StrLimitPipe, StringWrappedInPipe,
   ReadDotPropertyPipe, ReplacePipe, CountPipe, LengthPipe, ObservablePipe, CamelToTitleCasePipe, StringBetweenPipe,
   TruncatePipe, SafeHtmlPipe, FormatNumberPipe, SearchPipe, DynamicPipe, SafeResourcePipe, IconTypePipe, PushPipe,
   ShortNumberPipe, CountingPipe, RemoveUnderScorePipe, RelativeTimePipe, StripHtmlPipe, SanitizePipe,
-  FindFirstDefaultPipe, ExcludeFirstDefaultOrFirstPipe,
+  FindFirstDefaultPipe, ExcludeFirstDefaultOrFirstPipe, CamelCaseSpacePipe,
 ];
 
 /** NCC's standalone building blocks, available to every component that imports SharedModule. */
 const COMPONENTS = [
-  LoaderComponent, StatusChipComponent, ProgressBarComponent, EmptyDataComponent, SaveAreaComponent, ModalHeaderComponent,
-  SearchFieldComponent, DataTableComponent,
+  LoaderComponent, NoDataComponent, StatusChipComponent, ProgressBarComponent, EmptyDataComponent, SaveAreaComponent, ModalHeaderComponent,
+  SearchFieldComponent, DataTableComponent, UserAvatarComponent,
 ];
 
 /** Kept infrastructure (NCC's dynamic forms and paginated table), declared here and shared with the app. */
 const declarations = [
+  MainLayoutComponent,
+  SideBarComponent,
+  SharedLayoutComponent,
+  TopBannerComponent,
+  NotificationListComponent,
+  DataTablePageableComponent,
+  TableRowDetailsDialogComponent,
+  StarRatingComponent,
   PaginatedDataTableComponent,
   RowActionsComponent,
   TableToolbarComponent,
@@ -127,6 +146,7 @@ const declarations = [
     FieldErrorPipe,
     FieldRequiredPipe,
     MaterialModule,
+    TranslateModule,
     NgxPermissionsModule,
     NgxPermissionsAllowStubModule,
     NgxPermissionsRestrictStubModule,

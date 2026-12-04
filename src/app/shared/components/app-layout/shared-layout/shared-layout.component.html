@@ -1,0 +1,56 @@
+<div class="shared-layout">
+  <app-top-banner (addClicked)="addItem.emit()"
+                  (addOtherClicked)="addOtherItem.emit()"
+                  (uploadClicked)="uploadItem.emit()"
+                  (onButtonMenuAction)="onButtonMenuAction($event)"
+                  *ngIf="!hideBreadcrumb"
+                  [addPermission]="addPermission"
+                  [addOtherPermission]="addOtherPermission"
+                  [uploadPermission]="uploadPermission"
+                  [hideAdd]="hideAdd"
+                  [hideOtherAdd]="hideOtherAdd"
+                  [topBannerClasses]="topBannerClasses"
+                  [title]="Analysis"
+                  [subtitle]="subtitle"
+                  [addButtonName]="addButtonName | concat | translate"
+                  [addOtherButtonName]="addOtherButtonName | concat | translate"
+                  [uploadButtonName]="uploadButtonName | concat | translate"
+                  [buttonIcon]="buttonIcon"
+                  [otherButtonIcon]="otherButtonIcon"
+                  [useDropdownOnCreate]="useDropdownOnCreate"
+                  [useBackButton]="useBackButton"
+                  [useRefreshButton]="useRefreshButton"
+                  [viewDetails]="viewDetails">
+    <ng-container ngProjectAs="moreActions"><ng-content select="moreActions"></ng-content></ng-container>
+  </app-top-banner>
+
+  <div class="shared-layout__summary no-print">
+    <ng-content select="summary"></ng-content>
+  </div>
+
+  <div class="shared-layout__panels">
+    <div [@tableSize]="viewDetails ? (smallForm ? 'eighty' : animationSize) : 'hundred'"
+         class="shared-layout__primary no-print">
+      <div class="page-container">
+        <ng-content select="primary-panel"></ng-content>
+      </div>
+    </div>
+
+    <div [@formSize]="viewDetails ? (smallForm ? 'twenty' : animationSize) : 'zero'"
+         class="shared-layout__secondary">
+      <div class="secondary-panel__head hide-on-print">
+        <span *ngIf="formTitle" class="secondary-panel__title">{{ formTitle | concat | translate }}</span>
+        <button mat-stroked-button type="button" (click)="closeForm()" class="close-button">
+          <mat-icon svgIcon="close"></mat-icon>
+          {{ 'Close' | concat | translate }}
+        </button>
+      </div>
+      <p *ngIf="loading" class="secondary-panel__saving">{{ 'Saving Data' | concat | translate }}</p>
+      <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+
+      <div class="page-container" [class.page-container--card]="secondaryWithStyle">
+        <ng-content select="secondary-panel"></ng-content>
+      </div>
+    </div>
+  </div>
+</div>

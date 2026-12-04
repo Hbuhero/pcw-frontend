@@ -1,0 +1,38 @@
+@if (!readonly && field && group) {
+  <div [formGroup]="group" class="star-rating-field">
+    @if (field.label) {
+      <label class="block text-sm font-medium text-gray-600 mb-1">
+        {{ field.label | concat | translate }}
+      </label>
+    }
+    <div class="flex items-center gap-1">
+      @for (star of stars; track star) {
+        <button
+          type="button"
+          class="star-btn"
+          (click)="setRating(star)"
+          [attr.aria-label]="'Rate ' + star">
+          <mat-icon [class.is-filled]="isFilled(star)">
+            {{ isFilled(star) ? 'star' : 'star_border' }}
+          </mat-icon>
+        </button>
+      }
+      @if (currentRating) {
+        <span class="text-sm text-gray-500 ml-1">{{ currentRating }}/{{ maxStars }}</span>
+      }
+    </div>
+  </div>
+} @else {
+  <div class="flex items-center gap-0.5">
+    @for (star of stars; track star) {
+      <mat-icon class="star-icon" [class.is-filled]="isFilled(star)">
+        {{ isFilled(star) ? 'star' : 'star_border' }}
+      </mat-icon>
+    }
+    @if (currentRating) {
+      <span class="text-sm text-gray-500 ml-1">{{ currentRating }}/{{ maxStars }}</span>
+    } @else {
+      <span class="text-sm text-gray-400">-</span>
+    }
+  </div>
+}

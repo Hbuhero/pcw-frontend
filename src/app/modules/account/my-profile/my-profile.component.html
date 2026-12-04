@@ -2,7 +2,7 @@
   <button type="button" class="photo" [disabled]="uploading()" (click)="picker.click()"
           [attr.aria-label]="profile()?.photo ? 'Change photo' : 'Add photo'"
           [title]="'PNG, JPEG or WebP, up to ' + maxMb + ' MB'">
-    <pcw-user-avatar [size]="96"/>
+    <user-avatar [size]="96"/>
     <span class="overlay" [class.busy]="uploading()">
       <mat-icon [svgIcon]="uploading() ? 'refresh' : 'camera'"/>
       <span>{{ uploading() ? 'Uploading…' : (profile()?.photo ? 'Change' : 'Add photo') }}</span>

@@ -94,6 +94,7 @@ export const reducer = createReducer(
     (state, action) => {
       let items = [...state[action?.entity]];
       let index = items?.findIndex(i => i?.id === action?.id);
+      if (index === -1) return state;
       items.splice(index, 1);
 
       let newState = { ...state }

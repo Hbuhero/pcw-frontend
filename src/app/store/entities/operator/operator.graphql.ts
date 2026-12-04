@@ -1,11 +1,3 @@
-import {REGISTER_DEFINITIONS} from '../../../shared/domain/registers';
-import {ReferenceApi} from '../../../shared/components/reference/reference-api.model';
-import {StoreItemEntity} from '../store-item/store-item.model';
-import {OperatorInput} from './operator.model';
-
-/** How the register form serialises into the backend input. */
-export const OPERATOR_API: ReferenceApi<OperatorInput> = {
-  entity: StoreItemEntity.operator,
-  definition: REGISTER_DEFINITIONS.operators,
-  toInput: value => ({name: String(value['name'] ?? '').trim(), phone: String(value['phone'] ?? '').trim()}),
-};
+// Operator-specific GraphQL documents live in store/entities/registers/registers.graphql.
+// This module is kept as a placeholder for future operator-only operations.
+export {};

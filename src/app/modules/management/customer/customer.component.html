@@ -1,1 +1,28 @@
-<pcw-reference-workspace [spec]="spec"/>
+<app-shared-layout
+  [Analysis]="title"
+  subtitle="A dependable record of the organisations and people hiring equipment."
+  addButtonName="Add customer"
+  [addPermission]="addPermission"
+  [useBackButton]="false"
+  [viewDetails]="false"
+  animationSize="full"
+  (addItem)="onAdd()">
+  <div ngProjectAs="primary-panel">
+    <app-data-table-pageable
+      (btnClicked)="btnClicked($event)"
+      (rowClicked)="onView($event)"
+      [deleteAction]="deleteAction"
+      [filters]="filters"
+      [mapFunction]="mapFunction"
+      [query]="query"
+      [searchDto]="searchDto"
+      [searchFields]="searchFields"
+      [storeEntity]="storeEntity"
+      [tableActions]="tableActions"
+      [tableColumns]="tableColumns"
+      [upsertAction]="upsertAction">
+      <ng-template #actions let-data="data"></ng-template>
+    </app-data-table-pageable>
+  </div>
+  <div ngProjectAs="secondary-panel"></div>
+</app-shared-layout>

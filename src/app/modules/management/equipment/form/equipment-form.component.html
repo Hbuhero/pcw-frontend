@@ -1,7 +1,0 @@
-@if (currencyError()) {
-  <p class="error" role="alert">{{ currencyError() }}</p>
-  <button mat-stroked-button type="button" (click)="loadCurrencies()" [disabled]="currenciesLoading()">Retry currencies</button>
-}
-<pcw-equipment-form [initialValue]="record" [currencies]="currencies()" [currenciesLoading]="currenciesLoading()"
-  [busy]="busy" [readonly]="readOnly" [serverError]="error" [showCancel]="true" [saveDisabled]="!!currencyError()"
-  [submitLabel]="record ? 'Save changes' : 'Create equipment'" (submitted)="submit($event)" (cancelled)="cancel.emit()"/>

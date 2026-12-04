@@ -1,1 +1,15 @@
-<pcw-reference-workspace [spec]="spec"/>
+<div class="intro"><p>Independent operator contacts for equipment assignments.</p></div>
+@if (access.loading()) { <p role="status" class="notice">Checking your access…</p> }
+@else if (!canView()) { <div class="state" role="alert">You do not have permission to view this register.</div> }
+@else {
+  <app-paginated-data-table [tableConfigurations]="table" [tableList]="displayRows()"
+    [externalPaging]="true" [externalPage]="page()" [externalTotal]="total()" [pageSize]="15" [pageSizeOptions]="[15]"
+    [loading]="loading()" [errorMessage]="error()" [emptyKind]="search() ? 'filtered' : 'initial'"
+    searchPlaceholder="Search operators" [showTableSelect]="false"
+    [showTableFilters]="true" [filterFields]="filterFields"
+    [primaryActionLabel]="canManage() ? 'Add operator' : ''" [showExportButton]="false"
+    (searchRequested)="searchChanged($event)" (pageRequested)="pageChanged($event)" (rowPreview)="open($event)"
+    (rowUpdate)="edit($event)" (rowDelete)="remove($event)"
+    (onFilterOutput)="filtersChanged($event)"
+    (onPrimaryAction)="create()" (retry)="load()"/>
+}

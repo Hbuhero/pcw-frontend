@@ -4,7 +4,7 @@ import {BeforeLoginGuard} from './guards/before-login.guard';
 import {AfterLoginGuard} from './guards/after-login.guard';
 import {PCW_SHELL_ROUTE, PCW_DEVELOPMENT_ROUTE} from './app-routes.staff';
 import {LoginComponent} from './guest/login/login.component';
-import {NotFoundComponent} from './layout/not-found/not-found.component';
+import {NotFoundComponent} from './page/not-found/not-found.component';
 
 const routes: Routes = [
   {path: 'login', component: LoginComponent, canActivate: [BeforeLoginGuard], title: 'Sign in · Portico Construction Works'},

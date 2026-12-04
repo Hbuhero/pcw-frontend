@@ -1,0 +1,16 @@
+<h2 mat-dialog-title>Row details</h2>
+
+<mat-dialog-content>
+  <dl class="m-0 grid gap-4">
+    @for (detail of data.details; track $index) {
+      <div>
+        <dt class="text-sm font-semibold text-gray-600">{{ detail.label | concat | translate }}</dt>
+        <dd class="m-0 whitespace-pre-wrap break-words text-gray-900">{{ detail.value }}</dd>
+      </div>
+    }
+  </dl>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button type="button" mat-button mat-dialog-close>Close</button>
+</mat-dialog-actions>

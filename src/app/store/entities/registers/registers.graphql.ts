@@ -2,20 +2,11 @@ import gql from 'graphql-tag';
 
 /** Reference registers (settings → registers). One selection per register, shared by every operation. */
 
-export const CUSTOMER_FIELDS = `uid name phone email address identificationReference tin active createdAt updatedAt createdByName updatedByName`;
+export {CUSTOMER_FIELDS, CUSTOMER_PAGE, CUSTOMER_DETAIL, SAVE_CUSTOMER} from '../customer/customer.graphql';
+
 export const EQUIPMENT_FIELDS = `uid code name description dailyRate currency active createdAt updatedAt createdByName updatedByName`;
 export const OPERATOR_FIELDS = `uid name phone active deactivatedAt createdAt updatedAt createdByName updatedByName`;
 export const CURRENCY_FIELDS = `uid code name symbol decimalPlaces active createdAt updatedAt createdByName updatedByName`;
-
-export const CUSTOMER_PAGE = gql`query CustomerPage($searchDto:SearchDataDto!,$filtering:CustomerFilterInput) {
-  getCustomerPageable(searchDto:$searchDto,filters:$filtering) { status code message content { ${CUSTOMER_FIELDS} } page { number totalElements numberOfPages } }
-}`;
-export const CUSTOMER_DETAIL = gql`query CustomerDetail($uid:UUID!) {
-  getCustomer(uid:$uid) { status code message data { ${CUSTOMER_FIELDS} } }
-}`;
-export const SAVE_CUSTOMER = gql`mutation SaveCustomer($input:CustomerInput!) {
-  createUpdateCustomer(input:$input) { status code message data { ${CUSTOMER_FIELDS} } }
-}`;
 
 export const EQUIPMENT_PAGE = gql`query EquipmentPage($searchDto:SearchDataDto!,$filtering:EquipmentFilterInput) {
   getEquipmentPageable(searchDto:$searchDto,filters:$filtering) { status code message content { ${EQUIPMENT_FIELDS} } page { number totalElements numberOfPages } }

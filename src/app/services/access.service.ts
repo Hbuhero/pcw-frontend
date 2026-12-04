@@ -1,6 +1,7 @@
 import {Injectable, computed, inject, signal} from '@angular/core';
 import {Router} from '@angular/router';
 import {Apollo} from 'apollo-angular';
+import {NgxPermissionsService} from 'ngx-permissions';
 import {firstValueFrom} from 'rxjs';
 import {StorageService} from './storage.service';
 import {ME, PROFILE_FIELDS} from '../store/entities/account/account.graphql';
@@ -48,6 +49,7 @@ export class AccessService {
   private readonly apollo = inject(Apollo);
   private readonly storage = inject(StorageService);
   private readonly router = inject(Router);
+  private readonly permissionsService = inject(NgxPermissionsService);
   readonly authorities = signal<string[]>([]);
   readonly roles = signal<string[]>([]);
   readonly profile = signal<Profile | null>(null);
@@ -100,6 +102,9 @@ export class AccessService {
         const me = response.data?.meQuery;
         if (!me?.status || !me.data) throw new Error(me?.message || 'Your access could not be loaded.');
         this.authorities.set(me.data.authorities || []);
+        // As NCC: the authorities also feed ngx-permissions (*ngxPermissionsOnly in the shared tables),
+        // with NO_PERMISSION for actions that need none.
+        this.permissionsService.loadPermissions([...(me.data.authorities || []), 'NO_PERMISSION']);
         this.roles.set((me.data.roles || []).map(role => role.name));
         const attributes = me.data.attributes;
         this.profile.set(toProfile(attributes));
@@ -120,6 +125,7 @@ export class AccessService {
 
   clear(): void {
     this.loadedToken = null;
+    this.permissionsService.flushPermissions();
     this.authorities.set([]);
     this.roles.set([]);
     this.profile.set(null);

@@ -10,7 +10,7 @@ import {StatusChipComponent} from '../../../shared/components/status-chip/status
 import {CounterCardComponent} from '../../../shared/components/counter-card/counter-card.component';
 import {EmptyDataComponent} from '../../../shared/components/empty-data/empty-data.component';
 import {EquipmentFormComponent} from '../../../shared/domain/forms/equipment-form/equipment-form.component';
-import {PcwNavigationService} from '../../../layout/pcw-navigation.service';
+import {PreviewRoleService} from '../preview-role.service';
 import {Equipment} from '../../../shared/domain/interfaces';
 import {EquipmentDraft} from '../../../store/entities/equipment/equipment.model';
 import {SharedModule} from '../../../shared/shared.module';
@@ -33,9 +33,9 @@ export const previewLeaveGuard: CanDeactivateFn<ComponentPreviewComponent> = com
 })
 export class ComponentPreviewComponent {
   readonly currencies = PREVIEW_CURRENCIES;
-  private readonly nav = inject(PcwNavigationService);
+  private readonly previewRole = inject(PreviewRoleService);
   private readonly dialog = inject(DialogService);
-  readonly readonly = computed(() => this.nav.previewRole() === 'SUPER_ADMIN');
+  readonly readonly = computed(() => this.previewRole.role() === 'SUPER_ADMIN');
   readonly active = signal('table'); readonly query = signal(''); readonly tableState = signal('ready'); readonly page = signal(1);
   readonly sort = signal<TableSort>({key: 'code', direction: 'asc'}); readonly selected = signal<Array<string | number>>([]);
   readonly eventMessage = signal('Selection and row actions are independent.'); readonly payload = signal('');

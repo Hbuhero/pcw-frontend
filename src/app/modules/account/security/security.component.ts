@@ -10,8 +10,8 @@ import {MfaCodeAction, MfaCodeDialogComponent, MfaCodeResult} from './mfa-code-d
 import {ApiService, errorMessage} from '../../../services/api.service';
 import {AccessService} from '../../../services/access.service';
 import {NotificationService} from '../../../services/notification.service';
-import {MfaSetupComponent} from '../../../layout/account/mfa-setup/mfa-setup.component';
-import {RecoveryCodesComponent} from '../../../layout/account/recovery-codes/recovery-codes.component';
+import {MfaSetupComponent} from '../components/mfa-setup/mfa-setup.component';
+import {RecoveryCodesComponent} from '../components/recovery-codes/recovery-codes.component';
 import {dateTime, saveBlob} from '../../../shared/helpers/format';
 import {EXPORT_MY_DATA, MY_SESSIONS, REVOKE_ALL_MY_SESSIONS, REVOKE_MY_SESSION} from '../../../store/entities/account/account.graphql';
 

@@ -1,0 +1,74 @@
+<nav class="side" [class.is-collapsed]="collapsed" aria-label="Main navigation">
+  <header class="side__brand">
+    <button
+      type="button"
+      class="side__logo"
+      (click)="openLanding()"
+      (keyup)="$event.stopPropagation()"
+      aria-label="Go to dashboard"
+      [matTooltip]="collapsed ? (title || 'Portico') : ''"
+      [matTooltipDisabled]="!collapsed"
+      matTooltipPosition="right">
+      <img src="/assets/brand/pcw-icon.svg" width="32" height="32" alt="" />
+    </button>
+    <span *ngIf="!collapsed" class="side__title">
+      <strong>{{ title || 'Portico' }}</strong>
+      <small>{{ subtitle }}</small>
+    </span>
+  </header>
+
+  <div class="side__nav">
+    @for (menu of mappedMenuOptions; track menuKey(menu); let i = $index) {
+      <div class="side__block">
+        <button
+          type="button"
+          *ngxPermissionsOnly="menu?.permission"
+          class="side__item"
+          [class.is-active]="isItemActive(menu)"
+          [class.is-open]="isExpanded(menu)"
+          [routerLink]="menu?.children?.length ? null : menu?.route"
+          (click)="menu?.children?.length ? toggleGroup(menu) : navigated.emit()"
+          [attr.aria-expanded]="menu?.children?.length ? isExpanded(menu) : null"
+          [attr.aria-current]="!menu?.children?.length && isItemActive(menu) ? 'page' : null"
+          [attr.aria-label]="menu?.name"
+          [matTooltip]="menu?.name | concat | translate"
+          [matTooltipDisabled]="!collapsed"
+          matTooltipPosition="right"
+          [matTooltipShowDelay]="200">
+          <span class="side__icon">
+            <mat-icon *ngIf="menu.icon" [svgIcon]="menu.icon"></mat-icon>
+          </span>
+          <span *ngIf="!collapsed" class="side__label">
+            {{ menu?.name | concat | translate }}
+          </span>
+          <mat-icon *ngIf="!collapsed && menu?.children?.length" class="side__chevron" svgIcon="expand_more"></mat-icon>
+        </button>
+
+        <div
+          *ngIf="!collapsed && menu?.children?.length"
+          class="side__sub"
+          [class.is-open]="isExpanded(menu)"
+          [attr.aria-hidden]="!isExpanded(menu)">
+          <div class="side__sub-inner">
+            <div class="side__sub-content">
+              @for (child of menu.children; track menuKey(child)) {
+                <a
+                  *ngxPermissionsOnly="child?.permission"
+                  class="side__subitem"
+                  [routerLink]="child.route"
+                  routerLinkActive="is-active"
+                  #rla="routerLinkActive"
+                  [attr.aria-current]="rla.isActive ? 'page' : null"
+                  [tabindex]="isExpanded(menu) ? 0 : -1"
+                  (click)="navigated.emit()">
+                  <mat-icon *ngIf="child.icon" [svgIcon]="child.icon"></mat-icon>
+                  <span>{{ child.name | concat | translate }}</span>
+                </a>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</nav>

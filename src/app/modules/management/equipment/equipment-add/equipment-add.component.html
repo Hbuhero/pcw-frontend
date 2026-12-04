@@ -1,0 +1,10 @@
+<app-modal-header [title]="data.record ? 'Edit equipment' : 'Add equipment'"/>
+<mat-dialog-content>
+  @if (currencyError()) {
+    <p class="error" role="alert">{{ currencyError() }}</p>
+    <button mat-stroked-button type="button" (click)="loadCurrencies()" [disabled]="currenciesLoading()">Retry currencies</button>
+  }
+  <pcw-equipment-form [initialValue]="initialValue" [currencies]="currencies()" [currenciesLoading]="currenciesLoading()"
+    [busy]="saving()" [showCancel]="true" [saveDisabled]="!!currencyError()"
+    [submitLabel]="data.record ? 'Save changes' : 'Create equipment'" (submitted)="save($event)" (cancelled)="close()"/>
+</mat-dialog-content>

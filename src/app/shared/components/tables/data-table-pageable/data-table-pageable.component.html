@@ -1,0 +1,259 @@
+<div class="table-filter">
+  <div class="table-filter-row flex items-baseline gap-2">
+    <div class="table-search" [class.with-filters]="filters?.length" *ngIf="!hideSearch">
+    <mat-form-field>
+      <mat-icon matPrefix svgIcon="search"></mat-icon>
+      <input
+        (keyup)="delayedFilter($event)"
+        [(ngModel)]="searchKey"
+        autocomplete="off"
+        matInput
+        placeholder="{{'Search' | concat | translate}}"
+        class="px-2 !rounded-none"
+      />
+      <button
+        (click)="onSearchClear()"
+        *ngIf="searchKey"
+        mat-icon-button
+        matSuffix
+      >
+        <mat-icon svgIcon="close"></mat-icon>
+      </button>
+    </mat-form-field>
+    </div>
+
+    <button
+      (click)="exportExcelFunc()"
+      *ngIf="showExport"
+      [disabled]="page?.page?.totalElements < 1"
+      class="bg-white text-gray-700 border border-primary-100 py-3 px-4 rounded-md flex items-center font-semibold"
+    >
+      <mat-icon svgIcon="excel"></mat-icon>
+      <span class="ms-2">{{ 'Export' | concat | translate }}</span>
+    </button>
+
+    @if (filters?.length) {
+      <span class="table-filter-label whitespace-nowrap text-sm font-semibold text-gray-600">Filter by:</span>
+      @for (filter of filters; track filter.key) {
+        <div class="table-filter-select">
+          <mat-form-field>
+            <mat-label>{{ filter.label }}</mat-label>
+            <mat-select [(ngModel)]="filterValues[filter.key]" (selectionChange)="onFilterChange()">
+              <mat-option [value]="null">{{ filter.allLabel ?? 'All' }}</mat-option>
+              @for (option of filterOptions[filter.key] | async; track option.value) {
+                <mat-option [value]="option.value">{{ option.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+      }
+    }
+  </div>
+</div>
+<div class="w-full table-card">
+  <div @fadeTable class="w-full">
+    <app-loader [loading]="loading"></app-loader>
+    <div class="overflow-x-auto">
+      <table (matSortChange)="sortData($event)" class="min-w-full divide-y divide-gray-200 table-pageable" matSort>
+        <thead>
+        <tr>
+          <ng-container *ngFor="let tableColumn of tableColumns; let i = index">
+            <ng-container *ngIf="tableColumn?.sortableColumn; else noSort">
+              <th
+                [mat-sort-header]="tableColumn?.sortableColumn"
+                class=" text-left text-xs font-medium text-gray-500 uppercase tracking-wider {{ tableColumn?.theadCellClass }}"
+              >
+                {{ tableColumn.title | concat | translate }}
+              </th>
+            </ng-container>
+            <ng-template #noSort>
+              <th
+                *ngIf="tableColumn.type != tableColumnType.inputCheckbox"
+                class=" text-left text-xs font-medium text-gray-500 uppercase tracking-wider {{ tableColumn?.theadCellClass }}"
+              >
+                {{ tableColumn.title | concat | translate }}
+              </th>
+              <th
+                *ngIf="tableColumn.type === tableColumnType.inputCheckbox"
+                class=" text-left text-xs font-medium text-gray-500 uppercase tracking-wider {{ tableColumn?.theadCellClass }}"
+              >
+                <mat-checkbox
+                  (change)="handleSelectAll()"
+                  [checked]="selection.hasValue() && selection.selected.length === cacheTableData.length"
+                  [indeterminate]="selection.hasValue() && selection.selected.length > 0 && selection.selected.length < cacheTableData.length"
+                >
+                </mat-checkbox>
+              </th>
+            </ng-template>
+          </ng-container>
+          <th class="text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Details</th>
+        </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200" *ngIf="!cacheTableData?.length">
+        <tr>
+          <td [colSpan]="tableColumns.length + 1" class="!py-10 whitespace-nowrap !text-center">
+            <app-no-data [noDataIcon]="noDataIcon"></app-no-data>
+          </td>
+        </tr>
+        </tbody>
+        <tbody class="bg-white divide-y divide-gray-200" *ngIf="cacheTableData?.length">
+        <tr
+          *ngFor="let tableData of cacheTableData; let j = index"
+          class="move-up"
+          [ngClass]="rowClicked.observed ? 'cursor-pointer hover:bg-gray-50' : ''"
+          (click)="onRowClick($event, tableData)"
+          style="--order: {{ j < 10 ? j / 4 : 3 }}"
+        >
+          <ng-container *ngFor="let tableColumn of tableColumns; let m = index">
+            <td class="px-6 py-4 {{ tableColumn?.tbodyCellClass }}">
+              <ng-container *ngIf="tableColumn.type === tableColumnType.index">
+                {{ j + ((page?.page?.number - 1) * page?.page?.itemsPerPage) + 1 }}
+              </ng-container>
+              <ng-container *ngIf="tableColumn.type === tableColumnType.inputCheckbox">
+                <mat-checkbox
+                  (change)="$event ? handleSelection(tableData) : null"
+                  (click)="$event.stopPropagation()"
+                  [checked]="selection.isSelected(tableData)"
+                >
+                </mat-checkbox>
+              </ng-container>
+              <ng-container *ngIf="tableColumn.type == null && !tableColumn?.isActionColumn">
+                {{ tableData | tableKeyword: tableColumn.keyword }}
+              </ng-container>
+              <ng-container *ngIf="tableColumn.type === tableColumnType.html">
+                <span [innerHTML]="tableData | tableKeyword: tableColumn.keyword"></span>
+              </ng-container>
+              <ng-container *ngIf="tableColumn.type == tableColumnType.number">
+                {{ tableData | tableKeyword: tableColumn.keyword | number }}
+              </ng-container>
+              <ng-container *ngIf="tableColumn.type == tableColumnType.currency">
+                {{ tableData | tableKeyword: tableColumn.keyword | number:'1.2-4' }}
+              </ng-container>
+              <ng-container *ngIf="tableColumn.type === tableColumnType.date">
+                {{ tableData | tableKeyword: tableColumn.keyword | date: tableColumn.dateFormat }}
+              </ng-container>
+              <ng-container *ngIf="tableColumn.type === tableColumnType.boolean">
+                {{ ((tableData | tableKeyword: tableColumn.keyword) === true ? 'Yes' : 'No') | concat | translate }}
+              </ng-container>
+              <ng-container *ngIf="tableColumn.type === tableColumnType.starRating">
+                <app-star-rating
+                  class="table-star-rating"
+                  [rating]="tableData | tableKeyword: tableColumn.keyword"
+                  [readonly]="true">
+                </app-star-rating>
+              </ng-container>
+              <ng-container *ngIf="tableColumn.type == tableColumnType.camelCase">
+                {{ tableData | tableKeyword: tableColumn.keyword | camelCaseSpace }}
+              </ng-container>
+              <ng-container *ngIf="tableColumn?.isActionColumn">
+                <div class="action-icons">
+                  <ng-container *ngFor="let button of tableActions">
+                    <ng-container *ngIf="button?.children?.length > 0; else noChildBtn">
+                      @if (button?.showFunction ? button.showFunction(tableData) : true) {
+                        <button
+                          [matMenuTriggerFor]="menu"
+                          [matTooltip]="button?.description"
+                          mat-icon-button
+                        >
+                          <ng-container *ngIf="button?.icon">
+                            <mat-icon *ngIf="button?.iconType === IconEnums.MATERIAL">
+                              {{ button?.icon }}
+                            </mat-icon>
+                            <mat-icon
+                              *ngIf="button?.iconType !== IconEnums.MATERIAL"
+                              [svgIcon]="button?.icon"
+                            ></mat-icon>
+                          </ng-container>
+                        </button>
+                      }
+                      <mat-menu #menu="matMenu">
+                        <ng-container *ngFor="let child of button?.children; let m = index">
+                          <ng-container *ngxPermissionsOnly="child?.permissions">
+                            <mat-divider *ngIf="m > 0"></mat-divider>
+                            @if (child?.showFunction ? child.showFunction(tableData) : true) {
+                              <button (click)="btnClick(child?.id, tableData)" mat-menu-item>
+                                <ng-container class="flex flex-col items-start justify-start h-full"  *ngIf="child?.icon">
+                                  <mat-icon
+                                    *ngIf="child?.iconType === IconEnums.MATERIAL"
+                                    [ngClass]="{
+                                        'text-danger': child?.danger,
+                                        'text-success': child?.success
+                                      }"
+                                    class="text-gray-400"
+                                  >
+                                    {{ child?.icon }}
+                                  </mat-icon>
+                                  <mat-icon
+                                    *ngIf="child?.iconType !== IconEnums.MATERIAL"
+                                    [ngClass]="{
+                                        'text-danger': child?.danger,
+                                        'text-success': child?.success
+                                      }"
+                                    class="text-gray-400"
+                                    [svgIcon]="child?.icon"
+                                  ></mat-icon>
+                                </ng-container>
+                                <span> {{ child?.title | concat | translate }} </span>
+                              </button>
+                            }
+                          </ng-container>
+                        </ng-container>
+                      </mat-menu>
+                    </ng-container>
+                    <ng-template #noChildBtn>
+                      @if (button?.showFunction ? button.showFunction(tableData) : true) {
+                        <button
+                          (click)="btnClick(button?.id, tableData)"
+                          *ngxPermissionsOnly="button?.permissions"
+                          [matTooltip]="button?.description"
+                          mat-icon-button
+                        >
+                          <ng-container *ngIf="button?.icon">
+                            <mat-icon
+                              *ngIf="button?.iconType === IconEnums.MATERIAL"
+                              [ngClass]="{
+                                  'text-danger': button?.danger,
+                                  'text-success': button?.success
+                                }"
+                            >
+                              {{ button?.icon }}
+                            </mat-icon>
+                            <mat-icon
+                              *ngIf="button?.iconType !== IconEnums.MATERIAL"
+                              [ngClass]="{
+                                  'text-danger': button?.danger,
+                                  'text-success': button?.success
+                                }"
+                              [svgIcon]="button?.icon"
+                            ></mat-icon>
+                          </ng-container>
+                        </button>
+                      }
+                    </ng-template>
+                  </ng-container>
+                </div>
+              </ng-container>
+            </td>
+          </ng-container>
+          <td class="px-6 py-4 whitespace-nowrap">
+            <button type="button" mat-button (click)="openRowDetails(tableData); $event.stopPropagation()">
+              View details
+            </button>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="main-paginator">
+    <mat-paginator
+      #myPaginator
+      (page)="handlePage($event)"
+      [length]="page?.page?.totalElements"
+      [pageSizeOptions]="pageSizeOptions"
+      [pageSize]="page?.page?.itemsPerPage"
+      [showFirstLastButtons]="true"
+    >
+    </mat-paginator>
+  </div>
+</div>

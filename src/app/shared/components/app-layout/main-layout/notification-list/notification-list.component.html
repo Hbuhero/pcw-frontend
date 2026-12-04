@@ -1,0 +1,70 @@
+<app-top-banner
+  [useRefreshButton]="false"
+  [useBackButton]="false"
+  [title]="'Notifications' | concat | translate"
+  [showCloseBtn]="true"
+  (onClosed)="closeThisModal()"
+></app-top-banner>
+
+<div class="toolbar">
+  <div class="filters" role="group" aria-label="Show">
+    <button type="button" class="chip" [class.is-active]="filter() === 'all'" [attr.aria-pressed]="filter() === 'all'" (click)="setFilter('all')">
+      {{ 'All' | concat | translate }}
+    </button>
+    <button type="button" class="chip" [class.is-active]="filter() === 'unread'" [attr.aria-pressed]="filter() === 'unread'" (click)="setFilter('unread')">
+      {{ 'Unread' | concat | translate }}
+      @if (unreadCount() > 0) { <span class="count">{{ unreadCount() }}</span> }
+    </button>
+  </div>
+
+  <button mat-button type="button" (click)="markAllAsRead()" [disabled]="unreadCount() === 0 || markingAll">
+    <mat-icon svgIcon="done_all"></mat-icon>
+    {{ 'Mark all as read' | concat | translate }}
+  </button>
+</div>
+
+<div class="list" [attr.aria-busy]="inAppNotificationService.loading()">
+  @if (inAppNotificationService.loading() && !inAppNotificationService.items().length) {
+    <p class="state">Loading…</p>
+  } @else if (inAppNotificationService.error()) {
+    <p class="state error" role="alert">
+      {{ inAppNotificationService.error() }}
+      <button mat-button type="button" (click)="inAppNotificationService.loadLatest()">Retry</button>
+    </p>
+  } @else if (visibleNotifications().length > 0) {
+    @for (n of visibleNotifications(); track n.uid) {
+      <article class="item" [class.unread]="!n?.isRead" (click)="toggleExpand(n)">
+        <div class="item__head">
+          <strong class="item__title">{{ n?.title || n?.subject || n?.categoryName || 'Notification' }}</strong>
+          <time class="item__time" [attr.datetime]="n?.createdAt">{{ n?.createdAt | date: 'd MMM, HH:mm' }}</time>
+          <button type="button" class="item__toggle"
+                  [matTooltip]="(expandedUid === n.uid ? 'Close' : 'Expand') | concat | translate"
+                  [attr.aria-expanded]="expandedUid === n.uid"
+                  [attr.aria-label]="expandedUid === n.uid ? 'Collapse' : 'Expand'"
+                  (click)="toggleExpand(n, $event)">
+            <mat-icon [svgIcon]="expandedUid === n.uid ? 'keyboard_arrow_up' : 'keyboard_arrow_down'"></mat-icon>
+          </button>
+        </div>
+        <div class="item__meta">
+          <span class="badge" [class.badge--new]="!n?.isRead">{{ (n?.isRead ? 'Read' : 'New') | concat | translate }}</span>
+          <span class="item__preview" [hidden]="expandedUid === n.uid">{{ n?.message }}</span>
+        </div>
+        @if (expandedUid === n.uid) {
+          <p class="item__message">{{ n?.message }}</p>
+          @if (n.url?.startsWith('/')) {
+            <button mat-stroked-button type="button" (click)="open(n, $event)">Open</button>
+          }
+        }
+      </article>
+    }
+  } @else {
+    <div class="state empty">
+      <mat-icon svgIcon="notifications_off"></mat-icon>
+      <span>{{ (filter() === 'unread' ? 'No unread notifications' : 'No notifications') | concat | translate }}</span>
+    </div>
+  }
+</div>
+
+<footer class="footer">
+  <button mat-button type="button" (click)="viewAll()">View all notifications</button>
+</footer>

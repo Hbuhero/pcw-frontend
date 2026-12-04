@@ -5,7 +5,7 @@ import {DocumentNode, Kind, OperationDefinitionNode} from 'graphql';
 import {Observable, firstValueFrom} from 'rxjs';
 
 /** The backend's envelope (`Response.build_response` / `Page.build_response`). */
-interface Envelope<T> {
+export interface Envelope<T> {
   status?: boolean; code?: number; message?: string;
   data?: T | null; dataList?: T[] | null; content?: T[] | null;
   page?: {number?: number; totalElements?: number; numberOfPages?: number} | null;
@@ -105,23 +105,37 @@ export class ApiService {
   }
 
   private async envelope<T>(document: DocumentNode, variables: Record<string, unknown>, kind: 'query' | 'mutation'): Promise<Envelope<T>> {
-    const field = rootField(document);
-    type Result = {data?: Record<string, Envelope<T>> | null; errors?: ReadonlyArray<{message: string}>};
-    const request: Observable<Result> = kind === 'query'
+    const request: Observable<EnvelopeResponse<T>> = kind === 'query'
       ? this.apollo.query<Record<string, Envelope<T>>>({query: document, variables, fetchPolicy: 'network-only', errorPolicy: 'all'})
       : this.apollo.mutate<Record<string, Envelope<T>>>({mutation: document, variables, errorPolicy: 'all'});
     const response = await firstValueFrom(request).catch(error => { throw failure(error); });
-    if (response.errors?.length) throw new ApiError(response.errors[0].message);
-    const result = response.data?.[field];
-    if (!result) throw new ApiError('The server returned no result. Try again.');
-    if (result.status !== true) {
-      // The session was restricted while in use (e.g. an administrator required a new password):
-      // the only way forward is the completion screen.
-      if (result.code === 8015 || result.code === 8016) void this.router.navigateByUrl('/auth/complete');
-      throw new ApiError(result.message || 'The request could not be completed.', result.code ?? null);
-    }
-    return result;
+    try { return readEnvelope(document, response); }
+    catch (error) { followSessionRestriction(this.router, error); throw error; }
   }
+}
+
+/** What Apollo hands back for an envelope operation. */
+export type EnvelopeResponse<T> = {data?: Record<string, Envelope<T>> | null; errors?: ReadonlyArray<{message: string}>};
+
+/**
+ * The envelope rules, shared by ApiService and the store effects: the root field is read from the
+ * document, GraphQL errors and `status: false` become an ApiError with the backend's message and code.
+ */
+export function readEnvelope<T>(document: DocumentNode, response: EnvelopeResponse<T>): Envelope<T> {
+  if (response.errors?.length) throw new ApiError(response.errors[0].message);
+  const result = response.data?.[rootField(document)];
+  if (!result) throw new ApiError('The server returned no result. Try again.');
+  if (result.status !== true) throw new ApiError(result.message || 'The request could not be completed.', result.code ?? null);
+  return result;
+}
+
+/**
+ * The session was restricted while in use (e.g. an administrator required a new password): the only
+ * way forward is the completion screen.
+ */
+export function followSessionRestriction(router: Router, error: unknown): void {
+  const code = (error as ApiError)?.code;
+  if (code === 8015 || code === 8016) void router.navigateByUrl('/auth/complete');
 }
 
 function rootField(document: DocumentNode): string {
@@ -131,7 +145,8 @@ function rootField(document: DocumentNode): string {
   return selection.alias?.value ?? selection.name.value;
 }
 
-function failure(error: unknown): ApiError {
+/** Any thrown Apollo or network error as an ApiError a person can read. */
+export function failure(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
   const candidate = error as {message?: string; networkError?: {message?: string}; graphQLErrors?: Array<{message?: string}>};
   return new ApiError(candidate?.graphQLErrors?.[0]?.message || (candidate?.networkError ? 'Could not reach the server. Check your connection and try again.' : candidate?.message) || 'Something went wrong. Try again.');

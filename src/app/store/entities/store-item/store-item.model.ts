@@ -5,25 +5,35 @@ export interface StoreItem {
   name?: string;
 }
 
-export interface StoreItemInput {
+/** Which kind of request failed. */
+export type StoreItemOperation = 'load' | 'save' | 'remove';
+
+/** A fresh request ref. */
+export const newRequestRef = (): string => crypto.randomUUID();
+
+/**
+ * Every request may carry a `ref`: its outcome (`storeItemSaved` / `storeItemRemoved` /
+ * `storeItemsLoaded` / `storeItemRequestFailed`) echoes it, so the screen that asked can react to
+ * its own answer and nobody else's.
+ */
+export interface StoreItemRequest {
+  ref?: string;
+}
+
+export interface StoreItemInput extends StoreItemRequest {
   entity: StoreItemEntity;
   input?: object;
   mutation: DocumentNode;
+  /** Send the input as `{input}` (most mutations) rather than spreading it as top-level variables. */
   isInput: boolean;
-  closeAllModal?: boolean;
-  removeObject?: {
-    ids: string[];
-    entity: StoreItemEntity;
-  };
-  follower?:Function;
 }
 
-export interface StoreItemDeleteInput {
+export interface StoreItemDeleteInput extends StoreItemRequest {
   entity: StoreItemEntity;
   id: string;
   input: object;
+  isInput?: boolean;
   mutation: DocumentNode;
-  closeAllModal?: boolean;
 }
 
 export enum SortOrderEnum {
@@ -31,9 +41,13 @@ export enum SortOrderEnum {
   DESC = "DESC",
 }
 
-export interface StoreItemFiltering {
-  filtering: object;
+export interface StoreItemFiltering extends StoreItemRequest {
+  filtering?: object;
+  /** SearchDataDto for a page query (see `searchDto()` in api.service). */
+  searchDto?: object;
+  /** Spread `filtering` as top-level variables (e.g. `{uid}` for a detail query) instead of `{filtering}`. */
   isNotFiltering?: boolean;
+  /** Merge the rows into what the store holds instead of replacing it (detail reads, load-more). */
   useUpsert?: boolean;
   query: DocumentNode;
   entity: StoreItemEntity;

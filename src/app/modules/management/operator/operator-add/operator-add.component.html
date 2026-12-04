@@ -1,0 +1,12 @@
+<app-modal-header [title]="data.record ? 'Edit operator' : 'Add operator'"/>
+<mat-dialog-content>
+  <main-dynamic-form
+    [fields]="fields"
+    [form]="form"
+    [loading]="saving()"
+    [showCancel]="true"
+    [saveText]="data.record ? 'Save changes' : 'Create record'"
+    cancelText="Cancel"
+    (submit)="save($event)"
+    (closeForm)="close()"/>
+</mat-dialog-content>

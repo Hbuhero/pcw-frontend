@@ -1,1 +1,25 @@
-<pcw-reference-detail [spec]="spec" [uid]="uid"/>
+<button mat-button type="button" class="back" (click)="back()">← Back to operators</button>
+@if (loading()) { <p class="notice" role="status">Loading record…</p> }
+@else if (!canView()) { <p class="notice" role="alert">You do not have permission to view this record.</p> }
+@else if (error()) { <div class="error" role="alert">{{ error() }} <button mat-stroked-button type="button" (click)="load()">Retry</button></div> }
+@else if (row(); as record) {
+  <section class="identity">
+    <div><span class="eyebrow">Operator record</span>
+      <h2>{{ record['name'] }}</h2><p>{{ record.uid }}</p></div>
+    <span class="status" [class.off]="inactive()">{{ inactive() ? 'Inactive' : 'Active' }}</span>
+  </section>
+  <section class="surface">
+    <div class="section-head"><div><h3>Record details</h3><p>Details from the current authorised record.</p></div>
+      @if (canManage()) { <button mat-stroked-button type="button" (click)="edit()">Edit</button> }
+    </div>
+    <dl class="facts">
+      @for (field of fields; track field.key) {
+        <div><dt>{{ field.label }}</dt><dd>{{ display(record[field.key]) }}</dd></div>
+      }
+    </dl>
+    @if (canManage() && !inactive()) { <button mat-stroked-button type="button" [disabled]="saving()" (click)="archive()">Deactivate</button> }
+  </section>
+  <section class="surface muted"><h3>Related history</h3>
+    <p>Rental, work and invoice history will appear here after those linked contracts are available. This record remains identifiable by its ID.</p>
+  </section>
+}

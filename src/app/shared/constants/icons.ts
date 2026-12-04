@@ -4,7 +4,7 @@
  * so every icon in the app is `<mat-icon svgIcon="name"/>`.
  */
 import {
-  Bell, Building2, CalendarDays, Camera, Copy, Download, Eye, EyeOff, Filter, Fingerprint, Globe, Home, Image as ImageIcon, Info, KeyRound, List, Wallet,
+  Archive, BellOff, ChevronUp, Bell, Building2, CalendarDays, Camera, Copy, Download, Eye, EyeOff, Filter, Fingerprint, Globe, Home, Image as ImageIcon, Info, KeyRound, List, Wallet,
   Languages, LogOut, LucideIconData, Mail, Map as MapIcon, Menu, MoreHorizontal, Pencil, Phone,
   Printer, RefreshCw, RotateCcw, Settings, Trash2, Type as TypeIcon, Upload, ZoomIn, ZoomOut,
 } from 'lucide-angular';
@@ -48,6 +48,7 @@ export const LUCIDE: Record<string, LucideIconData> = {
   phone: Phone, print: Printer, refresh: RefreshCw, undo: RotateCcw, settings: Settings, trash: Trash2,
   text: TypeIcon, upload: Upload, zoomIn: ZoomIn, zoomOut: ZoomOut,
   home: Home, calendar: CalendarDays, wallet: Wallet, list: List,
+  archive: Archive, bellOff: BellOff, chevronUp: ChevronUp,
 };
 
 /**
@@ -77,4 +78,5 @@ export const ALIASES: Record<string, string> = {
   trending_up: 'up', trending_down: 'down', content_copy: 'copy', fingerprint: 'fingerprint', language: 'globe',
   translate: 'languages', zoom_in: 'zoomIn', zoom_out: 'zoomOut', accessibility: 'user', light_mode: 'sun', dark_mode: 'moon',
   table_chart: 'grid', view_module: 'grid', check_box: 'check', save: 'check',
+  notifications_off: 'bellOff', keyboard_arrow_up: 'chevronUp', unarchive: 'archive',
 };

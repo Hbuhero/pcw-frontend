@@ -1,3 +1,4 @@
+import {animate, style, transition, trigger} from '@angular/animations';
 import { Injectable } from '@angular/core';
 
 @Injectable({
@@ -28,3 +29,10 @@ export class AnimationsService {
 }
 
 export type RouteAnimationType = 'ALL' | 'PAGE' | 'ELEMENTS' | 'NONE';
+
+export let fadeTable = trigger('fadeTable', [
+  transition(':enter', [
+    style({ opacity: 0.8, transform: 'translateX(10px)' }),
+    animate('500ms', style({ opacity: 1, transform: 'translateX(0)' })),
+  ]),
+]);

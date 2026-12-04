@@ -1,0 +1,120 @@
+<a class="skip" href="#main-content" (click)="focusMain($event)">Skip to main content</a>
+<mat-sidenav-container class="layout-shell" autosize>
+  <mat-sidenav
+    #drawer
+    class="app-sidenav"
+    [class.is-collapsed]="isSidebarCollapsed"
+    [attr.role]="(isHandset$ | async) ? 'dialog' : 'navigation'"
+    [mode]="(isHandset$ | async) ? 'over' : 'side'"
+    [opened]="(isHandset$ | async) !== true"
+    fixedInViewport
+  >
+    <app-side-bar
+      [menuOptions]="menuItems"
+      [title]="title"
+      [homeLink]="preview ? ['', 'development', 'dashboard'] : homeLink"
+      [collapsed]="isSidebarCollapsed"
+      (collapsedChange)="isSidebarCollapsed = $event"
+      (navigated)="closeOnHandset(drawer)">
+    </app-side-bar>
+  </mat-sidenav>
+
+  <mat-sidenav-content [style.margin-left.px]="contentOffset">
+    <header class="top-header top-bar">
+      <div class="top-bar__menu">
+        <ng-container *ngIf="showSideNav">
+          <button
+            type="button"
+            (click)="toggleSidebar(drawer)"
+            class="top-bar__icon"
+            [attr.aria-label]="isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'">
+            <mat-icon svgIcon="menu"></mat-icon>
+          </button>
+        </ng-container>
+
+        <nav class="top-bar__title" aria-label="Breadcrumb">
+          <a class="top-bar__kicker" [routerLink]="preview ? ['', 'development', 'dashboard'] : homeLink">Portico</a>
+          <span class="top-bar__sep" aria-hidden="true">/</span>
+          <span class="top-bar__name" aria-current="page">{{ pageTitle | concat | translate }}</span>
+        </nav>
+      </div>
+
+      <div class="top-bar__profile">
+        <div class="top-bar__actions">
+          <button
+            type="button"
+            class="top-bar__icon"
+            [matTooltip]="themeLabel()"
+            [attr.aria-label]="themeLabel()"
+            (click)="theme.toggle()">
+            <mat-icon [svgIcon]="theme.isDark() ? 'sun' : 'moon'"></mat-icon>
+          </button>
+
+          @if (!preview) {
+            <button
+              type="button"
+              class="top-bar__icon"
+              (click)="inAppNotification()"
+              matTooltip="Notifications"
+              aria-label="Notifications"
+              [matBadge]="unreadCount() || 0"
+              matBadgeColor="warn"
+              matBadgeSize="small"
+              [matBadgeHidden]="!(unreadCount() > 0)">
+              <mat-icon svgIcon="bell"></mat-icon>
+            </button>
+          }
+        </div>
+
+        <button
+          type="button"
+          matRipple
+          [matMenuTriggerFor]="menuProfile"
+          [attr.title]="accountName"
+          class="top-bar__user">
+          @if (preview) {
+            <span class="top-bar__avatar" aria-hidden="true">P</span>
+          } @else {
+            <user-avatar [size]="32"/>
+          }
+          <span class="top-bar__user-name">{{ shortName }}</span>
+          <mat-icon class="top-bar__chevron" svgIcon="chevronDown"></mat-icon>
+        </button>
+
+        <mat-menu #menuProfile="matMenu" xPosition="before" class="account-menu">
+          @if (preview) {
+            <p class="menu-note">Development-only role preview</p>
+            <button type="button" mat-menu-item (click)="changePreviewRole()">{{ roleLabel }}</button>
+          } @else {
+            <div class="who" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+              <user-avatar [size]="40"/>
+              <div><strong>{{ accountName }}</strong><span>{{ access.profile()?.email }}</span></div>
+            </div>
+            @for (profMenu of profileMenu; track profMenu.slug) {
+              @if (profMenu.slug !== 'changePassword' || access.profile()?.hasPassword !== false) {
+                @if (profMenu.slug === 'logout') { <mat-divider></mat-divider> }
+                <button type="button" mat-menu-item [class.danger]="profMenu.slug === 'logout'" (click)="profileAction(profMenu)">
+                  <mat-icon [svgIcon]="profMenu.icon"></mat-icon>
+                  <span>{{ profMenu?.name | concat | translate }}</span>
+                </button>
+              }
+            }
+          }
+        </mat-menu>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-content-container" tabindex="-1">
+      @if (preview) { <div class="preview-note">Development preview · Fictional data · No persistence</div> }
+      @if (!preview && access.error()) {
+        <div class="access-error" role="alert">
+          {{ access.error() }}
+          <button mat-button type="button" (click)="retryAccess()">Retry access check</button>
+        </div>
+      }
+      <div class="main-content">
+        <router-outlet></router-outlet>
+      </div>
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

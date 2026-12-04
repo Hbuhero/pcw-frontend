@@ -11,13 +11,15 @@ import {StoreModule} from '@ngrx/store';
 import {metaReducers, reducers} from './store';
 import {StoreDevtoolsModule} from '@ngrx/store-devtools';
 import {EffectsModule} from '@ngrx/effects';
+import {StoreItemEffects} from './store/entities/store-item/store-item.effects';
 import {MAT_DATE_LOCALE} from '@angular/material/core';
 import {HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
 import {AuthInterceptor} from './guards/auth-interceptor';
 import {GraphQLModule} from './graphql.module';
 import {NgxPermissionsModule, NgxPermissionsService} from 'ngx-permissions';
 import {TranslateHttpLoader} from '@ngx-translate/http-loader';
-import {TranslateLoader, TranslateModule} from '@ngx-translate/core';
+import {MissingTranslationHandler, TranslateLoader, TranslateModule} from '@ngx-translate/core';
+import {ReadableKeyHandler} from './services/readable-key.handler';
 import {CONFIGURATION_TOKEN} from './app.tokens';
 import {AccessService} from './services/access.service';
 import {AuthService} from './services/auth.service';
@@ -58,12 +60,13 @@ import {LoaderComponent} from './shared/components/loader/loader.component';
       traceLimit: 75,
     }),
     // No root effects; Actions is still provided for services that react to sessionEnded.
-    EffectsModule.forRoot([]),
+    EffectsModule.forRoot([StoreItemEffects]),
     GraphQLModule,
     NgxPermissionsModule.forRoot(),
     TranslateModule.forRoot({
       // Static files (assets/i18n/<lang>.json): the backend has no translation API.
       defaultLanguage: 'en',
+      missingTranslationHandler: {provide: MissingTranslationHandler, useClass: ReadableKeyHandler},
       loader: {
         provide: TranslateLoader,
         useFactory: (http: HttpClient) => new TranslateHttpLoader(http, './assets/i18n/', '.json'),

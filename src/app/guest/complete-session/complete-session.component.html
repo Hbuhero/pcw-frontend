@@ -30,7 +30,7 @@
         <button mat-flat-button type="submit" class="block" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Change password' }}</button>
       </form>
     }
-    @case ('mfa') { <pcw-mfa-setup (finished)="next()"/> }
+    @case ('mfa') { <mfa-setup (finished)="next()"/> }
     @case ('consents') {
       <div class="body">
         <p class="hint">Portico's terms or privacy notice changed since you last agreed ({{ consents().join(', ') }}). Read them and accept to carry on.</p>

@@ -19,9 +19,10 @@ h1, h2, h3, h4, h5, h6, p { margin: 0; }
 // Printing the work sheet report/invoice: hide the app chrome so only the page prints.
 @media print {
   body.ws-print { background: #fff !important; }
-  body.ws-print pcw-shell { display: block !important; min-height: 0 !important; background: #fff !important; }
-  body.ws-print pcw-shell .rail, body.ws-print pcw-shell ea-top-bar, body.ws-print pcw-shell .page-heading,
-  body.ws-print pcw-shell .preview-note, body.ws-print pcw-shell .access-error, body.ws-print pcw-shell .skip,
+  body.ws-print app-main-layout { display: block !important; min-height: 0 !important; background: #fff !important; }
+  body.ws-print app-main-layout .app-sidenav, body.ws-print app-main-layout .top-bar,
+  body.ws-print app-main-layout .preview-note, body.ws-print app-main-layout .access-error, body.ws-print app-main-layout .skip,
   body.ws-print ngx-loading-bar, body.ws-print ea-confirm-host { display: none !important; }
-  body.ws-print pcw-shell main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+  body.ws-print app-main-layout mat-sidenav-content { margin-left: 0 !important; }
+  body.ws-print app-main-layout .main-content-container { padding: 0 !important; max-width: none !important; margin: 0 !important; }
 }

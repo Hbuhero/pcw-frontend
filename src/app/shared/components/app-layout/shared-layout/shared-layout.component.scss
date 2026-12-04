@@ -1,0 +1,30 @@
+:host { display: block; min-width: 0; }
+
+.shared-layout__summary:empty { display: none; }
+.shared-layout__summary { margin-bottom: 16px; }
+
+/* The primary and secondary panels sit side by side when details are open (sizes from the animations). */
+.shared-layout__panels { display: flow-root; }
+.shared-layout__primary { min-width: 0; }
+
+.page-container {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel, 16px);
+  background: var(--color-surface);
+}
+
+.shared-layout__secondary { min-width: 0; }
+.secondary-panel__head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px;
+}
+.secondary-panel__title { font-size: 16px; font-weight: var(--fw-strong, 600); }
+.secondary-panel__saving { margin: 0 0 8px; font-size: 12px; color: var(--color-text-secondary); }
+.page-container--card { background: var(--color-surface-subtle); }
+
+@media (max-width: 899px) {
+  /* Stack the panels on narrow screens: the animation widths would leave either one unreadable. */
+  .shared-layout__primary, .shared-layout__secondary { width: 100% !important; float: none !important; margin: 0 !important; }
+  .shared-layout__secondary { margin-top: 16px !important; }
+}
