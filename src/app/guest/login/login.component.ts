@@ -5,7 +5,8 @@ import {FORM_IMPORTS} from '../../shared/material-module/form-imports';
 import {AppValidators} from '../../shared/validators/input-validators';
 import {readyToSubmit} from '../../shared/helpers/forms';
 import {AuthService} from '../../services/auth.service';
-import {ApiService} from '../../services/api.service';
+import {GraphqlService} from '../../services/graphql.service';
+import {firstResult} from '../../store/base.entity';
 import {InactivityTimerService} from '../../services/inactivity-timer.service';
 import {SIGN_IN_PROVIDERS} from '../../store/entities/account/account.graphql';
 import {GuestCardComponent} from '../guest-card/guest-card.component';
@@ -23,7 +24,7 @@ const OTP_REQUIRED = 8014;
 })
 export class LoginComponent {
   private readonly auth = inject(AuthService);
-  private readonly api = inject(ApiService);
+  private readonly graphqlService = inject(GraphqlService);
   private readonly router = inject(Router);
   private readonly inactivity = inject(InactivityTimerService);
 
@@ -40,7 +41,10 @@ export class LoginComponent {
 
   constructor() {
     // Optional: only changes a hint, so a failure is silent.
-    this.api.list<{key: string; label: string}>(SIGN_IN_PROVIDERS).then(list => this.providers.set(list), () => undefined);
+    this.graphqlService.query({query: SIGN_IN_PROVIDERS}).then(response => {
+      const result = firstResult<Array<{key: string; label: string}>>(response?.data);
+      if (result?.status) this.providers.set((result.dataList ?? []).filter(Boolean));
+    }, () => undefined);
   }
 
   protected async submit(nativeForm: HTMLElement): Promise<void> {

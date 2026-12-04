@@ -4,7 +4,8 @@ import {RouterLink} from '@angular/router';
 import {FORM_IMPORTS} from '../../shared/material-module/form-imports';
 import {AppValidators} from '../../shared/validators/input-validators';
 import {readyToSubmit} from '../../shared/helpers/forms';
-import {ApiService, errorMessage} from '../../services/api.service';
+import {GraphqlService} from '../../services/graphql.service';
+import {firstResult} from '../../store/base.entity';
 import {REQUEST_PASSWORD_RESET} from '../../store/entities/account/account.graphql';
 import {GuestCardComponent} from '../guest-card/guest-card.component';
 
@@ -21,7 +22,7 @@ import {GuestCardComponent} from '../guest-card/guest-card.component';
   styleUrl: './forgot-password.component.scss',
 })
 export class ForgotPasswordComponent {
-  private readonly api = inject(ApiService);
+  private readonly graphqlService = inject(GraphqlService);
   protected readonly email = new FormControl('', {nonNullable: true, validators: [Validators.required, AppValidators.email]});
   /** Gives the <form> its directive: (ngSubmit) and the submitted state mat-error reads. */
   protected readonly form = new FormGroup({email: this.email});
@@ -33,8 +34,10 @@ export class ForgotPasswordComponent {
     if (this.busy() || !readyToSubmit(this.email, form)) return;
     this.busy.set(true);
     try {
-      const {message} = await this.api.run(REQUEST_PASSWORD_RESET, {email: this.email.value.trim()});
-      this.sent.set(message || 'If that address has an account, a reset link is on its way.');
-    } catch (e) { this.error.set(errorMessage(e)); } finally { this.busy.set(false); }
+      const response = await this.graphqlService.mutate({mutation: REQUEST_PASSWORD_RESET, variables: {email: this.email.value.trim()}});
+      const result = firstResult(response?.data);
+      if (result?.status) this.sent.set(result.message || 'If that address has an account, a reset link is on its way.');
+      else this.error.set(result?.message || 'The reset link could not be sent. Try again.');
+    } catch { this.error.set('The server could not be reached. Try again.'); } finally { this.busy.set(false); }
   }
 }

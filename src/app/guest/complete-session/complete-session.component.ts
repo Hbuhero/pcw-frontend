@@ -6,7 +6,8 @@ import {AppValidators} from '../../shared/validators/input-validators';
 import {readyToSubmit} from '../../shared/helpers/forms';
 import {AccessService, MFA_ENROLMENT_REQUIRED, PASSWORD_CHANGE_REQUIRED} from '../../services/access.service';
 import {AccountService} from '../../services/account.service';
-import {ApiService, errorMessage} from '../../services/api.service';
+import {GraphqlService} from '../../services/graphql.service';
+import {firstResult} from '../../store/base.entity';
 import {AuthService} from '../../services/auth.service';
 import {ACCEPT_CONSENTS} from '../../store/entities/account/account.graphql';
 import {MfaSetupComponent} from '../../modules/account/components/mfa-setup/mfa-setup.component';
@@ -31,7 +32,7 @@ type Step = 'password' | 'mfa' | 'consents' | 'done';
 export class CompleteSessionComponent {
   private readonly access = inject(AccessService);
   private readonly account = inject(AccountService);
-  private readonly api = inject(ApiService);
+  private readonly graphqlService = inject(GraphqlService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
@@ -73,14 +74,18 @@ export class CompleteSessionComponent {
     const {oldPassword, newPassword, confirmPassword} = this.form.getRawValue();
     this.busy.set(true); this.error.set(null);
     try { await this.account.changePassword(oldPassword, newPassword, confirmPassword); await this.next(); }
-    catch (e) { this.error.set(errorMessage(e)); } finally { this.busy.set(false); }
+    catch (e) { this.error.set((e as Error)?.message || 'Your password could not be changed. Try again.'); } finally { this.busy.set(false); }
   }
 
   protected async accept(): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true); this.error.set(null);
-    try { await this.api.run(ACCEPT_CONSENTS); await this.next(); }
-    catch (e) { this.error.set(errorMessage(e)); } finally { this.busy.set(false); }
+    try {
+      const response = await this.graphqlService.mutate({mutation: ACCEPT_CONSENTS});
+      const result = firstResult(response?.data);
+      if (result?.status) await this.next();
+      else this.error.set(result?.message || 'The terms could not be accepted. Try again.');
+    } catch { this.error.set('The server could not be reached. Try again.'); } finally { this.busy.set(false); }
   }
 
   protected async signOut(): Promise<void> { await this.auth.logout(); this.access.clear(); }
