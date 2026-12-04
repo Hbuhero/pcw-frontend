@@ -1,17 +1,26 @@
-<p class="intro">A workflow is the route a record takes to approval: who acts at each step and what each action leads to. Only a workflow that is in use governs new records.</p>
-<section class="card stack">
-  <div class="toolbar">
-    <app-search-field class="grow" label="Search" placeholder="Name or key" [value]="list.search()" (valueChange)="list.setSearch($event)"/>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>State</mat-label>
-      <mat-select [value]="status()" (selectionChange)="setStatus($event.value)">
-        @for (o of statusOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-      </mat-select>
-    </mat-form-field>
-    @if (canCreate()) { <button mat-flat-button type="button" (click)="create()"><mat-icon svgIcon="plus"/>New workflow</button> }
+<app-shared-layout
+  [Analysis]="title"
+  subtitle="A workflow is the route a record takes to approval: who acts at each step and what each action leads to. Only a workflow that is in use governs new records."
+  addButtonName="New workflow"
+  [addPermission]="addPermission"
+  [useBackButton]="false"
+  [viewDetails]="false"
+  animationSize="full"
+  (addItem)="onAdd()">
+  <div ngProjectAs="primary-panel">
+    <app-data-table-pageable
+      (rowClicked)="onView($event)"
+      [deleteAction]="deleteAction"
+      [filters]="filters"
+      [mapFunction]="mapFunction"
+      [query]="query"
+      [searchDto]="searchDto"
+      [searchFields]="searchFields"
+      [storeEntity]="storeEntity"
+      [tableColumns]="tableColumns"
+      [upsertAction]="upsertAction">
+      <ng-template #actions let-data="data"></ng-template>
+    </app-data-table-pageable>
   </div>
-  <app-data-table label="Workflows" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="open($any($event))"
-    [loading]="list.loading()" [error]="list.error()" (retry)="list.reload()"
-    [total]="list.total()" [page]="list.page()" [pageSize]="list.size()" (pageChange)="list.setPage($event)"
-    [sort]="list.sort()" (sortChange)="list.setSort($event)" emptyTitle="No workflows yet"/>
-</section>
+  <div ngProjectAs="secondary-panel"></div>
+</app-shared-layout>

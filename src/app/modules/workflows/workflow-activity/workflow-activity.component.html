@@ -1,48 +1,42 @@
-<section class="card stack">
-  <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Workflow activity">
-    @for (v of views; track v.key) { <a mat-tab-link [active]="view() === v.key" (click)="switchView(v.key)">{{ v.label }}</a> }
-  </nav>
-  <mat-tab-nav-panel #panel class="stack">
-    <div class="toolbar">
-      @if (workflowOptions().length > 1) {
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Workflow</mat-label>
-          <mat-select [value]="workflowUid()" (selectionChange)="set(workflowUid, $event.value)">
-            @for (o of workflowOptions(); track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-          </mat-select>
-        </mat-form-field>
-      }
-      @if (view() === 'items') {
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>State</mat-label>
-          <mat-select [value]="status()" (selectionChange)="set(status, $event.value)">
-            @for (o of statusOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-          </mat-select>
-        </mat-form-field>
-        <mat-checkbox [checked]="overdue()" (change)="set(overdue, $event.checked)">Overdue only</mat-checkbox>
+<app-shared-layout
+  [Analysis]="title"
+  subtitle="Records waiting or overdue in a workflow, and every action taken on them."
+  [useBackButton]="false"
+  [viewDetails]="false"
+  animationSize="full">
+  <div ngProjectAs="primary-panel">
+    <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Workflow activity">
+      @for (v of views; track v.key) { <a mat-tab-link [active]="view === v.key" (click)="view = v.key">{{ v.label }}</a> }
+    </nav>
+    <mat-tab-nav-panel #panel>
+      @if (view === 'items') {
+        <app-data-table-pageable
+          [deleteAction]="deleteAction"
+          [filters]="itemFilters"
+          [hideSearch]="true"
+          [mapFunction]="itemMapFunction"
+          [query]="itemQuery"
+          [searchDto]="searchDto"
+          [storeEntity]="itemEntity"
+          [tableColumns]="itemColumns"
+          [upsertAction]="upsertAction">
+          <ng-template #actions let-data="data"></ng-template>
+        </app-data-table-pageable>
       } @else {
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Action</mat-label>
-          <mat-select [value]="action()" (selectionChange)="set(action, $event.value)">
-            @for (o of actionOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>From</mat-label>
-          <input matInput type="date" [value]="from()" (change)="set(from, $any($event.target).value)"/>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>To</mat-label>
-          <input matInput type="date" [value]="to()" (change)="set(to, $any($event.target).value)"/>
-        </mat-form-field>
+        <app-data-table-pageable
+          [deleteAction]="deleteAction"
+          [filters]="eventFilters"
+          [hideSearch]="true"
+          [mapFunction]="eventMapFunction"
+          [query]="eventQuery"
+          [searchDto]="searchDto"
+          [storeEntity]="eventEntity"
+          [tableColumns]="eventColumns"
+          [upsertAction]="upsertAction">
+          <ng-template #actions let-data="data"></ng-template>
+        </app-data-table-pageable>
       }
-    </div>
-    @if (view() === 'items') {
-      <app-data-table label="Records in workflows" [columns]="itemColumns" [rows]="itemRows()" [loading]="items.loading()" [error]="items.error()" (retry)="items.reload()"
-        [total]="items.total()" [page]="items.page()" [pageSize]="items.size()" (pageChange)="items.setPage($event)" emptyTitle="Nothing matches"/>
-    } @else {
-      <app-data-table label="Workflow history" [columns]="eventColumns" [rows]="eventRows()" [loading]="events.loading()" [error]="events.error()" (retry)="events.reload()"
-        [total]="events.total()" [page]="events.page()" [pageSize]="events.size()" (pageChange)="events.setPage($event)" emptyTitle="Nothing matches"/>
-    }
-  </mat-tab-nav-panel>
-</section>
+    </mat-tab-nav-panel>
+  </div>
+  <div ngProjectAs="secondary-panel"></div>
+</app-shared-layout>

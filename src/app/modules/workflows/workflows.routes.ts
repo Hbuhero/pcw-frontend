@@ -2,7 +2,7 @@ import {inject} from '@angular/core';
 import {CanActivateFn, Router, Routes} from '@angular/router';
 import {permissionGuard} from '../../guards/permission.guard';
 import {AccessService} from '../../services/access.service';
-import {WORKFLOW_PERMISSIONS} from '../../shared/domain/workflow';
+import {WORKFLOW_PERMISSIONS} from '../../store/entities/workflow/workflow.model';
 
 const data = (permission: string | string[]) => ({title: 'Workflows', navKey: 'workflows', permission});
 

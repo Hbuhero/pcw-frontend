@@ -1,64 +1,70 @@
-import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
-import {FormBuilder, Validators} from '@angular/forms';
-import {MatDialogRef} from '@angular/material/dialog';
-import {DIALOG_FORM_IMPORTS} from '../../../../shared/material-module/form-imports';
-import {readyToSubmit} from '../../../../shared/helpers/forms';
-import {AppValidators} from '../../../../shared/validators/input-validators';
-import {ApiService, errorMessage} from '../../../../services/api.service';
-import {DialogCloseGuard} from '../../../../services/dialog.service';
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {FormGroup, Validators} from '@angular/forms';
+import {MatDialogModule, MatDialogRef} from '@angular/material/dialog';
+import {Router} from '@angular/router';
+import {map, shareReplay} from 'rxjs/operators';
+import {SharedModule} from '../../../../shared/shared.module';
+import {DynamicFormService} from '../../../../shared/components/dynamic-forms-components/dynamic-form.service';
+import {FieldConfig, FieldType} from '../../../../shared/components/dynamic-forms-components/field.interface';
+import {GraphqlService} from '../../../../services/graphql.service';
+import {NotificationService} from '../../../../services/notification.service';
 import {CREATE_WORKFLOW, CREATE_WORKFLOW_FROM_TEMPLATE, WORKFLOW_TEMPLATES} from '../../../../store/entities/workflow/workflow.graphql';
-import {WorkflowStatus} from '../../../../shared/domain/workflow';
+import {WORKFLOW_KEY, WorkflowTemplate} from '../../../../store/entities/workflow/workflow.model';
 
-interface Template {
-  key: string; name: string; description: string; area: string; governs: string; startsWhen: string; workedBy: string; stepCount: number;
-  installedUid: string | null; installedStatus: WorkflowStatus | null;
-}
-export const WORKFLOW_KEY = /^[a-z][a-z0-9_.-]*$/;
-export const workflowKeyRule = AppValidators.rule('workflowKey', v => WORKFLOW_KEY.test(v), 'Use lower-case letters, digits, _ . or -, starting with a letter.');
+interface NewWorkflowForm { templateKey: string | null; name: string; key: string; description: string; }
 
-/** Start a workflow, empty or from a template an app ships with. Closes with the new workflow's uid. */
+/** The key rule, shared with the details dialog. */
+export const workflowKeyValidations = [
+  {message: 'Field is required', validator: Validators.required, name: 'required'},
+  {message: 'Use lower-case letters, digits, _ . or -, starting with a letter.', validator: Validators.pattern(WORKFLOW_KEY), name: 'pattern'},
+];
+
+/** Start a workflow, empty or from a template an app ships with; then open its designer. */
 @Component({
-  selector: 'pcw-new-workflow',
+  selector: 'new-workflow',
   standalone: true,
-  imports: [...DIALOG_FORM_IMPORTS],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatDialogModule, SharedModule],
   templateUrl: './new-workflow.component.html',
 })
-export class NewWorkflowComponent implements DialogCloseGuard {
-  private readonly ref = inject(MatDialogRef<NewWorkflowComponent, string>);
-  private readonly api = inject(ApiService);
+export class NewWorkflowComponent implements OnInit {
+  private readonly dialogRef = inject(MatDialogRef<NewWorkflowComponent>);
+  private readonly dynamicFormService = inject(DynamicFormService);
+  private readonly graphqlService = inject(GraphqlService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly templates = signal<Template[]>([]);
-  protected readonly form = inject(FormBuilder).nonNullable.group({
-    source: ['blank' as 'blank' | 'template'],
-    templateKey: [null as string | null],
-    name: ['', AppValidators.requiredText],
-    key: ['', [AppValidators.requiredText, workflowKeyRule]],
-    description: [''],
-  });
-  protected readonly source = toSignal(this.form.controls.source.valueChanges, {initialValue: this.form.controls.source.value});
-  private readonly templateKey = toSignal(this.form.controls.templateKey.valueChanges, {initialValue: null});
-  protected readonly templateHint = computed(() => {
-    const t = this.templates().find(x => x.key === this.templateKey());
-    return t ? [t.governs, t.workedBy ? `Worked by ${t.workedBy}.` : '', `${t.stepCount} steps.`].filter(Boolean).join(' ') : null;
-  });
-  protected readonly saving = signal(false);
-  protected readonly serverError = signal<string | null>(null);
+  private readonly templates$ = this.graphqlService.queryObservable({query: WORKFLOW_TEMPLATES})
+    .pipe(map(({data}: any) => (data?.getWorkflowTemplates?.dataList ?? []) as WorkflowTemplate[]), shareReplay(1));
+  private templates: WorkflowTemplate[] = [];
 
-  canClose = (): boolean => !this.saving();
+  saveLoading = false;
+  form!: FormGroup;
+  title = 'New Workflow';
+  fields: FieldConfig[] = [
+    {
+      type: FieldType.select, label: 'Start From', key: 'templateKey', rowClass: 'col-span-12',
+      hint: 'A template is a design an app ships with. You design the steps on the next screen; it stays a draft until you publish it.',
+      options: this.templates$.pipe(map(list => [
+        {value: null, name: 'An empty design'},
+        ...list.map(t => ({value: t.key, name: t.installedUid ? `${t.name} (already installed)` : t.name})),
+      ])),
+    },
+    {type: FieldType.input, inputType: 'text', label: 'Name', key: 'name', rowClass: 'col-span-12 md:col-span-6',
+      validations: [{message: 'Field is required', validator: Validators.required, name: 'required'}]},
+    {type: FieldType.input, inputType: 'text', label: 'Key', key: 'key', placeholder: 'rental_approval', rowClass: 'col-span-12 md:col-span-6',
+      hint: 'How the system refers to it. Lower case, no spaces; can\'t change once published.', validations: workflowKeyValidations},
+    {type: FieldType.textarea, label: 'What It Is For', key: 'description', rowClass: 'col-span-12'},
+    {type: FieldType.button, label: 'Create', rowClass: 'col-span-12'},
+  ];
 
-  constructor() {
-    this.api.list<Template>(WORKFLOW_TEMPLATES).then(list => this.templates.set(list), () => undefined);
-    // A template is required only when starting from one.
-    this.form.controls.source.valueChanges.pipe(takeUntilDestroyed()).subscribe(source => {
-      const control = this.form.controls.templateKey;
-      control.setValidators(source === 'template' ? Validators.required : null);
-      control.updateValueAndValidity();
-    });
-    // Picking a template fills whatever the person hasn't typed yet.
-    this.form.controls.templateKey.valueChanges.pipe(takeUntilDestroyed()).subscribe(key => {
-      const t = this.templates().find(x => x.key === key);
+  ngOnInit(): void {
+    this.form = this.dynamicFormService.createControl(this.fields, {templateKey: null, name: '', key: '', description: ''});
+    this.templates$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(list => (this.templates = list));
+    // picking a template fills whatever the person hasn't typed yet
+    this.form.get('templateKey')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(key => {
+      const t = this.templates.find(x => x.key === key);
       if (!t) return;
       const {name, key: wfKey, description} = this.form.controls;
       if (!name.value) name.setValue(t.name);
@@ -67,16 +73,26 @@ export class NewWorkflowComponent implements DialogCloseGuard {
     });
   }
 
-  protected async submit(formEl: HTMLElement): Promise<void> {
-    if (this.saving() || !readyToSubmit(this.form, formEl)) return;
-    const f = this.form.getRawValue();
-    const input = {key: f.key.trim(), name: f.name.trim(), description: f.description.trim()};
-    this.saving.set(true); this.serverError.set(null);
+  async submitForm(value: NewWorkflowForm): Promise<void> {
+    const input = {key: value.key.trim(), name: value.name.trim(), description: (value.description ?? '').trim()};
+    this.saveLoading = true;
     try {
-      const created = f.source === 'template'
-        ? await this.api.save<{uid: string}>(CREATE_WORKFLOW_FROM_TEMPLATE, {input: {...input, templateKey: f.templateKey}})
-        : await this.api.save<{uid: string}>(CREATE_WORKFLOW, {input});
-      this.ref.close(created.uid);
-    } catch (e) { this.serverError.set(errorMessage(e)); } finally { this.saving.set(false); }
+      const response: any = await this.graphqlService.mutate(value.templateKey
+        ? {mutation: CREATE_WORKFLOW_FROM_TEMPLATE, variables: {input: {...input, templateKey: value.templateKey}}}
+        : {mutation: CREATE_WORKFLOW, variables: {input}});
+      const result = value.templateKey ? response?.data?.createWorkflowFromTemplate : response?.data?.createWorkflow;
+      if (result?.status && result?.data?.uid) {
+        // the new design opens straight in its designer
+        this.notificationService.successMessageWithRedirect(result?.message, `/admin/workflows/designs/${result.data.uid}`);
+      } else {
+        this.notificationService.errorMessage(result?.message);
+      }
+    } finally {
+      this.saveLoading = false;
+    }
+  }
+
+  closeModal(): void {
+    this.dialogRef.close();
   }
 }

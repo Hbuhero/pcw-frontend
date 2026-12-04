@@ -1,49 +1,66 @@
-import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
-import {FormBuilder} from '@angular/forms';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
-import {DIALOG_FORM_IMPORTS} from '../../../../../shared/material-module/form-imports';
-import {readyToSubmit} from '../../../../../shared/helpers/forms';
-import {AppValidators} from '../../../../../shared/validators/input-validators';
-import {ApiService, errorMessage} from '../../../../../services/api.service';
-import {DialogCloseGuard} from '../../../../../services/dialog.service';
-import {NotificationService} from '../../../../../services/notification.service';
+import {Component, inject, OnInit} from '@angular/core';
+import {FormGroup, Validators} from '@angular/forms';
+import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from '@angular/material/dialog';
+import {Store} from '@ngrx/store';
+import {SharedModule} from '../../../../../shared/shared.module';
+import {DynamicFormService} from '../../../../../shared/components/dynamic-forms-components/dynamic-form.service';
+import {FieldConfig, FieldType} from '../../../../../shared/components/dynamic-forms-components/field.interface';
+import {AppState} from '../../../../../store';
+import {StoreItemActions} from '../../../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../../../store/entities/store-item/store-item.model';
 import {UPDATE_WORKFLOW} from '../../../../../store/entities/workflow/workflow.graphql';
-import {Workflow} from '../../../../../shared/domain/workflow';
-import {workflowKeyRule} from '../../new-workflow/new-workflow.component';
+import {Workflow} from '../../../../../store/entities/workflow/workflow.model';
+import {workflowKeyValidations} from '../../new-workflow/new-workflow.component';
 
-/** A workflow's name, key (drafts only) and purpose. Closes with the updated workflow. */
+export interface EditWorkflowDetailsDialogData {
+  workflow: Workflow;
+  entity: StoreItemEntity;
+}
+
+/** A workflow's name, key (drafts only) and purpose; the saved workflow replaces the one in the store. */
 @Component({
-  selector: 'pcw-edit-workflow-details',
+  selector: 'edit-workflow-details',
   standalone: true,
-  imports: [...DIALOG_FORM_IMPORTS],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatDialogModule, SharedModule],
   templateUrl: './edit-workflow-details.component.html',
 })
-export class EditWorkflowDetailsComponent implements DialogCloseGuard {
-  protected readonly workflow = inject<Workflow>(MAT_DIALOG_DATA);
-  private readonly ref = inject(MatDialogRef<EditWorkflowDetailsComponent, Workflow>);
-  private readonly api = inject(ApiService);
-  private readonly toast = inject(NotificationService);
+export class EditWorkflowDetailsComponent implements OnInit {
+  private readonly dialogRef = inject(MatDialogRef<EditWorkflowDetailsComponent>);
+  private readonly dynamicFormService = inject(DynamicFormService);
+  private readonly store: Store<AppState> = inject(Store<AppState>);
+  private readonly data: EditWorkflowDetailsDialogData = inject(MAT_DIALOG_DATA);
 
-  protected readonly draft = this.workflow.status === 'DRAFT';
-  protected readonly form = inject(FormBuilder).nonNullable.group({
-    name: [this.workflow.name, AppValidators.requiredText],
-    key: [{value: this.workflow.key, disabled: !this.draft}, [AppValidators.requiredText, workflowKeyRule]],
-    description: [this.workflow.description ?? ''],
-  });
-  protected readonly saving = signal(false);
-  protected readonly serverError = signal<string | null>(null);
+  saveLoading = false;
+  form!: FormGroup;
+  title = 'Edit Workflow Details';
+  fields: FieldConfig[] = [
+    {type: FieldType.input, inputType: 'text', label: 'Name', key: 'name', rowClass: 'col-span-12 md:col-span-6',
+      validations: [{message: 'Field is required', validator: Validators.required, name: 'required'}]},
+    {type: FieldType.input, inputType: 'text', label: 'Key', key: 'key', rowClass: 'col-span-12 md:col-span-6', validations: workflowKeyValidations,
+      disabled: this.data.workflow.status !== 'DRAFT', hint: this.data.workflow.status !== 'DRAFT' ? 'Fixed once published.' : undefined},
+    {type: FieldType.textarea, label: 'What It Is For', key: 'description', rowClass: 'col-span-12'},
+    {type: FieldType.button, label: 'Save', rowClass: 'col-span-12'},
+  ];
 
-  canClose = (): boolean => !this.saving();
+  ngOnInit(): void {
+    const w = this.data.workflow;
+    this.form = this.dynamicFormService.createControl(this.fields, {name: w.name, key: w.key, description: w.description ?? ''});
+    if (w.status !== 'DRAFT') this.form.get('key')?.disable();
+  }
 
-  protected async save(formEl: HTMLElement): Promise<void> {
-    if (this.saving() || !readyToSubmit(this.form, formEl)) return;
-    const f = this.form.getRawValue();
-    this.saving.set(true); this.serverError.set(null);
-    try {
-      const {data} = await this.api.run<Workflow>(UPDATE_WORKFLOW, {input: {uid: this.workflow.uid, name: f.name.trim(), key: f.key.trim(), description: f.description.trim()}});
-      this.toast.successSnackbar('Details saved.');
-      this.ref.close(data);
-    } catch (e) { this.serverError.set(errorMessage(e)); } finally { this.saving.set(false); }
+  /** Reads the raw value: a published workflow's key is shown disabled but still sent. */
+  submitForm(_submitted: unknown): void {
+    const value = this.form.getRawValue();
+    this.saveLoading = true;
+    this.store.dispatch(StoreItemActions.createUpdateStoreItem({
+      mutation: UPDATE_WORKFLOW,
+      input: {uid: this.data.workflow.uid, name: value.name.trim(), key: value.key.trim(), description: (value.description ?? '').trim()},
+      entity: this.data.entity,
+      isInput: true,
+    }));
+  }
+
+  closeModal(): void {
+    this.dialogRef.close();
   }
 }

@@ -1,4 +1,5 @@
 import gql from 'graphql-tag';
+import {basePageableGraphqlField} from '../../base.graphql';
 
 export const WORKFLOW_ROW_FIELDS = `uid key name description status isSystem stepCount createdAt`;
 export const WORKFLOW_DESIGN_FIELDS = `${WORKFLOW_ROW_FIELDS}
@@ -6,7 +7,7 @@ export const WORKFLOW_DESIGN_FIELDS = `${WORKFLOW_ROW_FIELDS}
 
 export const WORKFLOWS_PAGE = gql`query WorkflowListComponent($searchDto: SearchDataDto!, $filtering: WorkflowFilterInput) {
   getWorkflowsPageable(searchDto: $searchDto, filtering: $filtering) {
-    status code message content { ${WORKFLOW_ROW_FIELDS} } page { number totalElements numberOfPages }
+    status code message content { ${WORKFLOW_ROW_FIELDS} } page { ${basePageableGraphqlField} }
   }
 }`;
 export const WORKFLOW_DETAIL = gql`query WorkflowDetail($uid: UUID!) {
@@ -50,12 +51,12 @@ export const WORKFLOW_ITEM_FIELDS = `uid createdAt entityUid entityType status d
 export const WORKFLOW_EVENT_FIELDS = `uid createdAt action fromStepName toStepName comment roleName actorName entityUid`;
 export const WORKFLOW_ITEMS_PAGE = gql`query WorkflowItemsPage($searchDto: SearchDataDto!, $filtering: WorkflowItemFilterInput) {
   getWorkflowItemsPageable(searchDto: $searchDto, filtering: $filtering) {
-    status code message content { ${WORKFLOW_ITEM_FIELDS} } page { number totalElements numberOfPages }
+    status code message content { ${WORKFLOW_ITEM_FIELDS} } page { ${basePageableGraphqlField} }
   }
 }`;
 export const WORKFLOW_EVENTS_PAGE = gql`query WorkflowEventsPage($searchDto: SearchDataDto!, $filtering: WorkflowEventFilterInput) {
   getWorkflowEventsPageable(searchDto: $searchDto, filtering: $filtering) {
-    status code message content { ${WORKFLOW_EVENT_FIELDS} } page { number totalElements numberOfPages }
+    status code message content { ${WORKFLOW_EVENT_FIELDS} } page { ${basePageableGraphqlField} }
   }
 }`;
 

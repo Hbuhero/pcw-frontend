@@ -1,6 +1,5 @@
 <a routerLink="/admin/workflows/designs" class="back">← All workflows</a>
-@if (error()) { <p class="server-error" role="alert">{{ error() }}</p> }
-@else if (workflow(); as w) {
+@if (workflow(); as w) {
   <section class="card stack">
     <header>
       <div>
@@ -113,7 +112,18 @@
   @if (can('can_view_workflow_executions')) {
     <section class="card stack">
       <header><div><h2>Records in this workflow</h2><p>The latest first.</p></div><a routerLink="/admin/workflows/activity" class="link">All activity</a></header>
-      <app-data-table label="Records in this workflow" [columns]="itemColumns" [rows]="itemRows()" [loading]="itemsLoading()" emptyTitle="No records yet"/>
+      <app-data-table-pageable
+        [additionalVariables]="itemVariables"
+        [deleteAction]="deleteAction"
+        [hideSearch]="true"
+        [mapFunction]="itemMapFunction"
+        [query]="itemQuery"
+        [searchDto]="itemSearchDto"
+        [storeEntity]="itemEntity"
+        [tableColumns]="itemColumns"
+        [upsertAction]="upsertAction">
+        <ng-template #actions let-data="data"></ng-template>
+      </app-data-table-pageable>
     </section>
   }
 } @else { <p class="muted">Loading…</p> }

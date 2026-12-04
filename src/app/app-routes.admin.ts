@@ -1,6 +1,6 @@
 import {Routes} from '@angular/router';
 import {CONFIGURATION_PERMISSIONS} from './modules/system-configuration/sections';
-import {WORKFLOW_PERMISSIONS} from './shared/domain/workflow';
+import {WORKFLOW_PERMISSIONS} from './store/entities/workflow/workflow.model';
 
 const AUDIT_PERMISSIONS = ['can_view_audit_logs', 'can_view_endpoint_logs', 'can_view_login_history'];
 

@@ -1,46 +1,9 @@
 /**
- * Workflow designs as the editor holds them, and the checks the backend makes, run here first so
- * the designer can show problems as they are made. The backend stays the authority: it repeats
- * every check on save (shape) and on publish (reachability, dead ends, a way to finish).
+ * The workflow designer's draft and the checks the backend makes, run here first so the designer can
+ * show problems as they are made. The backend stays the authority: it repeats every check on save
+ * (shape) and on publish (reachability, dead ends, a way to finish).
  */
-/** Either opens the Workflows area: the designs, or the records moving through them. */
-export const WORKFLOW_PERMISSIONS = ['can_view_workflows', 'can_view_workflow_executions'];
-
-export type WorkflowAction = 'SUBMIT' | 'APPROVE' | 'VERIFY' | 'RECOMMEND' | 'FORWARD' | 'ACKNOWLEDGE' | 'REQUEST_CHANGES' | 'RETURN' | 'REJECT' | 'CANCEL';
-export type WorkflowStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-export type ItemStatus = 'IN_PROGRESS' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
-
-export interface Role { uid: string; name: string; }
-export interface Transition {
-  uid: string; action: WorkflowAction; requiresComment: boolean; toStepUid: string | null; toStepName: string | null; isTerminal: boolean; roles: Role[];
-}
-export interface Step { uid: string; name: string; order: number; entityStatus: string; slaHours: number | null; transitions: Transition[]; }
-export interface Workflow {
-  uid: string; key: string; name: string; description: string; status: WorkflowStatus; isSystem: boolean; stepCount: number; createdAt: string; steps?: Step[];
-}
-export interface WorkflowItem {
-  uid: string; createdAt: string; entityUid: string; entityType: string; status: ItemStatus; dueAt: string | null; closedAt: string | null;
-  workflowUid: string; workflowKey: string; workflowName: string; currentStepUid: string | null; currentStepName: string | null; isOverdue: boolean;
-}
-export interface WorkflowEvent {
-  uid: string; createdAt: string; action: WorkflowAction; fromStepName: string; toStepName: string; comment: string; roleName: string;
-  actorName: string | null; entityUid: string;
-}
-
-/** Action → the result it ends the workflow with, or null when it only moves between steps. */
-export type ActionCatalog = Partial<Record<WorkflowAction, ItemStatus | null>>;
-
-export const ACTION_LABELS: Record<WorkflowAction, string> = {
-  SUBMIT: 'Submit', APPROVE: 'Approve', VERIFY: 'Verify', RECOMMEND: 'Recommend', FORWARD: 'Forward', ACKNOWLEDGE: 'Acknowledge',
-  REQUEST_CHANGES: 'Request changes', RETURN: 'Return', REJECT: 'Reject', CANCEL: 'Cancel',
-};
-export const STATUS_TONES: Record<WorkflowStatus, {label: string; tone: string}> = {
-  DRAFT: {label: 'Draft', tone: 'amber'}, PUBLISHED: {label: 'In use', tone: 'green'}, ARCHIVED: {label: 'Archived', tone: 'neutral'},
-};
-export const ITEM_TONES: Record<ItemStatus, {label: string; tone: string}> = {
-  IN_PROGRESS: {label: 'In progress', tone: 'accent'}, APPROVED: {label: 'Approved', tone: 'green'}, REJECTED: {label: 'Rejected', tone: 'rose'},
-  CANCELLED: {label: 'Cancelled', tone: 'neutral'},
-};
+import {ACTION_LABELS, ActionCatalog, Step, WorkflowAction} from '../../store/entities/workflow/workflow.model';
 
 // ── The editor's draft ─────────────────────────────────────────────────────
 /** Steps are linked by a local id, so renaming a step never breaks the actions that lead to it. */

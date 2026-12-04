@@ -3,11 +3,11 @@ import {MatButtonModule} from '@angular/material/button';
 import {StatusChipComponent} from '../status-chip/status-chip.component';
 import {DialogService} from '../../../services/dialog.service';
 import {WorkflowActionData, WorkflowActionDialogComponent} from './workflow-action-dialog/workflow-action-dialog.component';
-import {ApiService, errorMessage} from '../../../services/api.service';
+import {GraphqlService} from '../../../services/graphql.service';
 import {NotificationService} from '../../../services/notification.service';
 import {dateTime, relativeTime} from '../../helpers/format';
 import {ENTITY_WORKFLOW_STATE, EXECUTE_WORKFLOW_ACTION} from '../../../store/entities/workflow/workflow.graphql';
-import {ACTION_LABELS, ITEM_TONES, WorkflowAction, WorkflowEvent, WorkflowItem} from '../../domain/workflow';
+import {ACTION_LABELS, itemTone, WorkflowAction, WorkflowEvent, WorkflowItem} from '../../../store/entities/workflow/workflow.model';
 
 export interface AvailableAction { action: WorkflowAction; toStepName: string | null; isTerminal: boolean; requiresComment: boolean; }
 interface State { item: WorkflowItem | null; availableActions: AvailableAction[]; history: WorkflowEvent[]; }
@@ -26,8 +26,8 @@ interface State { item: WorkflowItem | null; availableActions: AvailableAction[]
   styleUrl: './workflow-panel.component.scss',
 })
 export class WorkflowPanelComponent {
-  private readonly api = inject(ApiService);
-  private readonly toast = inject(NotificationService);
+  private readonly graphqlService = inject(GraphqlService);
+  private readonly notificationService = inject(NotificationService);
   private readonly dialog = inject(DialogService);
 
   readonly entityUid = input.required<string>();
@@ -51,13 +51,16 @@ export class WorkflowPanelComponent {
 
   async load(uid = this.entityUid()): Promise<void> {
     this.loading.set(true);
-    try { this.state.set(await this.api.get<State>(ENTITY_WORKFLOW_STATE, {entityUid: uid})); this.error.set(null); }
-    catch (e) { this.error.set(errorMessage(e)); } finally { this.loading.set(false); }
+    try {
+      const response: any = await this.graphqlService.query({query: ENTITY_WORKFLOW_STATE, variables: {entityUid: uid}});
+      const result = response?.data?.getEntityWorkflowState;
+      if (result?.status) { this.state.set(result.data ?? null); this.error.set(null); } else { this.error.set(result?.message ?? null); }
+    } finally { this.loading.set(false); }
   }
 
   protected label(action: WorkflowAction): string { return ACTION_LABELS[action] ?? action; }
   protected tone(item: WorkflowItem): {label: string; tone: string} {
-    return item.isOverdue && item.status === 'IN_PROGRESS' ? {label: 'Overdue', tone: 'rose'} : ITEM_TONES[item.status];
+    return itemTone(item);
   }
   protected primary(a: AvailableAction): boolean { return a.action === this.primaryAction(); }
   protected next(a: AvailableAction): string { return a.toStepName ? `Moves it to ${a.toStepName}.` : 'Finishes the workflow.'; }
@@ -75,8 +78,15 @@ export class WorkflowPanelComponent {
   private async execute(a: AvailableAction, comment: string): Promise<boolean> {
     this.busy.set(a.action);
     try {
-      const {data, message} = await this.api.run<WorkflowItem>(EXECUTE_WORKFLOW_ACTION, {entityUid: this.entityUid(), action: a.action, comment: comment || null});
-      this.toast.successSnackbar(message); this.changed.emit(data); await this.load(); return true;
-    } catch (e) { this.toast.errorSnackbar(errorMessage(e)); return false; } finally { this.busy.set(null); }
+      const response: any = await this.graphqlService.mutate({
+        mutation: EXECUTE_WORKFLOW_ACTION, variables: {entityUid: this.entityUid(), action: a.action, comment: comment || null},
+      });
+      const result = response?.data?.executeWorkflowAction;
+      if (!result?.status) { this.notificationService.errorMessage(result?.message); return false; }
+      this.notificationService.successMessage(result?.message);
+      this.changed.emit(result.data);
+      await this.load();
+      return true;
+    } finally { this.busy.set(null); }
   }
 }
