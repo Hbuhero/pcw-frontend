@@ -9,8 +9,8 @@ import {numberValidator} from '../../../../../shared/validators/number.validator
 import {DialogCloseGuard} from '../../../../../services/dialog.service';
 import {AccessService} from '../../../../../services/access.service';
 import {WorkLogIncident} from '../../../../../store/entities/work-log/work-log.model';
-import {RentalService} from '../../../data/rental.service';
-import {WorkLogService} from '../../../data/work-log.service';
+import {RentalService} from '../../../../../services/rental.service';
+import {WorkLogService} from '../../../../../services/work-log.service';
 
 type RepairStatus = WorkLogIncident['repairStatus'];
 

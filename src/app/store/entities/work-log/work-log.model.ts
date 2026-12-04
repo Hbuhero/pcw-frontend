@@ -1,4 +1,5 @@
 import {StoreItem} from '../store-item/store-item.model';
+import {Option} from '../../../shared/components/dynamic-forms-components/field.interface';
 
 export type WorkLogMode='NORMAL'|'BREAKDOWN'|'RESUME';
 export type WorkCategory=string;
@@ -53,3 +54,31 @@ export interface WorkLogExpectedItem {
   rentalUid:string;rentalReference:string;customerName:string;itemUid:string;originalEquipmentUid:string;
   originalEquipmentCode:string;actualEquipmentUid:string;actualEquipmentCode:string;replacement:boolean;
 }
+
+/** A breakdown as the API returns it (`INCIDENT_FIELDS`). */
+export interface IncidentResponse {
+  uid:string;reference:string;title:string;equipmentUid:string;equipmentCode:string;equipmentName:string;workDayUid:string|null;workDate:string|null;
+  rentalUid:string|null;rentalReference?:string|null;rentalTitle?:string|null;itemUid:string|null;occurredAt:string;resolvedAt:string|null;description:string;repairNotes:string;repairCost:string|null;
+  currencyCode:string|null;open:boolean;replacementEquipmentUid:string|null;replacementEquipmentCode:string|null;replacementEquipmentName:string|null;replacementFrom:string|null;updatedAt:string;
+}
+
+/** Keys match the backend `BreakdownFilterInput.open`. */
+export const BREAKDOWN_STATE_OPTIONS: Option[] = [{value: true, name: 'Open'}, {value: false, name: 'Resolved'}];
+
+export function incidentRepairStatus(row: Pick<IncidentResponse, 'open' | 'repairNotes'>): WorkLogIncident['repairStatus'] {
+  return !row.open ? 'REPAIRED' : row.repairNotes ? 'UNDER_REPAIR' : 'OPEN';
+}
+
+export const BreakdownMapFunc = (row: IncidentResponse) => {
+  const status = incidentRepairStatus(row);
+  return {
+    ...row,
+    id: row.uid,
+    modTitle: row.title || row.reference,
+    modEquipment: [row.equipmentCode, row.equipmentName].filter(Boolean).join(' · '),
+    modRental: row.rentalTitle || row.rentalReference || '—',
+    modRepair: status === 'REPAIRED' ? 'Repaired' : status === 'UNDER_REPAIR' ? 'Under repair' : 'Open',
+    modReplacement: row.replacementEquipmentCode
+      ? `${row.replacementEquipmentCode}${row.open ? ' (active)' : ''}` : 'None',
+  };
+};

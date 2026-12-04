@@ -4,11 +4,11 @@ import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {DIALOG_FORM_IMPORTS} from '../../../../../shared/material-module/form-imports';
 import {readyToSubmit} from '../../../../../shared/helpers/forms';
 import {AppValidators} from '../../../../../shared/validators/input-validators';
-import {hireChain} from '../../../../../shared/domain/hire-chain';
-import {darDate} from '../../../../../shared/domain/operational-date';
+import {hireChain} from '../../../../../shared/helpers/hire-chain.helper';
+import {darDate} from '../../../../../shared/helpers/operational-date.helper';
 import {DialogCloseGuard} from '../../../../../services/dialog.service';
 import {RentalPreview} from '../../../../../store/entities/rental/rental.model';
-import {RentalService} from '../../../data/rental.service';
+import {RentalService} from '../../../../../services/rental.service';
 
 export type RentalAction = 'EXTEND' | 'CANCEL' | 'END' | 'RELEASE' | 'RETURN';
 export interface RentalActionData { action: RentalAction; rental: RentalPreview; }

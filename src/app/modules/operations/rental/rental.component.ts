@@ -1,115 +1,76 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal} from '@angular/core';
+import {Component, inject} from '@angular/core';
+import {toObservable} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {MatButtonModule} from '@angular/material/button';
-import {MatFormFieldModule} from '@angular/material/form-field';
-import {MatIconModule} from '@angular/material/icon';
-import {MatInputModule} from '@angular/material/input';
-import {MatMenuModule} from '@angular/material/menu';
-import {MatSelectModule} from '@angular/material/select';
-import {MatTabsModule} from '@angular/material/tabs';
-import {SearchFieldComponent} from '../../../shared/components/search-field/search-field.component';
-import {SelectOption} from '../../../shared/interfaces/data.interfaces';
+import {map} from 'rxjs';
+import {SharedModule} from '../../../shared/shared.module';
+import {initializedPageableParameter, SearchDataDtoInput} from '../../../shared/interfaces/global-interfaces';
+import {TableColumn, TableColumnType, TableFilter} from '../../../shared/interfaces/table.interface';
 import {AccessService} from '../../../services/access.service';
 import {DialogService} from '../../../services/dialog.service';
-import {RentalService} from '../data/rental.service';
-import {RentalPreview, RentalPeriodType} from '../../../store/entities/rental/rental.model';
+import {RentalService} from '../../../services/rental.service';
+import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
+import {RENTAL_PAGE} from '../../../store/entities/rental/rental.graphql';
+import {RENTAL_STATUS_OPTIONS, RentalMapFunc, RentalPreview} from '../../../store/entities/rental/rental.model';
 import {RentalFormComponent} from './form/rental-form.component';
 
-type RentalTab='all'|'active'|'completed';
-interface Filters {tab:RentalTab;search:string;customer:string;type:string;from:string;to:string;page:number;}
-const initial:Filters={tab:'all',search:'',customer:'',type:'',from:'',to:'',page:1};
-const PAGE_SIZE=6;
-
+/** The rental register: headline counts over the NCC table of agreements. */
 @Component({
-  selector:'pcw-rental-register',standalone:true,changeDetection:ChangeDetectionStrategy.OnPush,
-  imports:[RouterLink,MatButtonModule,MatFormFieldModule,MatIconModule,MatInputModule,MatMenuModule,MatSelectModule,MatTabsModule,SearchFieldComponent],
-  templateUrl:'./rental.component.html',styleUrl:'./rental.component.scss',
+  selector: 'pcw-rental-register',
+  standalone: true,
+  imports: [SharedModule, RouterLink],
+  templateUrl: './rental.component.html',
+  styleUrl: './rental.component.scss',
 })
 export class RentalComponent {
-  protected readonly Math=Math;
-  protected readonly access=inject(AccessService);
-  protected readonly repository=inject(RentalService);
-  private readonly route=inject(ActivatedRoute);
-  private readonly router=inject(Router);
-  private readonly dialog=inject(DialogService);
-  private readonly destroyRef=inject(DestroyRef);
-  protected readonly prefix=this.router.url.startsWith('/development/')?'/development':'';
-  protected readonly filters=signal<Filters>({...initial});
-  protected readonly notice=signal<string|null>(null);protected readonly loadError=this.repository.error;
-  protected readonly loading=this.repository.loading;
-  protected readonly tabs:{key:RentalTab;label:string}[]=[{key:'all',label:'All rentals'},{key:'active',label:'Active'},{key:'completed',label:'Ended'}];
-  protected readonly customerOptions=computed<SelectOption<string>[]>(()=>[{value:'',label:'All customers'},...this.repository.customers().map(row=>({value:row.uid,label:row.name}))]);
-  protected readonly rows=this.repository.pageRows;
-  protected readonly metrics=this.repository.summary;
-  protected readonly filtered=this.repository.pageRows;
-  protected readonly pageCount=computed(()=>Math.max(1,Math.ceil(this.repository.total()/PAGE_SIZE)));
-  protected readonly currentPage=computed(()=>Math.min(this.filters().page,this.pageCount()));
-  protected readonly pageRows=this.repository.pageRows;
-  protected readonly hasFilters=computed(()=>{const f=this.filters();return !!(f.search||f.customer||f.type||f.from||f.to||f.tab!=='all');});
-  private searchTimer:ReturnType<typeof setTimeout>|null=null;
+  protected readonly access = inject(AccessService);
+  protected readonly repository = inject(RentalService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly dialog = inject(DialogService);
 
-  constructor(){
+  protected readonly prefix = this.router.url.startsWith('/development/') ? '/development' : '';
+  protected readonly metrics = this.repository.summary;
+
+  title = 'Rentals';
+  query = RENTAL_PAGE;
+  mapFunction = RentalMapFunc;
+  searchDto: SearchDataDtoInput = {pageableParam: {...initializedPageableParameter, sortBy: 'startDate'}};
+  upsertAction = StoreItemActions.upsertStoreItem;
+  deleteAction = StoreItemActions.deleteStoreItem;
+  storeEntity: StoreItemEntity = StoreItemEntity.rentalRegister;
+
+  // keys match the backend `RentalFilterInput`
+  filters: TableFilter[] = [
+    {key: 'status', label: 'Status', allLabel: 'Any', options: RENTAL_STATUS_OPTIONS},
+    {key: 'customerUid', label: 'Customer', allLabel: 'All customers',
+      options: toObservable(this.repository.customers).pipe(map(rows => rows.map(row => ({value: row.uid, name: row.name}))))},
+  ];
+
+  tableColumns: TableColumn[] = [
+    {keyword: '', title: 'SN', type: TableColumnType.index},
+    {keyword: 'modReference', title: 'Rental', sortableColumn: 'reference'},
+    {keyword: 'modCustomer', title: 'Customer / site'},
+    {keyword: 'modEquipment', title: 'Equipment'},
+    {keyword: 'startDate', title: 'Start', type: TableColumnType.date, sortableColumn: 'startDate'},
+    {keyword: 'modEnd', title: 'Planned end'},
+    {keyword: 'modStatus', title: 'Status', sortableColumn: 'status'},
+    {keyword: 'modWorkLog', title: 'Work log'},
+  ];
+
+  constructor() {
     void this.repository.ensureLoaded();
-    effect(()=>{void this.repository.loadPage(this.filters());});
-    const params=this.route.snapshot.queryParamMap;
-    const requestedTab=params.get('tab') || params.get('status')?.toLowerCase();
-    this.filters.set({tab:requestedTab==='active'||requestedTab==='completed'?requestedTab:'all',
-      search:params.get('search')||'',customer:params.get('customer')||'',type:params.get('type')||'',
-      from:params.get('from')||'',to:params.get('to')||'',page:Math.max(1,Number(params.get('page'))||1)});
-    const open=params.get('open');
-    if(open)queueMicrotask(()=>void this.router.navigate([this.prefix+'/rentals',open],{queryParams:this.urlParams()}));
-    this.destroyRef.onDestroy(()=>{if(this.searchTimer)clearTimeout(this.searchTimer);});
+    void this.repository.loadSummary();
+    const open = this.route.snapshot.queryParamMap.get('open');
+    if (open) queueMicrotask(() => void this.router.navigate([this.prefix + '/rentals', open]));
   }
-  protected setTab(value:string):void{if(value==='all'||value==='active'||value==='completed')this.update({tab:value,page:1});}
-  protected setSearch(value:string):void{
-    this.filters.update(f=>({...f,search:value,page:1}));
-    if(this.searchTimer)clearTimeout(this.searchTimer);
-    this.searchTimer=setTimeout(()=>this.syncUrl(),300);
+
+  onView(row: RentalPreview): void {
+    void this.router.navigate([this.prefix + '/rentals', row.uid]);
   }
-  protected setCustomer(value:string):void{this.update({customer:value,page:1});}
-  protected setFrom(value:string):void{this.update({from:value,page:1});}
-  protected setTo(value:string):void{this.update({to:value,page:1});}
-  protected setPage(page:number):void{this.update({page:Math.max(1,Math.min(page,this.pageCount()))});}
-  protected reset():void{this.filters.set({...initial});this.syncUrl();}
-  private update(part:Partial<Filters>):void{this.filters.update(f=>({...f,...part}));this.syncUrl();}
-  private syncUrl():void{void this.router.navigate([],{relativeTo:this.route,queryParams:{...this.urlParams(),status:null,open:null},replaceUrl:true});}
-  protected urlParams():Record<string,string|number|null>{const f=this.filters();return {tab:f.tab==='all'?null:f.tab,search:f.search||null,
-    customer:f.customer||null,type:f.type||null,from:f.from||null,to:f.to||null,page:f.page===1?null:f.page};}
-  protected detailParams(view:'work-logs'|'billing'):Record<string,string|number|null>{return {...this.urlParams(),view};}
-  protected date(value:string|null):string{
-    if(!value)return 'Ongoing';const parsed=new Date(`${value}T12:00:00+03:00`);
-    return Number.isNaN(parsed.getTime())?'Unavailable':new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Dar_es_Salaam',day:'numeric',month:'short',year:'numeric'}).format(parsed);
-  }
-  protected equipmentSummary(row:RentalPreview):string{
-    const names=row.items.slice(0,2).map(item=>item.equipmentCode).join(', ');
-    return row.items.length>2?`${names} +${row.items.length-2}`:names || 'No equipment';
-  }
-  protected typeLabel(_type:RentalPeriodType):string{return 'Open-ended';}
-  protected workState(row:RentalPreview):string{
-    if(row.workLogState==='UNKNOWN')return 'Unavailable';
-    if(row.workLogState==='NOT_DUE')return 'Not due';
-    if(row.missingEquipmentLogs)return `${row.missingEquipmentLogs} ${row.missingEquipmentLogs===1?'equipment log':'equipment logs'} due`;
-    return 'Up to date';
-  }
-  protected refresh():void{void this.repository.loadPage(this.filters());}
-  protected async beginCreate():Promise<void>{
-    const uid=await this.dialog.open<string>({component:RentalFormComponent,width:'1050px'});
-    if(uid)void this.router.navigate([this.prefix+'/rentals',uid],{queryParams:this.urlParams()});
-  }
-  protected copyReference(reference:string):void{
-    if(!navigator.clipboard){this.notice.set('Clipboard is unavailable in this browser.');return;}
-    void navigator.clipboard.writeText(reference).then(()=>this.notice.set(`${reference} copied.`))
-      .catch(()=>this.notice.set('Could not copy the reference.'));
-  }
-  protected async exportCsv():Promise<void>{
-    if(!this.access.can('can_view_rentals'))return;
-    const fields=['Reference','Customer','Site','Type','Start','End','Equipment','Status','Work log state'];
-    const quote=(value:unknown)=>`"${String(value ?? '').replaceAll('"','""')}"`;
-    let records:RentalPreview[];try{records=await this.repository.exportRows(this.filters());}catch(error){this.notice.set((error as Error).message);return;}
-    const rows=records.map(row=>[row.reference,row.customerName,row.siteName,this.typeLabel(row.periodType),row.startDate,row.endDate||'',
-      row.items.map(item=>item.equipmentCode).join('; '),row.status,this.workState(row)]);
-    const csv=[fields,...rows].map(row=>row.map(quote).join(',')).join('\r\n');
-    const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
-    const link=document.createElement('a');link.href=url;link.download='rentals.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+  async onAdd(): Promise<void> {
+    const uid = await this.dialog.open<string>({component: RentalFormComponent, width: '1050px'});
+    if (uid) void this.router.navigate([this.prefix + '/rentals', uid]);
   }
 }

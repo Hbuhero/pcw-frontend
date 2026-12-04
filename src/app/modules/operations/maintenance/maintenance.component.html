@@ -1,60 +1,33 @@
-@if(maintenance.loading()){<p role="status">Loading maintenance tasks…</p>}
-@if(maintenance.error()){<p role="alert">{{maintenance.error()}} <button type="button" (click)="reload()">Retry</button></p>}
-@if (!canView()) { <section class="denied"><h2>Maintenance unavailable</h2><p>Maintenance viewing access is required.</p></section> }
-@else {
-  <header class="page-header"><div><p class="kicker">FLEET / SERVICE CONTROL</p><h2>Maintenance</h2><p>Plan and record work against the physical fleet, separate from customer working hours.</p></div>
-    @if (canManage()) { <button mat-flat-button type="button" (click)="openForm()"><mat-icon svgIcon="plus"/>Schedule maintenance</button> }</header>
-  <div class="preview-label">Maintenance workspace data · Calendar-based tasks only. No meter readings, inventory or availability commands are inferred.</div>
-  @if (notice()) { <div class="notice" role="status">{{ notice() }}<button type="button" aria-label="Dismiss notice" (click)="notice.set(null)">×</button></div> }
-  <div class="metrics"><section><span>Overdue</span><strong>{{ metrics().overdue }}</strong><small>Scheduled tasks past their local due date</small></section>
-    <section><span>Due soon</span><strong>{{ metrics().dueSoon }}</strong><small>Today through the next 7 days</small></section>
-    <section><span>In progress</span><strong>{{ metrics().inProgress }}</strong><small>Started, awaiting completion</small></section></div>
-  <section class="panel"><div class="panel-head"><div><p class="kicker">MAINTENANCE REGISTER</p><h3>Service tasks</h3></div><span>{{ maintenance.total() }} results</span></div>
-    <nav mat-tab-nav-bar [tabPanel]="taskPanel" aria-label="Maintenance task state">
-      @for (t of tabs; track t.key) { <a mat-tab-link [active]="tab() === t.key" (click)="setTab(t.key)">{{ t.label }}</a> }
-    </nav>
-    <mat-tab-nav-panel #taskPanel>
-    <div class="table-toolbar">
-      <app-search-field class="search" label="Search" placeholder="Search tasks by reference, machine or title" [value]="search()" (valueChange)="setFilter('search',$event)"/>
-      <button mat-button type="button" [matMenuTriggerFor]="filterMenu"><mat-icon svgIcon="filter"/>Filter</button>
-      <mat-menu #filterMenu="matMenu" class="ea-wide-menu">
-        <div class="filter-popover" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
-          <div class="kicker">TABLE FILTERS</div>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>Equipment</mat-label>
-            <mat-select [value]="equipment()" (selectionChange)="setFilter('equipment',$event.value)">
-              <mat-option><app-select-search [formControl]="equipmentSearch.control" placeholderLabel="Search equipment"/></mat-option>
-              @for (o of equipmentSearch.options(); track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>Task type</mat-label>
-            <mat-select [value]="type()" (selectionChange)="setFilter('type',$event.value)">
-              @for (o of typeOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>Due date</mat-label>
-            <input matInput type="date" [value]="dueDate()" (change)="setFilter('dueDate',$any($event.target).value)"/>
-          </mat-form-field>
-          <button mat-stroked-button type="button" class="block" [disabled]="!hasFilters()" (click)="resetFilters()">Reset filters</button>
-        </div>
-      </mat-menu>
+<app-shared-layout
+  [Analysis]="title"
+  subtitle="Plan and record work against the physical fleet, separate from customer working hours."
+  [useBackButton]="false"
+  [viewDetails]="false"
+  addButtonName="Schedule maintenance"
+  [addPermission]="managePermission"
+  (addItem)="onAdd()"
+  animationSize="full">
+  <div ngProjectAs="primary-panel">
+    <div class="metrics" aria-label="Maintenance summary">
+      <section><span>Overdue</span><strong>{{ metrics().overdue }}</strong><small>Scheduled tasks past their local due date</small></section>
+      <section><span>Due soon</span><strong>{{ metrics().dueSoon }}</strong><small>Today through the next 7 days</small></section>
+      <section><span>In progress</span><strong>{{ metrics().inProgress }}</strong><small>Started, awaiting completion</small></section>
     </div>
-    @if (visible().length) { <div class="table-wrap"><table><thead><tr><th>Task reference</th><th>Physical equipment</th><th>Work description</th><th>Due date</th><th>State</th><th>Responsible</th><th></th></tr></thead>
-      <tbody>@for (row of visible(); track row.uid) { <tr><td><strong>{{ row.reference }}</strong><small>{{ row.type.toLowerCase() }}</small></td>
-        <td><strong>{{ row.equipmentName }}</strong><small>{{ row.equipmentCode }}</small></td><td class="title-cell"><strong>{{ row.title }}</strong>
-          @if (row.incidentUid && access.can('can_view_breakdowns')) { <small>Linked to {{ row.incidentUid }}</small> }</td><td><strong>{{ shortDate(row.dueDate) }}</strong><small>Calendar trigger</small></td>
-        <td><span class="badge" [class.urgent]="status(row)==='Overdue'" [class.active]="row.status==='IN_PROGRESS'">{{ status(row) }}</span></td>
-        <td>{{ row.assigneeName || 'Unassigned' }}</td><td class="actions"><a [routerLink]="[prefix+'/maintenance',row.uid]">View →</a>
-          @if (row.status==='SCHEDULED' && canManage()) { <button type="button" (click)="start(row)">Start</button> }</td></tr> }</tbody></table></div>
-      <div class="mobile-list">@for (row of visible(); track row.uid) { <article><div><strong>{{ row.reference }}</strong><span class="badge" [class.urgent]="status(row)==='Overdue'" [class.active]="row.status==='IN_PROGRESS'">{{ status(row) }}</span></div>
-        <h4>{{ row.title }}</h4><p>{{ row.equipmentName }} · {{ row.equipmentCode }}</p><small>Due {{ shortDate(row.dueDate) }} · {{ row.assigneeName || 'Unassigned' }}</small>
-        <footer><a [routerLink]="[prefix+'/maintenance',row.uid]">View task →</a>@if (row.status==='SCHEDULED' && canManage()) { <button type="button" (click)="start(row)">Start</button> }</footer></article> }</div>
-    } @else { <div class="empty"><strong>No tasks match this view</strong><p>Choose another state or clear the filters.</p><button type="button" (click)="resetFilters()">Clear filters</button></div> }
-    <div class="pagination"><span>Showing {{ maintenance.total()?(currentPage()-1)*8+1:0 }}–{{ Math.min(currentPage()*8,maintenance.total()) }} of {{ maintenance.total() }}</span>
-      <div><button type="button" [disabled]="currentPage()<=1" (click)="page.set(currentPage()-1)">←</button><span>Page {{ currentPage() }} of {{ pageCount() }}</span>
-        <button type="button" [disabled]="currentPage()>=pageCount()" (click)="page.set(currentPage()+1)">→</button></div></div>
-    </mat-tab-nav-panel>
-  </section>
-}
+    <app-data-table-pageable
+      (btnClicked)="btnClicked($event)"
+      (rowClicked)="onView($event)"
+      [deleteAction]="deleteAction"
+      [filters]="filters"
+      [mapFunction]="mapFunction"
+      [query]="query"
+      [searchDto]="searchDto"
+      searchFilterKey="search"
+      [storeEntity]="storeEntity"
+      [tableActions]="tableActions"
+      [tableColumns]="tableColumns"
+      [upsertAction]="upsertAction">
+      <ng-template #actions let-data="data"></ng-template>
+    </app-data-table-pageable>
+  </div>
+  <div ngProjectAs="secondary-panel"></div>
+</app-shared-layout>

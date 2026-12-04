@@ -98,6 +98,7 @@ export enum StoreItemEntity {
   dashboardBreakdown = 'dashboardBreakdown',
   dashboardActivity = 'dashboardActivity',
   rental = 'rental',
+  rentalRegister = 'rentalRegister',
   workLog = 'workLog',
   workLogMissing = 'workLogMissing',
   equipmentAssignment = 'equipmentAssignment',
@@ -105,4 +106,6 @@ export enum StoreItemEntity {
   dashboardMissing = 'dashboardMissing',
   workLogIncident = 'workLogIncident',
   maintenance = 'maintenance',
+  maintenanceRegister = 'maintenanceRegister',
+  breakdownRegister = 'breakdownRegister',
 }

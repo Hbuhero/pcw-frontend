@@ -1,8 +1,8 @@
 import {ChangeDetectionStrategy, Component, computed, input, output} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
-import {MONTHS, Worksheet} from '../../../../shared/domain/worksheet.model';
-import {Effective, invoice, money, reportModel} from '../../../../shared/domain/worksheet-calc';
+import {MONTHS, Worksheet} from '../../../../store/entities/worksheet/worksheet.model';
+import {Effective, invoice, money, reportModel} from '../../../../shared/helpers/worksheet-calc.helper';
 
 /**
  * The printable report and invoice (A4 portrait). It renders inside the page; printing adds

@@ -1,64 +1,32 @@
-@if(work.loading()){<p role="status">Loading breakdowns…</p>}
-@if(work.error()){<p role="alert">{{work.error()}} <button type="button" (click)="reload()">Retry</button></p>}
-<header class="page-header"><div><p class="kicker">OPERATIONS / INCIDENT CONTROL</p><h2>Breakdowns</h2><p>Physical equipment faults, planned work and substitute assignments—tracked separately.</p></div>
-  @if (access.can('can_write_workdays') && access.can('can_write_breakdowns')) { <button mat-flat-button type="button" (click)="goRecord()"><mat-icon svgIcon="plus"/>Record breakdown</button> }</header>
-<div class="preview-label">Track repairs and equipment readiness. Record new breakdowns through Work Log.</div>
-<div class="metrics"><section><span>Open incidents</span><strong>{{ metrics().open }}</strong><small>Physical repair not resolved</small></section>
-  <section><span>Awaiting repair</span><strong>{{ metrics().awaiting }}</strong><small>Not yet moved into repair</small></section>
-  <section><span>Active replacements</span><strong>{{ metrics().replacements }}</strong><small>Substitutes currently assigned</small></section>
-  <section><span>Interrupted work pending</span><strong>{{ metrics().interrupted }}</strong><small>Expected work not yet complete</small></section></div>
-<section class="panel"><div class="panel-head"><div><p class="kicker">INCIDENT REGISTER</p><h3>Equipment incidents</h3></div><span>{{ work.incidentTotal() }} results</span></div>
-  <div class="table-toolbar">
-    <app-search-field class="search" label="Search" placeholder="Search incidents by name, machine or description" [value]="search()" (valueChange)="setFilter('search',$event)"/>
-    <button mat-button type="button" [matMenuTriggerFor]="filterMenu"><mat-icon svgIcon="filter"/>Filter</button>
-    <mat-menu #filterMenu="matMenu" class="ea-wide-menu">
-      <div class="filter-popover" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
-        <div class="kicker">TABLE FILTERS</div>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Equipment</mat-label>
-          <mat-select [value]="equipment()" (selectionChange)="setFilter('equipment',$event.value)">
-            <mat-option><app-select-search [formControl]="equipmentSearch.control" placeholderLabel="Search equipment"/></mat-option>
-            @for (o of equipmentSearch.options(); track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Rental</mat-label>
-          <mat-select [value]="rental()" (selectionChange)="setFilter('rental',$event.value)">
-            <mat-option><app-select-search [formControl]="rentalSearch.control" placeholderLabel="Search rentals"/></mat-option>
-            @for (o of rentalSearch.options(); track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Repair state</mat-label>
-          <mat-select [value]="repair()" (selectionChange)="setFilter('repair',$event.value)">
-            @for (o of repairOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Incident date</mat-label>
-          <input matInput type="date" [value]="date()" (change)="setFilter('date',$any($event.target).value)"/>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Replacement</mat-label>
-          <mat-select [value]="replacement()" (selectionChange)="setFilter('replacement',$event.value)">
-            @for (o of replacementOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-          </mat-select>
-        </mat-form-field>
-        <button mat-stroked-button type="button" class="block" [disabled]="!hasFilters()" (click)="reset()">Reset filters</button>
-      </div>
-    </mat-menu>
+<app-shared-layout
+  [Analysis]="title"
+  subtitle="Physical equipment faults, repairs and substitute assignments. Record new breakdowns through Work Log."
+  [useBackButton]="false"
+  [viewDetails]="false"
+  addButtonName="Record breakdown"
+  [addPermission]="recordPermission"
+  [hideAdd]="cannotRecord"
+  (addItem)="onRecord()"
+  animationSize="full">
+  <div ngProjectAs="primary-panel">
+    <div class="metrics" aria-label="Breakdown summary">
+      <section><span>Open incidents</span><strong>{{ metrics().open }}</strong><small>Physical repair not resolved</small></section>
+      <section><span>Resolved</span><strong>{{ metrics().resolved }}</strong><small>Machine ready for work again</small></section>
+      <section><span>Interrupted work pending</span><strong>{{ metrics().interrupted }}</strong><small>Expected work not yet complete</small></section>
+    </div>
+    <app-data-table-pageable
+      (rowClicked)="onView($event)"
+      [deleteAction]="deleteAction"
+      [filters]="filters"
+      [mapFunction]="mapFunction"
+      [query]="query"
+      [searchDto]="searchDto"
+      searchFilterKey="search"
+      [storeEntity]="storeEntity"
+      [tableColumns]="tableColumns"
+      [upsertAction]="upsertAction">
+      <ng-template #actions let-data="data"></ng-template>
+    </app-data-table-pageable>
   </div>
-  @if (visible().length) { <div class="table-wrap"><table><thead><tr><th>Breakdown / date</th><th>Affected machine</th><th>Customer / rental</th><th>Incident</th><th>Repair</th><th>Work</th><th>Replacement</th><th></th></tr></thead>
-    <tbody>@for (row of visible(); track row.uid) { <tr><td><strong>{{ row.title }}</strong><small>{{ dateTime(row.occurredAt) }}</small></td>
-      <td><strong>{{ row.equipmentName }}</strong><small>{{ row.equipmentCode }}</small></td><td><strong>{{ rentalFor(row)?.customerName || '—' }}</strong><small>{{ rentalFor(row)?.reference || '—' }}</small></td>
-      <td class="summary">{{ row.description }}</td><td><span class="badge" [class.amber]="row.repairStatus!=='REPAIRED'">{{ row.repairStatus.replace('_',' ') }}</span></td>
-      <td><span class="badge" [class.amber]="!row.expectedComplete">{{ row.expectedComplete?'Complete':'Pending' }}</span></td>
-      <td><strong>{{ active(row) }}</strong><small>{{ active(row)==='None'?row.assignments.length?'History only':'No assignment':'Active substitute' }}</small></td>
-      <td><a [routerLink]="[prefix+'/breakdowns',row.uid]">View →</a></td></tr> }</tbody></table></div>
-    <div class="mobile-list">@for (row of visible(); track row.uid) { <article><div><strong>{{ (row.equipmentName || row.equipmentCode) }}</strong><span class="badge" [class.amber]="row.repairStatus!=='REPAIRED'">{{ row.repairStatus.replace('_',' ') }}</span></div>
-      <small>{{ row.title }} · {{ dateTime(row.occurredAt) }}</small><p>{{ row.description }}</p><small>{{ rentalFor(row)?.reference }} · {{ rentalFor(row)?.customerName }}</small>
-      <footer><span>Work {{ row.expectedComplete?'complete':'pending' }} · Substitute {{ active(row) }}</span><a [routerLink]="[prefix+'/breakdowns',row.uid]">View →</a></footer></article> }</div>
-  } @else { <div class="empty"><strong>No incidents match</strong><p>Try a different date, machine or state.</p><button type="button" (click)="reset()">Clear filters</button></div> }
-  <div class="pagination"><span>Showing {{ work.incidentTotal()?(currentPage()-1)*pageSize+1:0 }}–{{ Math.min(currentPage()*pageSize,work.incidentTotal()) }} of {{ work.incidentTotal() }}</span>
-    <div><button type="button" [disabled]="currentPage()===1" (click)="page.set(currentPage()-1)">←</button><span>Page {{ currentPage() }} of {{ pageCount() }}</span><button type="button" [disabled]="currentPage()===pageCount()" (click)="page.set(currentPage()+1)">→</button></div></div>
-</section>
+  <div ngProjectAs="secondary-panel"></div>
+</app-shared-layout>

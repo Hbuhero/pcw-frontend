@@ -1,4 +1,5 @@
 import {StoreItem} from '../store-item/store-item.model';
+import {Option} from '../../../shared/components/dynamic-forms-components/field.interface';
 
 export type RentalPeriodType = 'OPEN_ENDED' | 'FIXED';
 export type RentalPreviewStatus = 'ACTIVE' | 'ENDED' | 'COMPLETED' | 'CANCELLED';
@@ -90,3 +91,48 @@ export interface RentalDetailPreview {
   billingReady:boolean|null;
   futureEntryCount:number;
 }
+
+/** A rental as the API returns it (`RENTAL_FIELDS`). */
+export interface RentalResponse extends Omit<RentalPreview, 'id' | 'endDate' | 'paymentMode' | 'items' | 'version'> {
+  title?: string; plannedEndDate: string | null; operatorPaymentMode: RentalPreview['paymentMode'];
+  items: Array<{uid: string; equipmentUid: string; equipmentCode: string; equipmentName: string; agreedDailyRate: string | null; currencyCode: string; hirePeriods?: RentalItemHire[]}>;
+}
+
+/** The screens' rental: people know a rental by customer and site, so the title leads; the RNT reference stays for search. */
+export function toRentalPreview(raw: RentalResponse): RentalPreview {
+  return {
+    ...raw, id: raw.uid, reference: raw.title || raw.reference, endDate: raw.plannedEndDate, paymentMode: raw.operatorPaymentMode,
+    items: raw.items.map(item => ({...item, agreedDailyRate: item.agreedDailyRate === null ? null : Number(item.agreedDailyRate), currency: item.currencyCode, rateVersion: 0})),
+    workLogState: raw.workLogState || 'UNKNOWN', missingEquipmentLogs: raw.missingEquipmentLogs || 0, version: 0,
+  };
+}
+
+/** Keys match the backend `RentalFilterInput.status`. */
+export const RENTAL_STATUS_OPTIONS: Option[] = [
+  {value: 'ACTIVE', name: 'Active'}, {value: 'ENDED', name: 'Ended'}, {value: 'CANCELLED', name: 'Cancelled'},
+];
+
+export function rentalWorkState(row: RentalPreview): string {
+  if (row.workLogState === 'UNKNOWN') return 'Unavailable';
+  if (row.workLogState === 'NOT_DUE') return 'Not due';
+  if (row.missingEquipmentLogs) return `${row.missingEquipmentLogs} ${row.missingEquipmentLogs === 1 ? 'equipment log' : 'equipment logs'} due`;
+  return 'Up to date';
+}
+
+export function rentalEquipmentSummary(row: RentalPreview): string {
+  const names = row.items.slice(0, 2).map(item => item.equipmentCode).join(', ');
+  return row.items.length > 2 ? `${names} +${row.items.length - 2}` : names || 'No equipment';
+}
+
+export const RentalMapFunc = (raw: RentalResponse) => {
+  const row = toRentalPreview(raw);
+  return {
+    ...row,
+    modReference: raw.reference,
+    modCustomer: [row.customerName, row.siteName].filter(Boolean).join(' · '),
+    modEquipment: `${rentalEquipmentSummary(row)} (${row.items.length} ${row.items.length === 1 ? 'item' : 'items'})`,
+    modEnd: row.endDate ?? 'Ongoing',
+    modStatus: row.status.charAt(0) + row.status.slice(1).toLowerCase(),
+    modWorkLog: rentalWorkState(row),
+  };
+};

@@ -16,8 +16,8 @@ export const WORKSHEET = gql`query Worksheet($rentalUid: UUID!, $dateFrom: Date!
   } }
 }`;
 
-export const WORKSHEET_RENTALS = gql`query WorksheetRentals($searchDto: SearchDataDto!, $filters: RentalFilterInput) {
-  getRentalPageable(searchDto: $searchDto, filters: $filters) { status code message
+export const WORKSHEET_RENTALS = gql`query WorksheetRentals($searchDto: SearchDataDto!, $filtering: RentalFilterInput) {
+  getRentalPageable(searchDto: $searchDto, filters: $filtering) { status code message
     content { uid title reference customerName status startDate } page { totalElements } }
 }`;
 

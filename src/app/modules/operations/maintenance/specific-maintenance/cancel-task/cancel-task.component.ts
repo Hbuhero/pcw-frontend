@@ -7,7 +7,7 @@ import {AppValidators} from '../../../../../shared/validators/input-validators';
 import {DialogCloseGuard} from '../../../../../services/dialog.service';
 import {AccessService} from '../../../../../services/access.service';
 import {MaintenanceTask} from '../../../../../store/entities/maintenance/maintenance.model';
-import {MaintenanceService} from '../../../data/maintenance.service';
+import {MaintenanceService} from '../../../../../services/maintenance.service';
 
 /** Cancel a task, keeping the reason in its history. Closes with true once saved. */
 @Component({

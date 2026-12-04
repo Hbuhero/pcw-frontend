@@ -1,4 +1,4 @@
-import {currentHire, hireChain, HireLink} from '../../../../shared/domain/hire-chain';
+import {currentHire, hireChain, HireLink} from '../../../../shared/helpers/hire-chain.helper';
 import {ChangeDetectionStrategy, Component, computed, effect, inject, signal} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
@@ -10,8 +10,8 @@ import {MatSelectModule} from '@angular/material/select';
 import {MatTabsModule} from '@angular/material/tabs';
 import {SelectOption} from '../../../../shared/interfaces/data.interfaces';
 import {RentalActionsComponent} from '../actions/rental-actions.component';
-import {RentalService} from '../../data/rental.service';
-import {WorkLogService} from '../../data/work-log.service';
+import {RentalService} from '../../../../services/rental.service';
+import {WorkLogService} from '../../../../services/work-log.service';
 import {AccessService} from '../../../../services/access.service';
 import {RentalDetailWorkLog, RentalPreviewItem} from '../../../../store/entities/rental/rental.model';
 

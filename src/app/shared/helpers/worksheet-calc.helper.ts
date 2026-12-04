@@ -14,7 +14,7 @@
 import {
   BILLABLE, DayMark, SheetDraft, SheetLine, SheetTrip, SheetUnit, Worksheet,
   WEEKDAYS, addDays, dayLabel, daysInMonth, extraKey, iso, markKey, monthEnd, monthStart, parseIso, remarkKey, weekday,
-} from './worksheet.model';
+} from '../../store/entities/worksheet/worksheet.model';
 
 export interface Effective {
   marks: Map<string, {mark: DayMark; hours: number | null}>;

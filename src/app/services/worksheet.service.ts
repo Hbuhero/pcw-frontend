@@ -1,8 +1,9 @@
 import {Injectable, inject} from '@angular/core';
-import {ApiService} from '../../../services/api.service';
-import {SAVE_WORKSHEET_CELLS, WORKSHEET, WORKSHEET_COMMANDS, WORKSHEET_RENTALS} from '../../../store/entities/worksheet/worksheet.graphql';
-import {EQUIPMENT_CHOICE_PAGE} from '../../../store/entities/equipment/equipment.graphql';
-import {DayMark, EquipmentChoice, RentalChoice, SheetDraft, Worksheet} from '../../../shared/domain/worksheet.model';
+import {GraphqlService} from './graphql.service';
+import {mutateRecord, queryData, queryPage} from './graphql-envelope';
+import {SAVE_WORKSHEET_CELLS, WORKSHEET, WORKSHEET_COMMANDS, WORKSHEET_RENTALS} from '../store/entities/worksheet/worksheet.graphql';
+import {EQUIPMENT_CHOICE_PAGE} from '../store/entities/equipment/equipment.graphql';
+import {DayMark, EquipmentChoice, RentalChoice, SheetDraft, Worksheet} from '../store/entities/worksheet/worksheet.model';
 
 type Raw<T> = {[K in keyof T]: T[K] extends number | null ? string | number | null : T[K] extends Array<infer U> ? Array<Raw<U>> : T[K]};
 const num = (value: string | number | null | undefined): number | null =>
@@ -27,11 +28,11 @@ export type WorksheetCommand =
 /** The work sheet API. Every write carries the revision it was based on (code 10600 when stale). */
 @Injectable({providedIn: 'root'})
 export class WorksheetService {
-  private readonly api = inject(ApiService);
+  private readonly graphql=inject(GraphqlService);
   static readonly STALE = 10600;
 
   async load(rentalUid: string, dateFrom: string, dateTo: string): Promise<Worksheet> {
-    const raw = await this.api.get<Raw<Worksheet>>(WORKSHEET,{rentalUid, dateFrom, dateTo});
+    const raw = await queryData<Raw<Worksheet>>(this.graphql,WORKSHEET,{rentalUid, dateFrom, dateTo});
     return {
       ...raw,
       revision: Number(raw.revision), vatPercent: Number(raw.vatPercent),
@@ -43,12 +44,12 @@ export class WorksheetService {
   }
 
   async rentals(search = ''): Promise<RentalChoice[]> {
-    const page = await this.api.page<RentalChoice>(WORKSHEET_RENTALS,{page:1,size:100,sortBy:'startDate'},{filters: search.trim() ? {search: search.trim()} : {}});
+    const page = await queryPage<RentalChoice>(this.graphql,WORKSHEET_RENTALS,{page:1,size:100,sortBy:'startDate'},{filtering: search.trim() ? {search: search.trim()} : {}});
     return page.items.filter(row => row.status !== 'CANCELLED');
   }
 
   async equipment(search = ''): Promise<EquipmentChoice[]> {
-    const page = await this.api.page<{uid: string; code: string; name: string; dailyRate: string | null; currency: string | null; active: boolean}>(EQUIPMENT_CHOICE_PAGE,{size: 100,sortBy: 'code',sortDirection: 'ASC'},{filtering:search.trim() ? {search: search.trim()} : {}});
+    const page = await queryPage<{uid: string; code: string; name: string; dailyRate: string | null; currency: string | null; active: boolean}>(this.graphql,EQUIPMENT_CHOICE_PAGE,{size: 100,sortBy: 'code',sortDirection: 'ASC'},{filtering:search.trim() ? {search: search.trim()} : {}});
     return page.items.filter(row => row.active).map(row => ({...row, dailyRate: num(row.dailyRate), currency: row.currency || ''}));
   }
 
@@ -63,12 +64,12 @@ export class WorksheetService {
       return {itemUid, workDate, hours: hours ? String(hours) : null};
     });
     const rates = Object.entries(draft.rates).map(([itemUid, dailyRate]) => ({itemUid, dailyRate: String(dailyRate)}));
-    const result = await this.api.save<{revision: number}>(SAVE_WORKSHEET_CELLS,{input:{rentalUid: sheet.rentalUid, expectedRevision: sheet.revision, marks, extraHours, rates}});
+    const result = await mutateRecord<{revision: number}>(this.graphql,SAVE_WORKSHEET_CELLS,{input:{rentalUid: sheet.rentalUid, expectedRevision: sheet.revision, marks, extraHours, rates}});
     return result.revision;
   }
 
   async run(sheet: Worksheet, command: WorksheetCommand): Promise<number> {
-    const result = await this.api.save<{revision: number}>(WORKSHEET_COMMANDS[command.field],
+    const result = await mutateRecord<{revision: number}>(this.graphql,WORKSHEET_COMMANDS[command.field],
       {input: {rentalUid: sheet.rentalUid, expectedRevision: sheet.revision, ...command.input}});
     return result.revision;
   }

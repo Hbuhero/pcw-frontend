@@ -4,7 +4,7 @@ import {DIALOG_FORM_IMPORTS} from '../../../../../shared/material-module/form-im
 import {readyToSubmit} from '../../../../../shared/helpers/forms';
 import {AppValidators} from '../../../../../shared/validators/input-validators';
 import {numberValidator} from '../../../../../shared/validators/number.validator';
-import {SheetLine} from '../../../../../shared/domain/worksheet.model';
+import {SheetLine} from '../../../../../store/entities/worksheet/worksheet.model';
 import {WorksheetDialog, WorksheetDialogData} from '../worksheet-dialog';
 
 /**

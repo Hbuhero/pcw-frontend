@@ -8,7 +8,7 @@ import {focusFirstInvalid} from '../../../../shared/helpers/forms';
 import {optionSearch} from '../../../../shared/helpers/option-search';
 import {AppValidators} from '../../../../shared/validators/input-validators';
 import {DialogCloseGuard, DialogService} from '../../../../services/dialog.service';
-import {RentalService} from '../../data/rental.service';
+import {RentalService} from '../../../../services/rental.service';
 import {RentalPaymentMode, RentalPeriodType} from '../../../../store/entities/rental/rental.model';
 
 interface SelectedEquipment {uid: string; rateVersion: number; referenceDailyRate: number | null; reviewedRate: string | null; reviewedCurrency: string;}

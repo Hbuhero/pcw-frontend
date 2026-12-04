@@ -5,9 +5,9 @@ import {SelectSearchComponent} from '../../../../../shared/components/select-sea
 import {optionSearch} from '../../../../../shared/helpers/option-search';
 import {readyToSubmit} from '../../../../../shared/helpers/forms';
 import {numberValidator} from '../../../../../shared/validators/number.validator';
-import {EquipmentChoice, SheetLine} from '../../../../../shared/domain/worksheet.model';
-import {money} from '../../../../../shared/domain/worksheet-calc';
-import {WorksheetService} from '../../../data/worksheet.service';
+import {EquipmentChoice, SheetLine} from '../../../../../store/entities/worksheet/worksheet.model';
+import {money} from '../../../../../shared/helpers/worksheet-calc.helper';
+import {WorksheetService} from '../../../../../services/worksheet.service';
 import {WorksheetDialog, WorksheetDialogData, notBefore} from '../worksheet-dialog';
 
 /** `add` gives a machine its own rental line; `replace` puts a substitute on `line`. */

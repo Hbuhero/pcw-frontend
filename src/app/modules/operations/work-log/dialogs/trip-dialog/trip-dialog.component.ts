@@ -5,7 +5,7 @@ import {DIALOG_FORM_IMPORTS} from '../../../../../shared/material-module/form-im
 import {readyToSubmit} from '../../../../../shared/helpers/forms';
 import {AppValidators} from '../../../../../shared/validators/input-validators';
 import {numberValidator} from '../../../../../shared/validators/number.validator';
-import {money, unitLabel} from '../../../../../shared/domain/worksheet-calc';
+import {money, unitLabel} from '../../../../../shared/helpers/worksheet-calc.helper';
 import {WorksheetDialog, WorksheetDialogData, notBefore} from '../worksheet-dialog';
 
 export interface TripDialogData extends WorksheetDialogData { tripDate: string; }

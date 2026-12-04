@@ -11,19 +11,19 @@ import {SelectOption} from '../../../shared/interfaces/data.interfaces';
 import {optionSearch} from '../../../shared/helpers/option-search';
 import {AccessService} from '../../../services/access.service';
 import {DialogService} from '../../../services/dialog.service';
-import {ApiError} from '../../../services/api.service';
-import {RentalService} from '../data/rental.service';
+import {OperationError} from '../../../services/graphql-envelope';
+import {RentalService} from '../../../services/rental.service';
 import {RentalPreview} from '../../../store/entities/rental/rental.model';
 import {RentalActionsComponent} from '../rental/actions/rental-actions.component';
-import {darDate} from '../../../shared/domain/operational-date';
+import {darDate} from '../../../shared/helpers/operational-date.helper';
 import {
   BILLABLE, MARK_CYCLE, MONTHS, RentalChoice, SheetDraft, SheetLine, SheetUnit, Worksheet,
   dayLabel, draftSize, emptyDraft, extraKey, longDate, markKey, monthEnd, monthStart, parseIso, remarkKey, validIso,
-} from '../../../shared/domain/worksheet.model';
+} from '../../../store/entities/worksheet/worksheet.model';
 import {
   GridCell, SheetColumn, effective, extraHourRate, isOffHire, money, monthModel, offHireLabel, rateText, siteAt, tripDescription, unitLabel,
-} from '../../../shared/domain/worksheet-calc';
-import {WorksheetCommand, WorksheetService} from '../data/worksheet.service';
+} from '../../../shared/helpers/worksheet-calc.helper';
+import {WorksheetCommand, WorksheetService} from '../../../services/worksheet.service';
 import {WorksheetExportComponent} from './worksheet-export/worksheet-export.component';
 import {WorksheetDialogData, WorksheetDialogResult} from './dialogs/worksheet-dialog';
 import {MachineDialogComponent, MachineDialogData} from './dialogs/machine-dialog/machine-dialog.component';
@@ -365,7 +365,7 @@ export class WorkLogComponent {
 
   /** A stale revision reloads the saved sheet under the draft; anything else is shown. */
   private async failed(error: unknown, staleHint: string): Promise<void> {
-    if (error instanceof ApiError && error.code === WorksheetService.STALE) {
+    if (error instanceof OperationError && error.code === WorksheetService.STALE) {
       await this.dialog.notify({title: 'Someone else changed this work sheet', message: `The latest version will be loaded. ${staleHint}`, tone: 'amber'});
       await this.reload();
       return;

@@ -8,8 +8,8 @@ import {numberValidator} from '../../../../../shared/validators/number.validator
 import {DialogCloseGuard} from '../../../../../services/dialog.service';
 import {AccessService} from '../../../../../services/access.service';
 import {MaintenanceTask} from '../../../../../store/entities/maintenance/maintenance.model';
-import {MaintenanceService} from '../../../data/maintenance.service';
-import {businessTimestamp, darDate, darTime} from '../../../data/work-log.service';
+import {MaintenanceService} from '../../../../../services/maintenance.service';
+import {businessTimestamp, darDate, darTime} from '../../../../../shared/helpers/operational-date.helper';
 
 /** Record what was done on an in-progress task and close its downtime block. Closes with true once saved. */
 @Component({

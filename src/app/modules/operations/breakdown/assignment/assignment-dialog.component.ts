@@ -9,12 +9,14 @@ import {optionSearch} from '../../../../shared/helpers/option-search';
 import {readyToSubmit} from '../../../../shared/helpers/forms';
 import {AppValidators} from '../../../../shared/validators/input-validators';
 import {DialogCloseGuard} from '../../../../services/dialog.service';
-import {ApiService} from '../../../../services/api.service';
+import {GraphqlService} from '../../../../services/graphql.service';
+import {queryPage} from '../../../../services/graphql-envelope';
 import {AccessService} from '../../../../services/access.service';
 import {EQUIPMENT_CHOICES} from '../../../../store/entities/rental/rental.graphql';
 import {WorkLogIncident} from '../../../../store/entities/work-log/work-log.model';
-import {RentalService} from '../../data/rental.service';
-import {WorkLogService, businessTimestamp, darTime} from '../../data/work-log.service';
+import {RentalService} from '../../../../services/rental.service';
+import {WorkLogService} from '../../../../services/work-log.service';
+import {businessTimestamp, darTime} from '../../../../shared/helpers/operational-date.helper';
 
 export interface AssignmentSaved { assignmentUid: string; equipmentCode: string; revision: number; }
 
@@ -38,7 +40,7 @@ export class AssignmentDialogComponent implements DialogCloseGuard {
   protected readonly incident = inject<WorkLogIncident>(MAT_DIALOG_DATA);
   private readonly ref = inject(MatDialogRef<AssignmentDialogComponent, AssignmentSaved>);
   protected readonly rentals = inject(RentalService);
-  private readonly api = inject(ApiService);
+  private readonly graphql = inject(GraphqlService);
   private readonly work = inject(WorkLogService);
   private readonly access = inject(AccessService);
 
@@ -91,8 +93,8 @@ export class AssignmentDialogComponent implements DialogCloseGuard {
     try {
       const [, result] = await Promise.all([
         this.rentals.searchEquipment(search),
-        this.api.page<{equipmentUid: string; availableForAssignment: boolean}>(EQUIPMENT_CHOICES,
-          {page: 1, size: 100, sortBy: 'code'}, {from: businessTimestamp(date, time), filters: {search}}),
+        queryPage<{equipmentUid: string; availableForAssignment: boolean}>(this.graphql,EQUIPMENT_CHOICES,
+          {page: 1, size: 100, sortBy: 'code'}, {from: businessTimestamp(date, time), filtering: {search}}),
       ]);
       if (request === this.request) this.availability.set(Object.fromEntries(result.items.map(row => [row.equipmentUid, row.availableForAssignment])));
     } catch (error) {

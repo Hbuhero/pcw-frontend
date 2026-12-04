@@ -2,8 +2,8 @@ import {ChangeDetectionStrategy, Component, computed, effect, inject, signal} fr
 import {toSignal} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {MatButtonModule} from '@angular/material/button';
-import {RentalService} from '../../data/rental.service';
-import {WorkLogService} from '../../data/work-log.service';
+import {RentalService} from '../../../../services/rental.service';
+import {WorkLogService} from '../../../../services/work-log.service';
 import {AccessService} from '../../../../services/access.service';
 import {DialogService} from '../../../../services/dialog.service';
 import {WorkLogIncident, WorkLogRecord} from '../../../../store/entities/work-log/work-log.model';

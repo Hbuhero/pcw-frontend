@@ -81,6 +81,11 @@ export class DataTablePageableComponent implements OnInit, OnDestroy, OnChanges 
   /** Emits the clicked row. Rows only look clickable when something listens. */
   @Output() rowClicked = new EventEmitter<any>();
   @Input() hideSearch = false;
+  /**
+   * Send the search box as `filtering[searchFilterKey]` instead of `searchDto.searchFields`: for registers
+   * whose API owns a domain search (reference, customer, site…) that spans relations the generic search can't.
+   */
+  @Input() searchFilterKey?: string;
   /** Search fields always sent with the request (e.g. dropdown filters on a list whose API has no `filtering`). */
   @Input() baseSearchFields: SearchFieldsDtoInput[] = [];
   cacheSearchFields: SearchFieldsDtoInput[] = null;
@@ -306,7 +311,11 @@ export class DataTablePageableComponent implements OnInit, OnDestroy, OnChanges 
 
     this.loading = true;
     const variables = {
-      filtering: {...this.additionalVariables, ..._.omitBy(this.filterValues, _.isNil)},
+      filtering: {
+        ...this.additionalVariables,
+        ..._.omitBy(this.filterValues, _.isNil),
+        ...(this.searchFilterKey && this.searchKey?.trim() ? {[this.searchFilterKey]: this.searchKey.trim()} : {}),
+      },
       searchDto: forExport
         ? {
             ...this.searchDto,

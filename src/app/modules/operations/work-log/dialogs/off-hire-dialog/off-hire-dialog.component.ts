@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {AbstractControl, FormBuilder, ValidationErrors, Validators} from '@angular/forms';
 import {DIALOG_FORM_IMPORTS} from '../../../../../shared/material-module/form-imports';
 import {readyToSubmit} from '../../../../../shared/helpers/forms';
-import {SheetLine} from '../../../../../shared/domain/worksheet.model';
+import {SheetLine} from '../../../../../store/entities/worksheet/worksheet.model';
 import {WorksheetDialog, WorksheetDialogData, isoAfter, notBefore} from '../worksheet-dialog';
 
 /** `return` records the days a line is off hire; `back` closes an open return. */

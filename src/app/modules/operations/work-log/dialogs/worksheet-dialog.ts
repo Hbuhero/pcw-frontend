@@ -1,11 +1,11 @@
 import {Directive, inject, signal} from '@angular/core';
 import {ValidatorFn} from '@angular/forms';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
-import {ApiError} from '../../../../services/api.service';
+import {OperationError} from '../../../../services/graphql-envelope';
 import {DialogCloseGuard} from '../../../../services/dialog.service';
-import {Worksheet, longDate} from '../../../../shared/domain/worksheet.model';
+import {Worksheet, longDate} from '../../../../store/entities/worksheet/worksheet.model';
 import {AppValidators} from '../../../../shared/validators/input-validators';
-import {WorksheetCommand, WorksheetService} from '../../data/worksheet.service';
+import {WorksheetCommand, WorksheetService} from '../../../../services/worksheet.service';
 
 /** What every work-sheet dialog is opened with: the sheet it changes and the earliest date it may write. */
 export interface WorksheetDialogData { sheet: Worksheet; minDate: string; title: string; sub?: string; }
@@ -40,7 +40,7 @@ export abstract class WorksheetDialog<D extends WorksheetDialogData = WorksheetD
       this.ref.close({done});
     } catch (error) {
       this.saving.set(false);
-      if (error instanceof ApiError && error.code === WorksheetService.STALE) this.ref.close({stale: error});
+      if (error instanceof OperationError && error.code === WorksheetService.STALE) this.ref.close({stale: error});
       else this.serverError.set((error as Error).message);
     }
   }

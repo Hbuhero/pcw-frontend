@@ -6,7 +6,7 @@ import {readyToSubmit} from '../../../../../shared/helpers/forms';
 import {AppValidators} from '../../../../../shared/validators/input-validators';
 import {DialogCloseGuard} from '../../../../../services/dialog.service';
 import {WorkLogIncident} from '../../../../../store/entities/work-log/work-log.model';
-import {WorkLogService} from '../../../data/work-log.service';
+import {WorkLogService} from '../../../../../services/work-log.service';
 
 /** READY releases a repaired machine for use; CORRECT fixes the incident's name and description. */
 export type BreakdownDecision = 'READY' | 'CORRECT';

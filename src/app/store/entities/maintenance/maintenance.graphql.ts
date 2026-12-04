@@ -1,12 +1,13 @@
 import gql from 'graphql-tag';
+import {basePageableGraphqlField} from '../../base.graphql';
 
 export const MAINTENANCE_FIELDS = `uid reference equipmentUid equipmentCode equipmentName taskType title dueDate assigneeUid assigneeName
   notes breakdownUid status startedAt completedAt cancelledAt cancellationReason performedWork costAmount currencyCode createdAt updatedAt`;
-export const MAINTENANCE_PAGE = gql`query MaintenancePage($searchDto:SearchDataDto!,$filters:MaintenanceFilterInput) {
-  getMaintenanceTaskPageable(searchDto:$searchDto,filters:$filters) {status code message content {${MAINTENANCE_FIELDS}} page {number totalElements}}
+export const MAINTENANCE_PAGE = gql`query MaintenancePage($searchDto:SearchDataDto!,$filtering:MaintenanceFilterInput) {
+  getMaintenanceTaskPageable(searchDto:$searchDto,filters:$filtering) {status code message content {${MAINTENANCE_FIELDS}} page { ${basePageableGraphqlField} }}
 }`;
-export const MAINTENANCE_SUMMARY = gql`query MaintenanceSummary($filters:MaintenanceFilterInput) {
-  getMaintenanceSummary(filters:$filters) {status code message data {overdue dueSoon inProgress}}
+export const MAINTENANCE_SUMMARY = gql`query MaintenanceSummary($filtering:MaintenanceFilterInput) {
+  getMaintenanceSummary(filters:$filtering) {status code message data {overdue dueSoon inProgress}}
 }`;
 export const MAINTENANCE_ASSIGNEES = gql`query MaintenanceAssignees($searchDto:SearchDataDto!,$search:String) {
   getMaintenanceAssigneePageable(searchDto:$searchDto,search:$search) {status code message content {uid name} page {number totalElements}}

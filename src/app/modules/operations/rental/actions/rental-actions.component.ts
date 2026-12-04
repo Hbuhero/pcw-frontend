@@ -1,11 +1,11 @@
 import {ChangeDetectionStrategy, Component, computed, inject, input, output} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
-import {hireChain} from '../../../../shared/domain/hire-chain';
-import {darDate} from '../../../../shared/domain/operational-date';
+import {hireChain} from '../../../../shared/helpers/hire-chain.helper';
+import {darDate} from '../../../../shared/helpers/operational-date.helper';
 import {AccessService} from '../../../../services/access.service';
 import {DialogService} from '../../../../services/dialog.service';
 import {RentalPreview} from '../../../../store/entities/rental/rental.model';
-import {AssignmentResponse} from '../../data/work-log.service';
+import {AssignmentResponse} from '../../../../services/work-log.service';
 import {RentalAction, RentalActionData, RentalActionDialogComponent} from './rental-action-dialog/rental-action-dialog.component';
 
 export type {RentalAction} from './rental-action-dialog/rental-action-dialog.component';

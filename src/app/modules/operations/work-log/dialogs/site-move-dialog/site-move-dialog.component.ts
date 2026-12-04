@@ -3,7 +3,7 @@ import {FormBuilder, Validators} from '@angular/forms';
 import {DIALOG_FORM_IMPORTS} from '../../../../../shared/material-module/form-imports';
 import {readyToSubmit} from '../../../../../shared/helpers/forms';
 import {AppValidators} from '../../../../../shared/validators/input-validators';
-import {SheetLine, SheetUnit} from '../../../../../shared/domain/worksheet.model';
+import {SheetLine, SheetUnit} from '../../../../../store/entities/worksheet/worksheet.model';
 import {WorksheetDialog, WorksheetDialogData, notBefore} from '../worksheet-dialog';
 
 export interface SiteMoveDialogData extends WorksheetDialogData { line: SheetLine; unit: SheetUnit; movedOn: string; }

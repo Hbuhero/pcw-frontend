@@ -24,8 +24,8 @@ export const EQUIPMENT_CHOICE = gql`query EquipmentChoice($uid:UUID!) {
   getEquipment(uid:$uid) { status code message data { ${EQUIPMENT_CHOICE_FIELDS} } }
 }`;
 
-export const EQUIPMENT_AVAILABILITY_PAGE = gql`query EquipmentAvailabilityPage($from:DateTime!,$until:DateTime,$searchDto:SearchDataDto!,$filters:EquipmentFilterInput) {
-  getEquipmentAvailabilityPageable(from:$from,until:$until,searchDto:$searchDto,filters:$filters) {
+export const EQUIPMENT_AVAILABILITY_PAGE = gql`query EquipmentAvailabilityPage($from:DateTime!,$until:DateTime,$searchDto:SearchDataDto!,$filtering:EquipmentFilterInput) {
+  getEquipmentAvailabilityPageable(from:$from,until:$until,searchDto:$searchDto,filters:$filtering) {
     status code message content {equipmentUid code name evaluatedAt availableForAssignment operationallyReady hired onHire hireRentalNumber currentRentalNumber currentUnavailabilityReason currentRentalItemUid currentHirePeriodUid}
     page {number totalElements}
   }
