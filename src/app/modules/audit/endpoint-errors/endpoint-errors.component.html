@@ -1,35 +1,31 @@
-<section class="card stack">
-  <div class="toolbar">
-    <app-search-field class="grow" label="Operation" placeholder="e.g. createUpdateRental" [value]="operation()" (valueChange)="setOperation($event)"/>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>State</mat-label>
-      <mat-select [value]="state()" (selectionChange)="set(state, $event.value)">
-        @for (o of stateOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-      </mat-select>
-    </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>Kind</mat-label>
-      <mat-select [value]="kind()" (selectionChange)="set(kind, $event.value)">
-        @for (o of kindOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-      </mat-select>
-    </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>From</mat-label>
-      <input matInput type="date" [value]="from()" (change)="set(from, $any($event.target).value)"/>
-    </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>To</mat-label>
-      <input matInput type="date" [value]="to()" (change)="set(to, $any($event.target).value)"/>
-    </mat-form-field>
+<app-shared-layout
+  [Analysis]="title"
+  subtitle="Unexpected server errors: what failed, for whom, and the traceback."
+  [useBackButton]="false"
+  [viewDetails]="false"
+  animationSize="full">
+  <div ngProjectAs="moreActions">
+    <ng-container *ngxPermissionsOnly="managePermission">
+      <button mat-stroked-button type="button" (click)="onRecipients()"><mat-icon svgIcon="users"></mat-icon> Report recipients</button>
+      <button mat-stroked-button type="button" [disabled]="sending" (click)="onSendReport()">
+        <mat-icon svgIcon="send"></mat-icon> {{ sending ? 'Sending…' : 'Send the report now' }}
+      </button>
+    </ng-container>
   </div>
-  @if (canManage) {
-    <div class="actions">
-      <button mat-stroked-button type="button" (click)="openRecipients()"><mat-icon svgIcon="users"/>Report recipients</button>
-      <button mat-stroked-button type="button" [disabled]="sending()" (click)="sendReport()"><mat-icon svgIcon="send"/>{{ sending() ? 'Sending…' : 'Send the report now' }}</button>
-    </div>
-  }
-  <app-data-table label="Errors" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="open($any($event).log)"
-    [loading]="logs.loading()" [error]="logs.error()" (retry)="logs.reload()"
-    [total]="logs.total()" [page]="logs.page()" [pageSize]="logs.size()" (pageChange)="logs.setPage($event)"
-    emptyTitle="No errors here" emptyBody="Nothing has failed with these filters."/>
-</section>
+  <div ngProjectAs="primary-panel">
+    <app-data-table-pageable
+      (rowClicked)="onView($event)"
+      [deleteAction]="deleteAction"
+      [filters]="filters"
+      [mapFunction]="mapFunction"
+      [query]="query"
+      [searchDto]="searchDto"
+      [searchFields]="searchFields"
+      [storeEntity]="storeEntity"
+      [tableColumns]="tableColumns"
+      [upsertAction]="upsertAction">
+      <ng-template #actions let-data="data"></ng-template>
+    </app-data-table-pageable>
+  </div>
+  <div ngProjectAs="secondary-panel"></div>
+</app-shared-layout>

@@ -1,65 +1,82 @@
-import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
+import {Component, inject} from '@angular/core';
 import {FormControl} from '@angular/forms';
-import {DocumentNode} from 'graphql';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
-import {DIALOG_FORM_IMPORTS} from '../../../../shared/material-module/form-imports';
-import {StatusChipComponent} from '../../../../shared/components/status-chip/status-chip.component';
+import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from '@angular/material/dialog';
+import {Store} from '@ngrx/store';
+import {SharedModule} from '../../../../shared/shared.module';
 import {dateTime} from '../../../../shared/helpers/format';
-import {ApiService, errorMessage} from '../../../../services/api.service';
-import {DialogCloseGuard} from '../../../../services/dialog.service';
+import {GraphqlService} from '../../../../services/graphql.service';
 import {NotificationService} from '../../../../services/notification.service';
-import {REOPEN_ENDPOINT_ERROR, RESOLVE_ENDPOINT_ERROR, RESOLVE_SIMILAR_ENDPOINT_ERRORS} from '../../../../store/entities/audit/audit.graphql';
-import {EndpointErrorDetailData} from '../endpoint-log.model';
+import {AppState} from '../../../../store';
+import {StoreItemActions} from '../../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
+import {
+  REOPEN_ENDPOINT_ERROR, RESOLVE_ENDPOINT_ERROR, RESOLVE_SIMILAR_ENDPOINT_ERRORS,
+} from '../../../../store/entities/endpoint-log/endpoint-log.graphql';
+import {EndpointLog, variablesText} from '../../../../store/entities/endpoint-log/endpoint-log.model';
+
+export interface EndpointErrorDetailData {
+  log: EndpointLog;
+  entity: StoreItemEntity;
+}
 
 /**
- * One server error in a side sheet: message, request, traceback and variables. With
- * can_manage_endpoint_logs it is resolved (alone, or with every error like it) or reopened here.
- * Closes with true when its state changed, so the list reloads.
+ * One server error: message, request, traceback and variables. With can_manage_endpoint_logs it is
+ * resolved (alone, or with every error like it) or reopened here; the saved log replaces the row in the store.
  */
 @Component({
-  selector: 'pcw-endpoint-error-detail',
+  selector: 'endpoint-error-detail',
   standalone: true,
-  imports: [...DIALOG_FORM_IMPORTS, StatusChipComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatDialogModule, SharedModule],
   templateUrl: './endpoint-error-detail.component.html',
   styleUrl: './endpoint-error-detail.component.scss',
 })
-export class EndpointErrorDetailComponent implements DialogCloseGuard {
-  private readonly data = inject<EndpointErrorDetailData>(MAT_DIALOG_DATA);
-  private readonly ref = inject(MatDialogRef<EndpointErrorDetailComponent, boolean>);
-  private readonly api = inject(ApiService);
-  private readonly toast = inject(NotificationService);
+export class EndpointErrorDetailComponent {
+  private readonly dialogRef = inject(MatDialogRef<EndpointErrorDetailComponent>);
+  private readonly store: Store<AppState> = inject(Store<AppState>);
+  private readonly graphqlService = inject(GraphqlService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly data: EndpointErrorDetailData = inject(MAT_DIALOG_DATA);
 
-  protected readonly log = this.data.log;
-  protected readonly canManage = this.data.canManage;
-  protected readonly dateTime = dateTime;
-  protected readonly note = new FormControl('', {nonNullable: true});
-  protected readonly busy = signal<'resolve' | 'similar' | 'reopen' | null>(null);
-  protected readonly variables = variablesText(this.log.variables);
+  readonly log = this.data.log;
+  readonly managePermission = ['can_manage_endpoint_logs'];
+  readonly dateTime = dateTime;
+  readonly variables = variablesText(this.log.variables);
+  readonly note = new FormControl('', {nonNullable: true});
+  busy: 'resolve' | 'similar' | 'reopen' | null = null;
 
-  canClose = (): boolean => !this.busy();
-
-  protected async resolve(similar: boolean): Promise<void> {
-    await this.act(similar ? 'similar' : 'resolve', similar ? RESOLVE_SIMILAR_ENDPOINT_ERRORS : RESOLVE_ENDPOINT_ERROR,
-      {uid: this.log.uid, note: this.note.value.trim() || null});
+  resolve(): void {
+    this.busy = 'resolve';
+    this.store.dispatch(StoreItemActions.createUpdateStoreItem({
+      mutation: RESOLVE_ENDPOINT_ERROR, input: {uid: this.log.uid, note: this.note.value.trim() || null}, entity: this.data.entity, isInput: false,
+    }));
   }
 
-  protected reopen(): Promise<void> {
-    return this.act('reopen', REOPEN_ENDPOINT_ERROR, {uid: this.log.uid});
+  reopen(): void {
+    this.busy = 'reopen';
+    this.store.dispatch(StoreItemActions.createUpdateStoreItem({
+      mutation: REOPEN_ENDPOINT_ERROR, input: {uid: this.log.uid}, entity: this.data.entity, isInput: false,
+    }));
   }
 
-  private async act(kind: 'resolve' | 'similar' | 'reopen', document: DocumentNode, variables: Record<string, unknown>): Promise<void> {
-    if (this.busy()) return;
-    this.busy.set(kind);
+  /** Resolves every open error like this one; the list shows the change on its next load. */
+  async resolveSimilar(): Promise<void> {
+    this.busy = 'similar';
     try {
-      const {message} = await this.api.run(document, variables);
-      this.toast.successSnackbar(message);
-      this.ref.close(true);
-    } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.busy.set(null); }
+      const response: any = await this.graphqlService.mutate({
+        mutation: RESOLVE_SIMILAR_ENDPOINT_ERRORS, variables: {uid: this.log.uid, note: this.note.value.trim() || null},
+      });
+      const result = response?.data?.resolveSimilarEndpointErrors;
+      if (result?.status) {
+        this.notificationService.successMessage(result?.message);
+      } else {
+        this.notificationService.errorMessage(result?.message);
+      }
+    } finally {
+      this.busy = null;
+    }
   }
-}
 
-function variablesText(value: unknown): string {
-  if (!value || (typeof value === 'object' && !Object.keys(value as object).length)) return '';
-  return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+  closeModal(): void {
+    this.dialogRef.close();
+  }
 }

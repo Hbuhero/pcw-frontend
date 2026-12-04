@@ -1,35 +1,42 @@
-<section class="card stack">
-  <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Sign-in records">
-    @for (v of views; track v.key) { <a mat-tab-link [active]="view() === v.key" (click)="switchView(v.key)">{{ v.label }}</a> }
-  </nav>
-  <mat-tab-nav-panel #panel class="stack">
-    <div class="toolbar">
-      <app-search-field class="grow" label="Search" placeholder="Name, email or IP address" [value]="search()" (valueChange)="setSearch($event)"/>
-      @if (view() === 'events') {
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Event</mat-label>
-          <mat-select [value]="eventType()" (selectionChange)="set(eventType, $event.value)">
-            @for (o of eventOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-          </mat-select>
-        </mat-form-field>
+<app-shared-layout
+  [Analysis]="title"
+  subtitle="Who signed in, from which device, and every failed sign-in, lockout and security change."
+  [useBackButton]="false"
+  [viewDetails]="false"
+  animationSize="full">
+  <div ngProjectAs="primary-panel">
+    <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Sign-in records">
+      @for (v of views; track v.key) { <a mat-tab-link [active]="view === v.key" (click)="view = v.key">{{ v.label }}</a> }
+    </nav>
+    <mat-tab-nav-panel #panel>
+      @if (view === 'logins') {
+        <app-data-table-pageable
+          [deleteAction]="deleteAction"
+          [filters]="loginFilters"
+          [mapFunction]="loginMapFunction"
+          [query]="loginQuery"
+          [searchDto]="loginSearchDto"
+          [searchFields]="loginSearchFields"
+          [storeEntity]="loginEntity"
+          [tableColumns]="loginColumns"
+          [upsertAction]="upsertAction">
+          <ng-template #actions let-data="data"></ng-template>
+        </app-data-table-pageable>
       } @else {
-        <mat-checkbox [checked]="newDevice()" (change)="set(newDevice, $event.checked)">New devices only</mat-checkbox>
+        <app-data-table-pageable
+          [deleteAction]="deleteAction"
+          [filters]="eventFilters"
+          [mapFunction]="eventMapFunction"
+          [query]="eventQuery"
+          [searchDto]="eventSearchDto"
+          [searchFields]="eventSearchFields"
+          [storeEntity]="eventEntity"
+          [tableColumns]="eventColumns"
+          [upsertAction]="upsertAction">
+          <ng-template #actions let-data="data"></ng-template>
+        </app-data-table-pageable>
       }
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>From</mat-label>
-        <input matInput type="date" [value]="from()" (change)="set(from, $any($event.target).value)"/>
-      </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>To</mat-label>
-        <input matInput type="date" [value]="to()" (change)="set(to, $any($event.target).value)"/>
-      </mat-form-field>
-    </div>
-    @if (view() === 'logins') {
-      <app-data-table label="Sign-ins" [columns]="loginColumns" [rows]="loginRows()" [loading]="logins.loading()" [error]="logins.error()" (retry)="logins.reload()"
-        [total]="logins.total()" [page]="logins.page()" [pageSize]="logins.size()" (pageChange)="logins.setPage($event)" emptyTitle="No sign-ins match"/>
-    } @else {
-      <app-data-table label="Authentication events" [columns]="eventColumns" [rows]="eventRows()" [loading]="events.loading()" [error]="events.error()" (retry)="events.reload()"
-        [total]="events.total()" [page]="events.page()" [pageSize]="events.size()" (pageChange)="events.setPage($event)" emptyTitle="No events match"/>
-    }
-  </mat-tab-nav-panel>
-</section>
+    </mat-tab-nav-panel>
+  </div>
+  <div ngProjectAs="secondary-panel"></div>
+</app-shared-layout>

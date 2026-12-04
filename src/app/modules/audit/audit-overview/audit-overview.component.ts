@@ -1,11 +1,10 @@
 import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
 import {Router} from '@angular/router';
 import {CounterCardComponent} from '../../../shared/components/counter-card/counter-card.component';
-import {ApiService, errorMessage} from '../../../services/api.service';
+import {GraphqlService} from '../../../services/graphql.service';
 import {AccessService} from '../../../services/access.service';
-import {AUDIT_STATS} from '../../../store/entities/audit/audit.graphql';
-
-interface Stats { actionsToday: number; actionsTotal: number; actorsToday: number; loginsToday: number; failedLoginsToday: number; errorsToday: number; unresolvedErrors: number; }
+import {AUDIT_STATS} from '../../../store/entities/audit-log/audit-log.graphql';
+import {AuditStats} from '../../../store/entities/audit-log/audit-log.model';
 
 @Component({
   selector: 'pcw-audit-overview-page',
@@ -16,17 +15,24 @@ interface Stats { actionsToday: number; actionsTotal: number; actorsToday: numbe
   styleUrl: './audit-overview.component.scss',
 })
 export class AuditOverviewComponent {
-  private readonly api = inject(ApiService);
+  private readonly graphqlService = inject(GraphqlService);
   private readonly router = inject(Router);
   private readonly access = inject(AccessService);
-  protected readonly stats = signal<Stats | null>(null);
+  protected readonly stats = signal<AuditStats | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly canLogs = this.access.can('can_view_audit_logs');
   protected readonly canSignIns = this.access.canAny(['can_view_login_history', 'can_view_audit_logs']);
   protected readonly canErrors = this.access.can('can_view_endpoint_logs');
 
   constructor() {
-    this.api.one<Stats>(AUDIT_STATS).then(s => this.stats.set(s), e => this.error.set(errorMessage(e)));
+    void this.load();
+  }
+
+  private async load(): Promise<void> {
+    const response: any = await this.graphqlService.query({query: AUDIT_STATS});
+    const result = response?.data?.getAuditStats;
+    if (result?.status) this.stats.set(result.data);
+    else this.error.set(result?.message ?? 'The figures could not be loaded.');
   }
 
   protected go(section: string): void { void this.router.navigate(['/admin/audit', section]); }

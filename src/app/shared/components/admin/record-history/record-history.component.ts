@@ -1,7 +1,7 @@
 import {ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked} from '@angular/core';
 import {ApiService, errorMessage} from '../../../../services/api.service';
 import {dateTime} from '../../../helpers/format';
-import {RECORD_HISTORY} from '../../../../store/entities/audit/audit.graphql';
+import {RECORD_HISTORY} from '../../../../store/entities/audit-log/audit-log.graphql';
 import {ChangesComponent} from '../changes/changes.component';
 
 interface HistoryEntry { uid: string; actorName: string; actorEmail: string; action: string; changes: unknown; createdAt: string; ipAddress: string | null; }

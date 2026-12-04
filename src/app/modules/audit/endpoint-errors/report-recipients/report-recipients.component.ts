@@ -1,81 +1,86 @@
-import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {FormControl, FormGroup} from '@angular/forms';
-import {MatDialogRef} from '@angular/material/dialog';
-import {DIALOG_FORM_IMPORTS} from '../../../../shared/material-module/form-imports';
-import {SearchFieldComponent} from '../../../../shared/components/search-field/search-field.component';
-import {SelectOption} from '../../../../shared/interfaces/data.interfaces';
-import {ApiService, errorMessage} from '../../../../services/api.service';
-import {DialogCloseGuard} from '../../../../services/dialog.service';
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {FormGroup} from '@angular/forms';
+import {MatDialogModule, MatDialogRef} from '@angular/material/dialog';
+import {combineLatest, Observable, of} from 'rxjs';
+import {catchError, map, shareReplay} from 'rxjs/operators';
+import {SharedModule} from '../../../../shared/shared.module';
+import {DynamicFormService} from '../../../../shared/components/dynamic-forms-components/dynamic-form.service';
+import {FieldConfig, FieldType, Option} from '../../../../shared/components/dynamic-forms-components/field.interface';
+import {initializedPageableParameter} from '../../../../shared/interfaces/global-interfaces';
+import {GraphqlService} from '../../../../services/graphql.service';
 import {NotificationService} from '../../../../services/notification.service';
-import {ERROR_REPORT_RECIPIENTS, SET_ERROR_REPORT_RECIPIENTS} from '../../../../store/entities/audit/audit.graphql';
+import {ERROR_REPORT_RECIPIENTS, SET_ERROR_REPORT_RECIPIENTS} from '../../../../store/entities/endpoint-log/endpoint-log.graphql';
+import {ReportRecipient} from '../../../../store/entities/endpoint-log/endpoint-log.model';
 import {USERS_PAGE} from '../../../../store/entities/user/user.graphql';
 
-interface Recipient { uid: string; userUid: string; userName: string; userEmail: string; }
-
 /**
- * Who gets the daily error report. Current recipients stay listed while searching, so a search
- * never hides (and so never silently drops) someone already chosen. Closes with true once saved.
+ * Who gets the daily error report. Current recipients are always offered, so a person the user
+ * list can't show (no can_view_users) is never silently dropped.
  */
 @Component({
-  selector: 'pcw-report-recipients',
+  selector: 'report-recipients',
   standalone: true,
-  imports: [...DIALOG_FORM_IMPORTS, SearchFieldComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatDialogModule, SharedModule],
   templateUrl: './report-recipients.component.html',
-  styleUrl: './report-recipients.component.scss',
 })
-export class ReportRecipientsComponent implements DialogCloseGuard {
-  private readonly ref = inject(MatDialogRef<ReportRecipientsComponent, boolean>);
-  private readonly api = inject(ApiService);
-  private readonly toast = inject(NotificationService);
+export class ReportRecipientsComponent implements OnInit {
+  private readonly dialogRef = inject(MatDialogRef<ReportRecipientsComponent>);
+  private readonly dynamicFormService = inject(DynamicFormService);
+  private readonly graphqlService = inject(GraphqlService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly recipientUids = new FormControl<string[]>([], {nonNullable: true});
+  private readonly recipients$: Observable<ReportRecipient[]> = this.graphqlService
+    .queryObservable({query: ERROR_REPORT_RECIPIENTS})
+    .pipe(map(({data}: any) => (data?.getErrorReportRecipients?.dataList ?? []) as ReportRecipient[]), shareReplay(1));
+  private readonly people$: Observable<Option[]> = this.graphqlService
+    .queryObservable({
+      query: USERS_PAGE,
+      variables: {searchDto: {pageableParam: {...initializedPageableParameter, itemsPerPage: 500, sortBy: 'firstName', sortDirection: 'ASC'}}, filtering: {isActive: true}},
+    })
+    .pipe(
+      map(({data}: any) => (data?.getAllUsersPageable?.content ?? []).map((u: any) => ({value: u.uid, name: u.fullName || u.email}))),
+      catchError(() => of([] as Option[])),
+    );
 
-  /** Gives the <form> its directive: (ngSubmit) and the submitted state mat-error reads. */
+  saveLoading = false;
+  form!: FormGroup;
+  title = 'Daily Error Report';
+  fields: FieldConfig[] = [
+    {
+      type: FieldType.select, label: 'Recipients', key: 'userUids', multiple: true, rowClass: 'col-span-12',
+      hint: 'They receive the summary of new and unresolved errors.',
+      options: combineLatest([this.recipients$, this.people$]).pipe(map(([recipients, people]) => [
+        ...people,
+        ...recipients.filter(r => !people.some(p => p.value === r.userUid)).map(r => ({value: r.userUid, name: r.userName || r.userEmail})),
+      ])),
+    },
+    {type: FieldType.button, label: 'Save', rowClass: 'col-span-12'},
+  ];
 
-  protected readonly form = new FormGroup({recipientUids: this.recipientUids});
-  protected readonly peopleSearch = signal('');
-  protected readonly loading = signal(true);
-  protected readonly saving = signal(false);
-  protected readonly serverError = signal<string | null>(null);
-  private readonly recipients = signal<Recipient[]>([]);
-  private readonly people = signal<Array<{uid: string; label: string}>>([]);
-  private searchSeq = 0;
-
-  protected readonly chips = computed<SelectOption<string>[]>(() => {
-    const chips = new Map<string, string>();
-    this.recipients().forEach(r => chips.set(r.userUid, r.userName || r.userEmail));
-    this.people().forEach(p => chips.set(p.uid, p.label));
-    return [...chips].map(([value, label]) => ({value, label}));
-  });
-
-  canClose = (): boolean => !this.saving();
-
-  constructor() {
-    this.api.list<Recipient>(ERROR_REPORT_RECIPIENTS).then(list => {
-      this.recipients.set(list);
-      this.recipientUids.setValue(list.map(r => r.userUid));
-    }, e => this.serverError.set(errorMessage(e))).finally(() => this.loading.set(false));
-    void this.searchPeople('');
+  ngOnInit(): void {
+    this.form = this.dynamicFormService.createControl(this.fields, {userUids: []});
+    this.recipients$.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(recipients => this.form.patchValue({userUids: recipients.map(r => r.userUid)}));
   }
 
-  protected async searchPeople(term: string): Promise<void> {
-    this.peopleSearch.set(term);
-    const seq = ++this.searchSeq;
+  async submitForm(value: {userUids: string[]}): Promise<void> {
+    this.saveLoading = true;
     try {
-      const page = await this.api.page<{uid: string; fullName: string | null; email: string}>(USERS_PAGE, {size: 20},
-        {filtering: {isActive: true, ...(term.trim() ? {search: term.trim()} : {})}});
-      if (seq === this.searchSeq) this.people.set(page.items.map(u => ({uid: u.uid, label: u.fullName || u.email})));
-    } catch { /* Without can_view_users only current recipients are listed. */ }
+      const response: any = await this.graphqlService.mutate({mutation: SET_ERROR_REPORT_RECIPIENTS, variables: {userUids: value.userUids ?? []}});
+      const result = response?.data?.setErrorReportRecipients;
+      if (result?.status) {
+        this.notificationService.successMessage(result?.message);
+      } else {
+        this.notificationService.errorMessage(result?.message);
+      }
+    } finally {
+      this.saveLoading = false;
+    }
   }
 
-  protected async save(): Promise<void> {
-    if (this.saving()) return;
-    this.saving.set(true); this.serverError.set(null);
-    try {
-      const {message} = await this.api.run(SET_ERROR_REPORT_RECIPIENTS, {userUids: this.recipientUids.value});
-      this.toast.successSnackbar(message);
-      this.ref.close(true);
-    } catch (e) { this.serverError.set(errorMessage(e)); } finally { this.saving.set(false); }
+  closeModal(): void {
+    this.dialogRef.close();
   }
 }

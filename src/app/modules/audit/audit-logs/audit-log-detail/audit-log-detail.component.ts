@@ -4,7 +4,7 @@ import {ModalHeaderComponent} from '../../../../shared/components/modal-header/m
 import {ChangesComponent} from '../../../../shared/components/admin/changes/changes.component';
 import {RecordHistoryComponent} from '../../../../shared/components/admin/record-history/record-history.component';
 import {dateTime} from '../../../../shared/helpers/format';
-import {AuditLog} from '../audit-log.model';
+import {AuditLog} from '../../../../store/entities/audit-log/audit-log.model';
 
 /** One audit entry in a side sheet: who, from where, the field diff, and the record's full history. */
 @Component({

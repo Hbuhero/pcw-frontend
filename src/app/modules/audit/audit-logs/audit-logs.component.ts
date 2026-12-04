@@ -1,77 +1,85 @@
-import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {MatButtonModule} from '@angular/material/button';
-import {MatFormFieldModule} from '@angular/material/form-field';
-import {MatIconModule} from '@angular/material/icon';
-import {MatInputModule} from '@angular/material/input';
-import {MatSelectModule} from '@angular/material/select';
-import {DataTableComponent} from '../../../shared/components/data-table/data-table.component';
-import {DataColumn} from '../../../shared/components/data-table/data-table.model';
-import {SearchFieldComponent} from '../../../shared/components/search-field/search-field.component';
-import {SelectOption} from '../../../shared/interfaces/data.interfaces';
-import {DialogService} from '../../../services/dialog.service';
-import {AuditLog} from './audit-log.model';
-import {AuditLogDetailComponent} from './audit-log-detail/audit-log-detail.component';
-import {ApiService, errorMessage} from '../../../services/api.service';
-import {AccessService} from '../../../services/access.service';
+import {Component, inject, ViewChild} from '@angular/core';
+import * as _ from 'lodash';
+import {map} from 'rxjs/operators';
+import {SharedModule} from '../../../shared/shared.module';
+import {DataTablePageableComponent} from '../../../shared/components/tables/data-table-pageable/data-table-pageable.component';
+import {initializedPageableParameter, SearchCombinationType, SearchDataDtoInput} from '../../../shared/interfaces/global-interfaces';
+import {TableColumn, TableColumnType, TableFilter} from '../../../shared/interfaces/table.interface';
+import {saveBase64} from '../../../shared/helpers/format';
+import {GraphqlService} from '../../../services/graphql.service';
 import {NotificationService} from '../../../services/notification.service';
-import {pagedList} from '../../../shared/components/admin/paged-list';
-import {dateTime, saveBase64} from '../../../shared/helpers/format';
-import {AUDIT_LOGS_PAGE, AUDITED_ENTITIES, EXPORT_AUDIT_LOGS} from '../../../store/entities/audit/audit.graphql';
-import {dayRange} from '../../../shared/helpers/date-range';
+import {SettingsService} from '../../../services/settings.service';
+import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
+import {AUDIT_LOGS_PAGE, AUDITED_ENTITIES, EXPORT_AUDIT_LOGS} from '../../../store/entities/audit-log/audit-log.graphql';
+import {AUDIT_ACTION_OPTIONS, AuditLog, AuditLogMapFunc, AuditLogSearch} from '../../../store/entities/audit-log/audit-log.model';
+import {AuditLogDetailComponent} from './audit-log-detail/audit-log-detail.component';
 
-
-const ACTIONS = ['Created', 'Updated', 'SoftDeleted', 'Restored', 'Deactivated', 'Activated', 'Deleted'];
-
-/** The system-wide change trail (getAuditLogsPageable), with each entry's field diff and the record's full history. */
+/** The system-wide change trail, with each entry's field diff and the record's full history. */
 @Component({
-  selector: 'pcw-audit-logs-page',
+  selector: 'audit-logs',
   standalone: true,
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, DataTableComponent, SearchFieldComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SharedModule],
   templateUrl: './audit-logs.component.html',
   styleUrl: './audit-logs.component.scss',
 })
 export class AuditLogsComponent {
-  protected readonly access = inject(AccessService);
-  private readonly api = inject(ApiService);
-  private readonly toast = inject(NotificationService);
-  private readonly dialog = inject(DialogService);
+  private readonly graphqlService = inject(GraphqlService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly settingsService = inject(SettingsService);
+  @ViewChild(DataTablePageableComponent) table?: DataTablePageableComponent;
 
-  protected readonly entity = signal<string | null>(null); protected readonly action = signal<string | null>(null);
-  protected readonly from = signal(''); protected readonly to = signal('');
-  private readonly filtering = computed(() => ({
-    ...(this.entity() ? {entity: this.entity()} : {}), ...(this.action() ? {action: this.action()} : {}), ...dayRange(this.from(), this.to()),
-  }));
-  protected readonly logs = pagedList(request => this.api.page<AuditLog>(AUDIT_LOGS_PAGE, request, {filtering: {...this.filtering(), search: request.search}}), {size: 20});
+  title = 'Change Log';
+  exportPermission = ['can_export_audit_logs'];
+  exportFormats = [{value: 'EXCEL', name: 'Excel'}, {value: 'CSV', name: 'CSV'}, {value: 'PDF', name: 'PDF'}];
+  exporting = false;
+  query = AUDIT_LOGS_PAGE;
+  mapFunction = AuditLogMapFunc;
+  searchFields = AuditLogSearch;
+  searchDto: SearchDataDtoInput = {pageableParam: initializedPageableParameter, searchCombinationType: SearchCombinationType.OR};
+  upsertAction = StoreItemActions.upsertStoreItem;
+  deleteAction = StoreItemActions.deleteStoreItem;
+  storeEntity: StoreItemEntity = StoreItemEntity.auditLog;
 
-  protected readonly entityOptions = signal<SelectOption<string | null>[]>([]);
-  protected readonly actionOptions: SelectOption<string | null>[] = [{value: null, label: 'Any'}, ...ACTIONS.map(a => ({value: a, label: a.replace(/([a-z])([A-Z])/g, '$1 $2')}))];
-  protected readonly formats: SelectOption<string>[] = [{value: 'EXCEL', label: 'Excel'}, {value: 'CSV', label: 'CSV'}, {value: 'PDF', label: 'PDF'}];
-  protected readonly format = signal('EXCEL'); protected readonly exporting = signal(false);
-
-  protected readonly columns: DataColumn[] = [
-    {key: 'when', label: 'When'}, {key: 'who', label: 'By'}, {key: 'action', label: 'Action'}, {key: 'record', label: 'Record'},
+  // keys match the backend `AuditLogFilterInput` (getAuditLogsPageable)
+  filters: TableFilter[] = [
+    {
+      key: 'entity', label: 'Record type', allLabel: 'Any',
+      options: this.graphqlService.queryObservable({query: AUDITED_ENTITIES})
+        .pipe(map(({data}: any) => (Array.isArray(data?.getAuditedEntities) ? data.getAuditedEntities as string[] : []).map(entity => ({value: entity, name: entity})))),
+    },
+    {key: 'action', label: 'Action', allLabel: 'Any', options: AUDIT_ACTION_OPTIONS},
   ];
-  protected readonly rows = computed(() => this.logs.rows().map(log => ({
-    uid: log.uid, log, when: dateTime(log.createdAt), who: {text: log.actorName || log.actorEmail || 'The system', sub: log.ipAddress || undefined},
-    action: log.action, record: {text: log.objectRepr || '—', sub: log.entity},
-  })));
 
-  constructor() {
-    this.api.raw<string[]>(AUDITED_ENTITIES).then(list => this.entityOptions.set([{value: null, label: 'Any'}, ...(list ?? []).map(e => ({value: e, label: e}))]),
-      () => undefined);
+  tableColumns: TableColumn[] = [
+    {keyword: '', title: 'SN', type: TableColumnType.index},
+    {keyword: 'createdAt', title: 'When', type: TableColumnType.date, sortableColumn: 'createdAt'},
+    {keyword: 'modBy', title: 'By'},
+    {keyword: 'ipAddress', title: 'IP Address'},
+    {keyword: 'modAction', title: 'Action', sortableColumn: 'action'},
+    {keyword: 'modRecord', title: 'Record'},
+    {keyword: 'entity', title: 'Record Type', sortableColumn: 'entity'},
+  ];
+
+  onView(log: AuditLog): void {
+    this.settingsService.openDialogModal({component: AuditLogDetailComponent, width: '640px', data: log});
   }
 
-  protected set(target: {set(value: never): void}, value: unknown): void { target.set(value as never); void this.logs.refresh(); }
-
-  protected open(log: AuditLog): void {
-    void this.dialog.sheet({component: AuditLogDetailComponent, data: log, width: '560px'});
-  }
-  protected async export(): Promise<void> {
-    this.exporting.set(true);
+  async onExport(format: string): Promise<void> {
+    this.exporting = true;
     try {
-      const file = await this.api.one<{fileName: string; mimeType: string; contentBase64: string}>(EXPORT_AUDIT_LOGS, {format: this.format(), filtering: this.filtering()});
-      saveBase64(file.contentBase64, file.fileName, file.mimeType);
-    } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.exporting.set(false); }
+      const response: any = await this.graphqlService.query({
+        query: EXPORT_AUDIT_LOGS,
+        variables: {format, filtering: _.omitBy(this.table?.filterValues ?? {}, _.isNil)},
+      });
+      const result = response?.data?.exportAuditLogs;
+      if (result?.status && result?.data) {
+        saveBase64(result.data.contentBase64, result.data.fileName, result.data.mimeType);
+      } else {
+        this.notificationService.errorMessage(result?.message || 'The export could not be prepared.');
+      }
+    } finally {
+      this.exporting = false;
+    }
   }
 }

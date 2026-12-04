@@ -1,85 +1,86 @@
-import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {MatButtonModule} from '@angular/material/button';
-import {MatFormFieldModule} from '@angular/material/form-field';
-import {MatIconModule} from '@angular/material/icon';
-import {MatInputModule} from '@angular/material/input';
-import {MatSelectModule} from '@angular/material/select';
-import {DataTableComponent} from '../../../shared/components/data-table/data-table.component';
-import {DataColumn} from '../../../shared/components/data-table/data-table.model';
-import {SearchFieldComponent} from '../../../shared/components/search-field/search-field.component';
-import {SelectOption} from '../../../shared/interfaces/data.interfaces';
-import {ApiService, errorMessage} from '../../../services/api.service';
-import {AccessService} from '../../../services/access.service';
-import {DialogService} from '../../../services/dialog.service';
+import {Component, inject} from '@angular/core';
+import {SharedModule} from '../../../shared/shared.module';
+import {initializedPageableParameter, SearchCombinationType, SearchDataDtoInput} from '../../../shared/interfaces/global-interfaces';
+import {TableColumn, TableColumnType, TableFilter} from '../../../shared/interfaces/table.interface';
+import {GraphqlService} from '../../../services/graphql.service';
 import {NotificationService} from '../../../services/notification.service';
-import {pagedList} from '../../../shared/components/admin/paged-list';
-import {dateTime} from '../../../shared/helpers/format';
-import {dayRange} from '../../../shared/helpers/date-range';
-import {ENDPOINT_LOGS_PAGE, SEND_ERROR_REPORT_NOW} from '../../../store/entities/audit/audit.graphql';
-import {EndpointErrorDetailData, EndpointLog} from './endpoint-log.model';
-import {EndpointErrorDetailComponent} from './endpoint-error-detail/endpoint-error-detail.component';
+import {SettingsService} from '../../../services/settings.service';
+import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
+import {ENDPOINT_LOGS_PAGE, SEND_ERROR_REPORT_NOW} from '../../../store/entities/endpoint-log/endpoint-log.graphql';
+import {EndpointLog, EndpointLogMapFunc, EndpointLogSearch, REQUEST_KIND_OPTIONS} from '../../../store/entities/endpoint-log/endpoint-log.model';
+import {EndpointErrorDetailComponent, EndpointErrorDetailData} from './endpoint-error-detail/endpoint-error-detail.component';
 import {ReportRecipientsComponent} from './report-recipients/report-recipients.component';
 
 /**
- * Unexpected server errors (getEndpointLogsPageable): what failed, for whom, and the traceback.
- * People with can_manage_endpoint_logs resolve them (one, or every error like it), reopen them,
- * and choose who gets the daily error report. The backend links here as
- * /admin/system-configuration/audit-logs.
+ * Unexpected server errors: what failed, for whom, and the traceback. People with
+ * can_manage_endpoint_logs resolve them (one, or every error like it), reopen them, and choose who
+ * gets the daily error report.
  */
 @Component({
-  selector: 'pcw-endpoint-errors-page',
+  selector: 'endpoint-errors',
   standalone: true,
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, DataTableComponent, SearchFieldComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SharedModule],
   templateUrl: './endpoint-errors.component.html',
   styleUrl: './endpoint-errors.component.scss',
 })
 export class EndpointErrorsComponent {
-  private readonly api = inject(ApiService);
-  private readonly toast = inject(NotificationService);
-  private readonly dialog = inject(DialogService);
-  protected readonly canManage = inject(AccessService).can('can_manage_endpoint_logs');
-  protected readonly operation = signal(''); protected readonly state = signal<'open' | 'resolved' | 'all'>('open');
-  protected readonly kind = signal<string | null>(null); protected readonly from = signal(''); protected readonly to = signal('');
-  protected readonly sending = signal(false);
-  protected readonly stateOptions: SelectOption<string>[] = [{value: 'open', label: 'Open'}, {value: 'resolved', label: 'Resolved'}, {value: 'all', label: 'All'}];
-  protected readonly kindOptions: SelectOption<string | null>[] = [{value: null, label: 'Any'}, {value: 'Query', label: 'Query'}, {value: 'Mutation', label: 'Mutation'}, {value: 'Rest', label: 'REST'}];
-  protected readonly logs = pagedList(request => this.api.page<EndpointLog>(ENDPOINT_LOGS_PAGE, request, {filtering: {
-    ...(this.state() === 'all' ? {} : {isResolved: this.state() === 'resolved'}), ...(this.kind() ? {kind: this.kind()} : {}),
-    ...(this.operation().trim() ? {operation: this.operation().trim()} : {}), ...dayRange(this.from(), this.to()),
-  }}), {size: 20});
-  protected readonly columns: DataColumn[] = [
-    {key: 'when', label: 'When'}, {key: 'what', label: 'Error'}, {key: 'who', label: 'Signed in as'}, {key: 'state', label: 'State', type: 'chip'},
+  private readonly graphqlService = inject(GraphqlService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly settingsService = inject(SettingsService);
+
+  title = 'Errors';
+  managePermission = ['can_manage_endpoint_logs'];
+  sending = false;
+  query = ENDPOINT_LOGS_PAGE;
+  mapFunction = EndpointLogMapFunc;
+  searchFields = EndpointLogSearch;
+  searchDto: SearchDataDtoInput = {pageableParam: initializedPageableParameter, searchCombinationType: SearchCombinationType.OR};
+  upsertAction = StoreItemActions.upsertStoreItem;
+  deleteAction = StoreItemActions.deleteStoreItem;
+  storeEntity: StoreItemEntity = StoreItemEntity.endpointLog;
+
+  // keys match the backend `EndpointLogFilterInput` (getEndpointLogsPageable)
+  filters: TableFilter[] = [
+    {key: 'isResolved', label: 'State', allLabel: 'Any', options: [{value: false, name: 'Open'}, {value: true, name: 'Resolved'}]},
+    {key: 'kind', label: 'Kind', allLabel: 'Any', options: REQUEST_KIND_OPTIONS},
   ];
-  protected readonly rows = computed(() => this.logs.rows().map(log => ({
-    uid: log.uid, log, when: dateTime(log.createdAt),
-    what: {text: `${log.errorType || 'Error'}: ${log.errorMessage || ''}`.slice(0, 140), sub: log.operationName || `${log.method} ${log.path}`},
-    who: log.userEmail || '—', state: log.isResolved ? {label: 'Resolved', tone: 'green'} : {label: 'Open', tone: 'rose'},
-  })));
 
-  private timer: ReturnType<typeof setTimeout> | null = null;
-  protected setOperation(value: string): void {
-    this.operation.set(value); if (this.timer) clearTimeout(this.timer);
-    this.timer = setTimeout(() => void this.logs.refresh(), 300);
-  }
-  protected set(target: {set(value: never): void}, value: unknown): void { target.set(value as never); void this.logs.refresh(); }
+  tableColumns: TableColumn[] = [
+    {keyword: '', title: 'SN', type: TableColumnType.index},
+    {keyword: 'createdAt', title: 'When', type: TableColumnType.date, sortableColumn: 'createdAt'},
+    {keyword: 'modError', title: 'Error'},
+    {keyword: 'modOperation', title: 'Operation', sortableColumn: 'operationName'},
+    {keyword: 'modUser', title: 'Signed In As'},
+    {keyword: 'statusCode', title: 'Status', sortableColumn: 'statusCode'},
+    {keyword: 'modState', title: 'State', sortableColumn: 'isResolved'},
+  ];
 
-  protected async open(log: EndpointLog): Promise<void> {
-    const changed = await this.dialog.sheet<boolean, EndpointErrorDetailData>({
-      component: EndpointErrorDetailComponent, data: {log, canManage: this.canManage}, width: '640px',
+  onView(log: EndpointLog): void {
+    this.settingsService.openDialogModal({
+      component: EndpointErrorDetailComponent,
+      width: '720px',
+      data: {log, entity: this.storeEntity} as EndpointErrorDetailData,
     });
-    if (changed) void this.logs.reload();
   }
 
-  protected openRecipients(): void {
-    this.dialog.openModal({component: ReportRecipientsComponent, width: '560px'});
+  onRecipients(): void {
+    this.settingsService.openDialogModal({component: ReportRecipientsComponent, width: '560px'});
   }
 
-  protected async sendReport(): Promise<void> {
-    this.sending.set(true);
+  async onSendReport(): Promise<void> {
+    this.sending = true;
     try {
-      const {data, message} = await this.api.run<{errors: number; unresolved: number; recipients: number; sent: boolean}>(SEND_ERROR_REPORT_NOW);
-      this.toast.successSnackbar(data?.sent ? `Report sent to ${data.recipients} ${data.recipients === 1 ? 'person' : 'people'}.` : message);
-    } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.sending.set(false); }
+      const response: any = await this.graphqlService.mutate({mutation: SEND_ERROR_REPORT_NOW});
+      const result = response?.data?.sendErrorReportNow;
+      if (result?.status) {
+        const report = result?.data;
+        this.notificationService.successMessage(report?.sent ? `Report sent to ${report.recipients} ${report.recipients === 1 ? 'person' : 'people'}.` : result?.message);
+      } else {
+        this.notificationService.errorMessage(result?.message);
+      }
+    } finally {
+      this.sending = false;
+    }
   }
 }

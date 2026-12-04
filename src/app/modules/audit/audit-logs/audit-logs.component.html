@@ -1,40 +1,33 @@
-<section class="card stack">
-  <div class="toolbar">
-    <app-search-field class="grow" label="Search" placeholder="Record, person or request id" [value]="logs.search()" (valueChange)="logs.setSearch($event)"/>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>Record type</mat-label>
-      <mat-select [value]="entity()" (selectionChange)="set(entity, $event.value)">
-        @for (o of entityOptions(); track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-      </mat-select>
-    </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>Action</mat-label>
-      <mat-select [value]="action()" (selectionChange)="set(action, $event.value)">
-        @for (o of actionOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-      </mat-select>
-    </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>From</mat-label>
-      <input matInput type="date" [value]="from()" (change)="set(from, $any($event.target).value)"/>
-    </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>To</mat-label>
-      <input matInput type="date" [value]="to()" (change)="set(to, $any($event.target).value)"/>
-    </mat-form-field>
+<app-shared-layout
+  [Analysis]="title"
+  subtitle="Every change to a record: who made it, from where, and what changed."
+  [useBackButton]="false"
+  [viewDetails]="false"
+  animationSize="full">
+  <div ngProjectAs="moreActions">
+    <button *ngxPermissionsOnly="exportPermission" mat-stroked-button type="button" [disabled]="exporting" [matMenuTriggerFor]="exportMenu">
+      <mat-icon svgIcon="download"></mat-icon> {{ exporting ? 'Exporting…' : 'Export' }}
+    </button>
+    <mat-menu #exportMenu="matMenu">
+      @for (format of exportFormats; track format.value) {
+        <button mat-menu-item type="button" (click)="onExport(format.value)">{{ format.name }}</button>
+      }
+    </mat-menu>
   </div>
-  @if (access.can('can_export_audit_logs')) {
-    <div class="actions">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Export as</mat-label>
-        <mat-select [value]="format()" (selectionChange)="format.set($event.value)">
-          @for (o of formats; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-        </mat-select>
-      </mat-form-field>
-      <button mat-stroked-button type="button" [disabled]="exporting()" (click)="export()"><mat-icon svgIcon="download"/>{{ exporting() ? 'Exporting…' : 'Export' }}</button>
-    </div>
-  }
-  <app-data-table label="Change log" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="open($any($event).log)"
-    [loading]="logs.loading()" [error]="logs.error()" (retry)="logs.reload()"
-    [total]="logs.total()" [page]="logs.page()" [pageSize]="logs.size()" (pageChange)="logs.setPage($event)"
-    [pageSizeOptions]="[20, 50, 100]" (pageSizeChange)="logs.setSize($event)" emptyTitle="Nothing matches these filters"/>
-</section>
+  <div ngProjectAs="primary-panel">
+    <app-data-table-pageable
+      (rowClicked)="onView($event)"
+      [deleteAction]="deleteAction"
+      [filters]="filters"
+      [mapFunction]="mapFunction"
+      [query]="query"
+      [searchDto]="searchDto"
+      [searchFields]="searchFields"
+      [storeEntity]="storeEntity"
+      [tableColumns]="tableColumns"
+      [upsertAction]="upsertAction">
+      <ng-template #actions let-data="data"></ng-template>
+    </app-data-table-pageable>
+  </div>
+  <div ngProjectAs="secondary-panel"></div>
+</app-shared-layout>
