@@ -18,7 +18,13 @@ one pass against the checklist below; `npm run validate:graphql` keeps it from s
 5. **Pure logic** lives in `shared/helpers/*.helper.ts`. There is no `shared/domain`.
 6. **Session gates** (8015 finish sign-in, 8016 accept terms) are followed once, in the Apollo error link in
    `graphql.module.ts`, never at call sites.
-7. Code several screens share goes in `services/<name>.service.ts` and calls GraphqlService.
+7. Code several screens share goes in `services/<name>.service.ts` and calls GraphqlService. The stateful
+   operations services (rental, work log, worksheet, maintenance) make dozens of calls whose callers already
+   catch errors, so they use the helpers in `services/graphql-envelope.ts` (`queryPage`, `queryData`,
+   `mutateRecord`…), which apply rule 1 once and throw an `OperationError` with the backend's message.
+   Screens still check the status in place.
+8. A register whose API owns a domain search (one term across reference, customer, site…) passes
+   `searchFilterKey="search"` to the table instead of `searchFields`.
 
 ## Module checklist
 
@@ -34,4 +40,6 @@ one pass against the checklist below; `npm run validate:graphql` keeps it from s
 0. Foundation: GraphqlService, base files, NCC effects via GraphqlService, error link, guard script.
 1. Management · 2. User management · 3. System configuration · 4. Audit · 5. Workflows ·
 6. Account and notifications · 7. Operations (work-log grid and worksheet keep their own screens) ·
-8. Guest and shared admin · 9. Delete `api.service.ts`, `shared/domain/`, old `paginated-table/`.
+8. Guest and shared admin · 9. Delete `api.service.ts` and `shared/domain/`; strict guard in
+`validate:graphql`. All done. `paginated-table/` stays: NCC has the same component and the dynamic form's
+`paginated-select` uses it.

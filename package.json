@@ -9,7 +9,7 @@
     "build": "ng build --configuration test",
     "watch": "ng build --watch --configuration development",
     "build-prod": "node --max_old_space_size=8000 ./node_modules/@angular/cli/bin/ng build --configuration production",
-    "validate:graphql": "../backend/.venv/bin/python ../backend/scripts/validate_fe_docs.py src/app"
+    "validate:graphql": "node scripts/check-boundaries.mjs && ../backend/.venv/bin/python ../backend/scripts/validate_fe_docs.py src/app"
   },
   "private": true,
   "dependencies": {
