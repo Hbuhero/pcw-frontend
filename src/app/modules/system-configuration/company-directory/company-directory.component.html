@@ -1,29 +1,23 @@
 <div class="toolbar">
   <p class="intro grow">People whose email ends in a directory's domain sign in with their company password. Bring people in ahead of their first sign-in with “Import people”.</p>
-  @if (canManage()) { <button mat-flat-button type="button" (click)="open(null)"><mat-icon svgIcon="plus"/>Add directory</button> }
+  <button *ngxPermissionsOnly="managePermission" mat-flat-button type="button" (click)="onAdd()"><mat-icon svgIcon="plus"/>Add directory</button>
 </div>
-@if (error()) { <p class="server-error" role="alert">{{ error() }}</p> }
-@else if (loading()) { <p class="muted">Loading…</p> }
-@else {
-  @for (d of directories(); track d.uid) {
-    <section class="card record">
-      <div class="stack-sm">
-        <div class="title"><strong>{{ d.name }}</strong>
-          <app-status-chip [tone]="d.isActive ? 'green' : 'neutral'">{{ d.isActive ? 'In use' : 'Off' }}</app-status-chip></div>
-        <span class="mono">{{ d.ldapUrl }}</span>
-        <span class="muted small">&#64;{{ d.emailDomain }} · searches {{ d.searchBase }}@if (d.defaultRole) { · new people get {{ d.defaultRole.name }} }</span>
-      </div>
-      <div class="actions">
-        @if (canManage()) { <button mat-button type="button" [disabled]="busy() === 'delete:' + d.uid" (click)="remove(d)"><mat-icon svgIcon="trash"/>Delete</button> }
-        @if (canPull()) {
-          <button mat-stroked-button type="button" [disabled]="!d.isActive || busy() === 'pull:' + d.uid" (click)="pull(d)">
-            <mat-icon svgIcon="download"/>{{ busy() === 'pull:' + d.uid ? 'Importing…' : 'Import people' }}
-          </button>
-        }
-        @if (canManage()) { <button mat-stroked-button type="button" (click)="open(d)"><mat-icon svgIcon="edit"/>Edit</button> }
-      </div>
-    </section>
-  } @empty {
-    <app-empty-data emptyTitle="No directory connected" emptyDescription="Everyone signs in with a Portico password."/>
-  }
+@for (d of directories(); track d.uid) {
+  <section class="card record">
+    <div class="stack-sm">
+      <div class="title"><strong>{{ d.name }}</strong>
+        <app-status-chip [tone]="d.isActive ? 'green' : 'neutral'">{{ d.isActive ? 'In use' : 'Off' }}</app-status-chip></div>
+      <span class="mono">{{ d.ldapUrl }}</span>
+      <span class="muted small">&#64;{{ d.emailDomain }} · searches {{ d.searchBase }}@if (d.defaultRole) { · new people get {{ d.defaultRole.name }} }</span>
+    </div>
+    <div class="actions">
+      <button *ngxPermissionsOnly="managePermission" mat-button type="button" (click)="onDelete(d)"><mat-icon svgIcon="trash"/>Delete</button>
+      <button *ngxPermissionsOnly="pullPermission" mat-stroked-button type="button" [disabled]="!d.isActive || pulling === d.uid" (click)="onPull(d)">
+        <mat-icon svgIcon="download"/>{{ pulling === d.uid ? 'Importing…' : 'Import people' }}
+      </button>
+      <button *ngxPermissionsOnly="managePermission" mat-stroked-button type="button" (click)="onAdd(d)"><mat-icon svgIcon="edit"/>Edit</button>
+    </div>
+  </section>
+} @empty {
+  <app-empty-data emptyTitle="No directory connected" emptyDescription="Everyone signs in with a Portico password."/>
 }

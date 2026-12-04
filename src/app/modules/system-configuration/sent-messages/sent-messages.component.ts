@@ -1,63 +1,52 @@
-import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {MatFormFieldModule} from '@angular/material/form-field';
-import {MatInputModule} from '@angular/material/input';
-import {MatSelectModule} from '@angular/material/select';
-import {DataTableComponent} from '../../../shared/components/data-table/data-table.component';
-import {DataColumn} from '../../../shared/components/data-table/data-table.model';
-import {SearchFieldComponent} from '../../../shared/components/search-field/search-field.component';
-import {SelectOption} from '../../../shared/interfaces/data.interfaces';
-import {ApiService} from '../../../services/api.service';
-import {AccessService} from '../../../services/access.service';
-import {DialogService} from '../../../services/dialog.service';
-import {pagedList} from '../../../shared/components/admin/paged-list';
-import {dayRange} from '../../../shared/helpers/date-range';
-import {dateTime} from '../../../shared/helpers/format';
-import {SENT_NOTIFICATIONS_PAGE} from '../../../store/entities/system-configuration/messaging.graphql';
-import {CHANNELS} from '../message-templates/message-template.model';
-import {address, channelLabel, outcome, SEND_STATUS, SendStatus, SentMessage, SentMessageDetailData} from './sent-message.model';
+import {Component, inject} from '@angular/core';
+import {SharedModule} from '../../../shared/shared.module';
+import {initializedPageableParameter, SearchCombinationType, SearchDataDtoInput} from '../../../shared/interfaces/global-interfaces';
+import {TableColumn, TableColumnType, TableFilter} from '../../../shared/interfaces/table.interface';
+import {SettingsService} from '../../../services/settings.service';
+import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
+import {CHANNEL_OPTIONS} from '../../../store/entities/message-template/message-template.model';
+import {SENT_NOTIFICATIONS_PAGE} from '../../../store/entities/sent-message/sent-message.graphql';
+import {SEND_STATUS, SendStatus, SentMessage, SentMessageMapFunc, SentMessageSearch} from '../../../store/entities/sent-message/sent-message.model';
 import {SentMessageDetailComponent} from './sent-message-detail/sent-message-detail.component';
 
 /** The outbox: every email, text and in-app message, whether it went out, and why not. */
 @Component({
-  selector: 'pcw-sent-messages-page',
+  selector: 'sent-messages',
   standalone: true,
-  imports: [MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, SearchFieldComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SharedModule],
   templateUrl: './sent-messages.component.html',
   styleUrl: './sent-messages.component.scss',
 })
 export class SentMessagesComponent {
-  private readonly api = inject(ApiService);
-  private readonly access = inject(AccessService);
-  private readonly dialog = inject(DialogService);
+  private readonly settingsService = inject(SettingsService);
 
-  protected readonly channel = signal<string | null>(null); protected readonly status = signal<SendStatus | null>(null);
-  protected readonly from = signal(''); protected readonly to = signal('');
-  protected readonly list = pagedList(request => this.api.page<SentMessage>(SENT_NOTIFICATIONS_PAGE, request, {filtering: {
-    ...(this.channel() ? {channel: this.channel()} : {}), ...(this.status() ? {status: this.status()} : {}), ...dayRange(this.from(), this.to()),
-    ...(request.search ? {search: request.search} : {}),
-  }}), {size: 20});
+  title = 'Sent Messages';
+  query = SENT_NOTIFICATIONS_PAGE;
+  mapFunction = SentMessageMapFunc;
+  searchFields = SentMessageSearch;
+  searchDto: SearchDataDtoInput = {pageableParam: initializedPageableParameter, searchCombinationType: SearchCombinationType.OR};
+  upsertAction = StoreItemActions.upsertStoreItem;
+  deleteAction = StoreItemActions.deleteStoreItem;
+  storeEntity: StoreItemEntity = StoreItemEntity.sentMessage;
 
-  protected readonly channelOptions: SelectOption<string | null>[] = [{value: null, label: 'Any'}, ...CHANNELS];
-  protected readonly statusOptions: SelectOption<SendStatus | null>[] = [{value: null, label: 'Any'},
-    ...(Object.keys(SEND_STATUS) as SendStatus[]).map(s => ({value: s, label: SEND_STATUS[s].label}))];
-  private readonly canResend = computed(() => this.access.can('can_resend_notification'));
-
-  protected readonly columns: DataColumn[] = [
-    {key: 'when', label: 'When'}, {key: 'to', label: 'To'}, {key: 'what', label: 'Message'}, {key: 'channel', label: 'Channel'},
-    {key: 'status', label: 'Result', type: 'chip'},
+  // keys match the backend `NotificationFilterInput` (getNotificationsPageable)
+  filters: TableFilter[] = [
+    {key: 'channel', label: 'Channel', allLabel: 'Any', options: CHANNEL_OPTIONS},
+    {key: 'status', label: 'Result', allLabel: 'Any', options: (Object.keys(SEND_STATUS) as SendStatus[]).map(s => ({value: s, name: SEND_STATUS[s].label}))},
   ];
-  protected readonly rows = computed(() => this.list.rows().map(m => ({
-    uid: m.uid, item: m, when: dateTime(m.createdAt), to: {text: m.receiverName || m.fullName || address(m) || '—', sub: address(m) || undefined},
-    what: {text: m.subject || m.title || '—', sub: m.categoryName || undefined}, channel: channelLabel(m.channel), status: outcome(m),
-  })));
 
-  protected set(target: {set(value: never): void}, value: unknown): void { target.set(value as never); void this.list.refresh(); }
+  tableColumns: TableColumn[] = [
+    {keyword: '', title: 'SN', type: TableColumnType.index},
+    {keyword: 'createdAt', title: 'When', type: TableColumnType.date, sortableColumn: 'createdAt'},
+    {keyword: 'modTo', title: 'To'},
+    {keyword: 'modAddress', title: 'Address'},
+    {keyword: 'modWhat', title: 'Message'},
+    {keyword: 'modChannel', title: 'Channel', sortableColumn: 'channel'},
+    {keyword: 'modStatus', title: 'Result', sortableColumn: 'status'},
+  ];
 
-  protected async open(message: SentMessage): Promise<void> {
-    const resent = await this.dialog.sheet<boolean, SentMessageDetailData>({
-      component: SentMessageDetailComponent, data: {message, canResend: this.canResend()}, width: '560px',
-    });
-    if (resent) void this.list.refresh();
+  onView(message: SentMessage): void {
+    this.settingsService.openDialogModal({component: SentMessageDetailComponent, width: '560px', data: message});
   }
 }

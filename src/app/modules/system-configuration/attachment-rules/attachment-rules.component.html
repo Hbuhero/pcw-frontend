@@ -8,8 +8,13 @@
 <section class="card stack">
   <header>
     <div><h2>Document types</h2><p>What people are asked to attach, and what each accepts.</p></div>
-    @if (canManage()) { <button mat-flat-button type="button" (click)="open(null)"><mat-icon svgIcon="plus"/>Add document type</button> }
+    <button *ngxPermissionsOnly="managePermission" mat-flat-button type="button" (click)="onAdd()"><mat-icon svgIcon="plus"/>Add document type</button>
   </header>
-  <app-data-table label="Document types" [columns]="columns" [rows]="rows()" [clickable]="canManage()" (rowClick)="open($any($event).definition)"
-    [loading]="loading()" [error]="error()" (retry)="load()" [pageSize]="200" emptyTitle="No document types yet"/>
+  <ng-template [ngxPermissionsOnly]="managePermission" [ngxPermissionsOnlyElse]="readOnly">
+    <app-data-table label="Document types" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="onAdd($any($event).rule)"
+      [rowActions]="rowActions" (rowAction)="onRowAction($event)" [pageSize]="200" emptyTitle="No document types yet"/>
+  </ng-template>
+  <ng-template #readOnly>
+    <app-data-table label="Document types" [columns]="columns" [rows]="rows()" [pageSize]="200" emptyTitle="No document types yet"/>
+  </ng-template>
 </section>

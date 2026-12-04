@@ -1,70 +1,95 @@
-import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {MatButtonModule} from '@angular/material/button';
-import {MatIconModule} from '@angular/material/icon';
+import {Component, computed, inject, OnInit, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {Store} from '@ngrx/store';
+import {map} from 'rxjs/operators';
+import {SharedModule} from '../../../shared/shared.module';
 import {CounterCardComponent} from '../../../shared/components/counter-card/counter-card.component';
-import {DataTableComponent} from '../../../shared/components/data-table/data-table.component';
-import {DataColumn} from '../../../shared/components/data-table/data-table.model';
-import {ApiService, errorMessage} from '../../../services/api.service';
-import {AccessService} from '../../../services/access.service';
-import {DialogService} from '../../../services/dialog.service';
+import {DataColumn, TableRowAction} from '../../../shared/components/data-table/data-table.model';
 import {fileSize} from '../../../shared/helpers/format';
-import {ALLOWED_FILE_EXTENSIONS, ATTACHMENT_DEFINITIONS, ATTACHMENT_STATS} from '../../../store/entities/system-configuration/files.graphql';
-import {AttachmentDefinition, AttachmentRuleFormData, AttachmentStats, FileExtension} from './attachment-rule.model';
-import {AttachmentRuleFormComponent} from './attachment-rule-form/attachment-rule-form.component';
+import {GraphqlService} from '../../../services/graphql.service';
+import {NotificationService} from '../../../services/notification.service';
+import {SettingsService} from '../../../services/settings.service';
+import {AppState} from '../../../store';
+import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
+import {selectStoreItems} from '../../../store/entities/store-item/store-item.selectors';
+import {
+  ALLOWED_FILE_EXTENSIONS, ATTACHMENT_DEFINITIONS, ATTACHMENT_STATS, DELETE_ATTACHMENT_DEFINITION,
+} from '../../../store/entities/attachment-rule/attachment-rule.graphql';
+import {AttachmentRule, AttachmentStats, FileExtension} from '../../../store/entities/attachment-rule/attachment-rule.model';
+import {AttachmentRuleAddComponent, AttachmentRuleAddDialogData} from './attachment-rule-add/attachment-rule-add.component';
 
 /**
  * The kinds of document people may attach (a CV, a delivery note, an equipment photo), each with the
  * file types and size it accepts, and what is stored so far.
  */
 @Component({
-  selector: 'pcw-attachment-rules-page',
+  selector: 'attachment-rules',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, CounterCardComponent, DataTableComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SharedModule, CounterCardComponent],
   templateUrl: './attachment-rules.component.html',
   styleUrl: './attachment-rules.component.scss',
 })
-export class AttachmentRulesComponent {
-  private readonly api = inject(ApiService);
-  private readonly access = inject(AccessService);
-  private readonly dialog = inject(DialogService);
-  protected readonly fileSize = fileSize;
+export class AttachmentRulesComponent implements OnInit {
+  private readonly store: Store<AppState> = inject(Store<AppState>);
+  private readonly graphqlService = inject(GraphqlService);
+  private readonly settingsService = inject(SettingsService);
+  private readonly notificationService = inject(NotificationService);
+  readonly fileSize = fileSize;
 
-  protected readonly definitions = signal<AttachmentDefinition[]>([]);
-  private readonly extensions = signal<FileExtension[]>([]);
-  protected readonly stats = signal<AttachmentStats | null>(null);
-  protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
-  protected readonly canManage = computed(() => this.access.can('can_manage_attachment_settings'));
+  storeEntity = StoreItemEntity.attachmentRule;
+  managePermission = ['can_manage_attachment_settings'];
+  stats = signal<AttachmentStats | null>(null);
+  rules = toSignal(this.store.select(selectStoreItems(this.storeEntity)), {initialValue: [] as AttachmentRule[]});
+  extensions = toSignal(
+    this.graphqlService.queryObservable({query: ALLOWED_FILE_EXTENSIONS}).pipe(map(({data}: any) => (data?.getAllowedFileExtensions?.dataList ?? []) as FileExtension[])),
+    {initialValue: [] as FileExtension[]},
+  );
 
-  protected readonly columns: DataColumn[] = [
+  columns: DataColumn[] = [
     {key: 'name', label: 'Document type'}, {key: 'kind', label: 'Kind'}, {key: 'types', label: 'File types'},
     {key: 'size', label: 'Largest', align: 'right'}, {key: 'state', label: '', type: 'chip'},
   ];
-  protected readonly rows = computed(() => this.definitions().map(d => ({
-    uid: d.uid, definition: d, name: {text: d.name.en || d.code, sub: d.description.en || undefined, strong: true}, kind: d.kind,
-    types: d.allowedExtensions.length ? d.allowedExtensions.map(e => e.toUpperCase()).join(', ') : 'Any', size: d.maxSizeMb ? `${d.maxSizeMb} MB` : 'System limit',
-    state: d.isActive ? null : {label: 'Off', tone: 'neutral'},
+  rows = computed(() => (this.rules() ?? []).map((d: AttachmentRule) => ({
+    uid: d.uid, rule: d, name: {text: d.name?.en || d.code, sub: d.description?.en || undefined, strong: true}, kind: d.kind,
+    types: d.allowedExtensions?.length ? d.allowedExtensions.map(e => e.toUpperCase()).join(', ') : 'Any',
+    size: d.maxSizeMb ? `${d.maxSizeMb} MB` : 'System limit', state: d.isActive ? null : {label: 'Off', tone: 'neutral'},
   })));
+  rowActions = (): TableRowAction[] => [
+    {key: 'edit', label: 'Edit', icon: 'edit'},
+    {key: 'delete', label: 'Delete', icon: 'trash', danger: true},
+  ];
 
-  constructor() { void this.load(); }
-
-  protected async load(): Promise<void> {
-    this.loading.set(true);
-    try {
-      const [definitions, extensions, stats] = await Promise.all([
-        this.api.list<AttachmentDefinition>(ATTACHMENT_DEFINITIONS), this.api.list<FileExtension>(ALLOWED_FILE_EXTENSIONS),
-        this.api.one<AttachmentStats>(ATTACHMENT_STATS),
-      ]);
-      this.definitions.set(definitions); this.extensions.set(extensions); this.stats.set(stats); this.error.set(null);
-    } catch (e) { this.error.set(errorMessage(e)); } finally { this.loading.set(false); }
+  ngOnInit(): void {
+    this.store.dispatch(StoreItemActions.getStoreItems({query: ATTACHMENT_DEFINITIONS, entity: this.storeEntity, isNotFiltering: true, filtering: {}}));
+    void this.loadStats();
   }
 
-  protected async open(definition: AttachmentDefinition | null): Promise<void> {
-    if (!this.canManage()) return;
-    const changed = await this.dialog.open<boolean, AttachmentRuleFormData>({
-      component: AttachmentRuleFormComponent, data: {definition, extensions: this.extensions()}, width: '620px',
-    });
-    if (changed) await this.load();
+  async loadStats(): Promise<void> {
+    const response: any = await this.graphqlService.query({query: ATTACHMENT_STATS});
+    const result = response?.data?.getAttachmentStats;
+    if (result?.status) this.stats.set(result.data);
+  }
+
+  onAdd(rule?: AttachmentRule): void {
+    this.settingsService
+      .openDialogModal({component: AttachmentRuleAddComponent, width: '640px', data: {rule, extensions: this.extensions(), entity: this.storeEntity} as AttachmentRuleAddDialogData})
+      .subscribe(() => this.loadStats());
+  }
+
+  onRowAction({row, key}: {row: any; key: string}): void {
+    if (key === 'edit') return this.onAdd(row.rule);
+    if (key === 'delete') return this.onDelete(row.rule);
+  }
+
+  private onDelete(rule: AttachmentRule): void {
+    this.notificationService
+      .confirmation({title: `Delete ${rule.name?.en || rule.code}?`, message: 'Only a type with no files can be deleted. One that has files can be turned off instead.'})
+      .then(({isConfirmed}) => {
+        if (!isConfirmed) return;
+        this.store.dispatch(
+          StoreItemActions.removeStoreItem({mutation: DELETE_ATTACHMENT_DEFINITION, input: {uid: rule.uid}, id: rule.id!, entity: this.storeEntity, isInput: false}),
+        );
+      });
   }
 }

@@ -5,11 +5,11 @@
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>Channel</mat-label>
       <mat-select [value]="channel()" (selectionChange)="channel.set($event.value)">
-        @for (o of channelFilter; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+        @for (o of channelFilter; track o.value) { <mat-option [value]="o.value">{{ o.name }}</mat-option> }
       </mat-select>
     </mat-form-field>
-    <button mat-flat-button type="button" (click)="open(null)"><mat-icon svgIcon="plus"/>Add template</button>
+    <button *ngxPermissionsOnly="managePermission" mat-flat-button type="button" (click)="onAdd()"><mat-icon svgIcon="plus"/>Add template</button>
   </div>
-  <app-data-table label="Message templates" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="open($any($event).template)"
-    [loading]="loading()" [error]="error()" (retry)="load()" [pageSize]="200" emptyTitle="No templates" emptyBody="Every message uses its built-in wording."/>
+  <app-data-table label="Message templates" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="onAdd($any($event).template)"
+    [rowActions]="rowActions" (rowAction)="onRowAction($event)" [pageSize]="200" emptyTitle="No templates" emptyBody="Every message uses its built-in wording."/>
 </section>

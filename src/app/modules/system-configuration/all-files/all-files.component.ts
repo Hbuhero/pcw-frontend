@@ -1,79 +1,91 @@
-import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {MatFormFieldModule} from '@angular/material/form-field';
-import {MatSelectModule} from '@angular/material/select';
-import {DataTableComponent} from '../../../shared/components/data-table/data-table.component';
-import {DataColumn, TableRowAction} from '../../../shared/components/data-table/data-table.model';
-import {SearchFieldComponent} from '../../../shared/components/search-field/search-field.component';
-import {SelectOption} from '../../../shared/interfaces/data.interfaces';
-import {DialogService} from '../../../services/dialog.service';
-import {ApiService, errorMessage} from '../../../services/api.service';
-import {AccessService} from '../../../services/access.service';
+import {Component, inject} from '@angular/core';
+import {Store} from '@ngrx/store';
+import {SharedModule} from '../../../shared/shared.module';
+import {BtnActions, IconTypeEnum, initializedPageableParameter, SearchDataDtoInput} from '../../../shared/interfaces/global-interfaces';
+import {TableColumn, TableColumnType, TableFilter} from '../../../shared/interfaces/table.interface';
 import {AttachmentService} from '../../../services/attachment.service';
 import {NotificationService} from '../../../services/notification.service';
-import {pagedList} from '../../../shared/components/admin/paged-list';
-import {dateTime, fileSize} from '../../../shared/helpers/format';
-import {ALL_ATTACHMENTS_PAGE, DELETE_ATTACHMENT} from '../../../store/entities/system-configuration/files.graphql';
-
-interface StoredFile {
-  uid: string; createdAt: string; name: string; fileType: 'Image' | 'Document' | null; mimeType: string; size: number; purpose: string;
-  isPublic: boolean; entityType: string; entityUid: string | null; scanStatus: string; uploadedByName: string | null;
-}
-interface FileRow { uid: string; file: StoredFile; }
+import {AppState} from '../../../store';
+import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
+import {ALL_ATTACHMENTS_PAGE, DELETE_ATTACHMENT} from '../../../store/entities/attachment/attachment.graphql';
+import {StoredFile, StoredFileMapFunc, StoredFileSearch} from '../../../store/entities/attachment/attachment.model';
 
 /**
  * Every file people have uploaded. Opening one goes through the file service, which asks the file's
  * purpose policy again: being able to list a file doesn't mean being able to read it.
  */
 @Component({
-  selector: 'pcw-all-files-page',
+  selector: 'all-files',
   standalone: true,
-  imports: [MatFormFieldModule, MatSelectModule, DataTableComponent, SearchFieldComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SharedModule],
   templateUrl: './all-files.component.html',
   styleUrl: './all-files.component.scss',
 })
 export class AllFilesComponent {
-  private readonly api = inject(ApiService);
-  private readonly access = inject(AccessService);
+  private readonly store: Store<AppState> = inject(Store<AppState>);
   private readonly files = inject(AttachmentService);
-  private readonly toast = inject(NotificationService);
-  private readonly dialog = inject(DialogService);
+  private readonly notificationService = inject(NotificationService);
 
-  protected readonly kind = signal<'Image' | 'Document' | null>(null);
-  protected readonly list = pagedList(request => this.api.page<StoredFile>(ALL_ATTACHMENTS_PAGE, request, {filtering: {
-    ...(this.kind() ? {fileType: this.kind()} : {}), ...(request.search ? {search: request.search} : {}),
-  }}), {size: 20});
-  protected readonly kindOptions: SelectOption<'Image' | 'Document' | null>[] = [{value: null, label: 'Any'}, {value: 'Document', label: 'Documents'}, {value: 'Image', label: 'Images'}];
-  private readonly canDelete = computed(() => this.access.can('can_delete_attachments'));
-  private readonly busy = signal<string | null>(null);
+  title = 'All Files';
+  query = ALL_ATTACHMENTS_PAGE;
+  mapFunction = StoredFileMapFunc;
+  searchFields = StoredFileSearch;
+  searchDto: SearchDataDtoInput = {pageableParam: initializedPageableParameter};
+  upsertAction = StoreItemActions.upsertStoreItem;
+  deleteAction = StoreItemActions.deleteStoreItem;
+  storeEntity: StoreItemEntity = StoreItemEntity.storedFile;
 
-  protected readonly columns: DataColumn[] = [
-    {key: 'name', label: 'File'}, {key: 'belongs', label: 'Attached to'}, {key: 'by', label: 'Uploaded'},
-    {key: 'size', label: 'Size', align: 'right'},
-  ];
-  protected readonly rows = computed(() => this.list.rows().map(f => ({
-    uid: f.uid, file: f, name: {text: f.name, sub: [f.purpose, f.mimeType].filter(Boolean).join(' · ')},
-    belongs: {text: f.entityType || '—', sub: f.entityUid ?? undefined}, by: {text: f.uploadedByName || '—', sub: dateTime(f.createdAt)}, size: fileSize(f.size),
-  })));
-  protected readonly actions = (row: FileRow): TableRowAction[] => [
-    {key: 'open', label: 'Open', icon: 'eye', disabled: this.busy() === row.uid}, {key: 'download', label: 'Download', icon: 'download', disabled: this.busy() === row.uid},
-    ...(this.canDelete() ? [{key: 'delete', label: 'Delete', icon: 'trash', danger: true}] : []),
+  // keys match the backend `AttachmentFilterInput` (getAttachmentsPageable)
+  filters: TableFilter[] = [
+    {key: 'fileType', label: 'Kind', allLabel: 'Any', options: [{value: 'Document', name: 'Documents'}, {value: 'Image', name: 'Images'}]},
   ];
 
-  protected setKind(kind: 'Image' | 'Document' | null): void { this.kind.set(kind); void this.list.refresh(); }
+  tableColumns: TableColumn[] = [
+    {keyword: '', title: 'SN', type: TableColumnType.index},
+    {keyword: 'name', title: 'File', sortableColumn: 'name'},
+    {keyword: 'modKind', title: 'Purpose'},
+    {keyword: 'modBelongs', title: 'Attached To'},
+    {keyword: 'modBy', title: 'Uploaded'},
+    {keyword: 'modSize', title: 'Size', sortableColumn: 'size'},
+    {keyword: 'actions', title: 'Action', isActionColumn: true},
+  ];
 
-  protected async act({row, action}: {row: FileRow; action: string}): Promise<void> {
-    const file = row.file;
-    if (action === 'delete') {
-      if (!await this.dialog.confirmation({title: `Delete ${file.name}?`, tone: 'rose', confirmLabel: 'Delete', message: 'It is removed from storage and from what it was attached to.'})) return;
-      try { const {message} = await this.api.run(DELETE_ATTACHMENT, {uid: file.uid}); this.toast.successSnackbar(message); void this.list.refresh(); }
-      catch (e) { this.toast.errorSnackbar(errorMessage(e)); }
-      return;
-    }
-    this.busy.set(file.uid);
+  tableActions: BtnActions[] = [
+    {
+      id: 'more',
+      title: 'View more',
+      permissions: [],
+      icon: 'more_vert',
+      iconType: IconTypeEnum.SVG,
+      children: [
+        {id: 'open', title: 'Open', permissions: [], icon: 'eye', iconType: IconTypeEnum.SVG},
+        {id: 'download', title: 'Download', permissions: [], icon: 'download', iconType: IconTypeEnum.SVG},
+        {id: 'delete', title: 'Delete', permissions: ['can_delete_attachments'], icon: 'trash', iconType: IconTypeEnum.SVG, danger: true},
+      ],
+    },
+  ];
+
+  async btnClicked(ev: {id: string; data: StoredFile}): Promise<void> {
+    const file = ev?.data;
+    if (ev?.id === 'delete') return this.onDelete(file);
     try {
       const content = await this.files.read(file.uid);
-      if (action === 'open') this.files.open(content); else this.files.download(content);
-    } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.busy.set(null); }
+      if (ev?.id === 'open') this.files.open(content);
+      if (ev?.id === 'download') this.files.download(content);
+    } catch {
+      this.notificationService.errorMessage('The file could not be read.');
+    }
+  }
+
+  private onDelete(file: StoredFile): void {
+    this.notificationService
+      .confirmation({title: `Delete ${file.name}?`, message: 'It is removed from storage and from what it was attached to.'})
+      .then(({isConfirmed}) => {
+        if (!isConfirmed) return;
+        this.store.dispatch(
+          StoreItemActions.removeStoreItem({mutation: DELETE_ATTACHMENT, input: {uid: file.uid}, id: file.id!, entity: this.storeEntity, isInput: false}),
+        );
+      });
   }
 }

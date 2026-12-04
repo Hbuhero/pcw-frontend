@@ -1,45 +1,61 @@
-import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
-import {FormControl, FormGroup, Validators} from '@angular/forms';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
-import {DIALOG_FORM_IMPORTS} from '../../../../shared/material-module/form-imports';
-import {readyToSubmit} from '../../../../shared/helpers/forms';
-import {AppValidators} from '../../../../shared/validators/input-validators';
-import {ApiService, errorMessage} from '../../../../services/api.service';
+import {Component, inject, OnInit} from '@angular/core';
+import {FormGroup, Validators} from '@angular/forms';
+import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from '@angular/material/dialog';
+import {SharedModule} from '../../../../shared/shared.module';
+import {DynamicFormService} from '../../../../shared/components/dynamic-forms-components/dynamic-form.service';
+import {FieldConfig, FieldType} from '../../../../shared/components/dynamic-forms-components/field.interface';
 import {AccessService} from '../../../../services/access.service';
-import {DialogCloseGuard} from '../../../../services/dialog.service';
+import {GraphqlService} from '../../../../services/graphql.service';
 import {NotificationService} from '../../../../services/notification.service';
-import {TEST_EMAIL_CONFIGURATION} from '../../../../store/entities/system-configuration/messaging.graphql';
-import {EmailServer} from '../email-server.model';
+import {TEST_EMAIL_CONFIGURATION} from '../../../../store/entities/email-server/email-server.graphql';
+import {EmailServer} from '../../../../store/entities/email-server/email-server.model';
 
 /** Send a test email through one server; the address starts as the signed-in person's own. */
 @Component({
-  selector: 'pcw-test-email',
+  selector: 'test-email',
   standalone: true,
-  imports: [...DIALOG_FORM_IMPORTS],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatDialogModule, SharedModule],
   templateUrl: './test-email.component.html',
 })
-export class TestEmailComponent implements DialogCloseGuard {
-  protected readonly server = inject<EmailServer>(MAT_DIALOG_DATA);
-  private readonly ref = inject(MatDialogRef<TestEmailComponent>);
-  private readonly api = inject(ApiService);
-  private readonly toast = inject(NotificationService);
+export class TestEmailComponent implements OnInit {
+  private readonly dialogRef = inject(MatDialogRef<TestEmailComponent>);
+  private readonly dynamicFormService = inject(DynamicFormService);
+  private readonly graphqlService = inject(GraphqlService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly access = inject(AccessService);
+  private readonly server: EmailServer = inject(MAT_DIALOG_DATA);
 
-  protected readonly form = new FormGroup({
-    to: new FormControl(inject(AccessService).profile()?.email ?? '', {nonNullable: true, validators: [Validators.required, AppValidators.email]}),
-  });
-  protected readonly sending = signal(false);
-  protected readonly serverError = signal<string | null>(null);
+  saveLoading = false;
+  form!: FormGroup;
+  fields: FieldConfig[] = [
+    {
+      type: FieldType.input, inputType: 'email', label: 'Send To', key: 'email', rowClass: 'col-span-12',
+      validations: [{message: 'Field is required', validator: Validators.required, name: 'required'}, {message: 'Enter a valid email', validator: Validators.email, name: 'email'}],
+    },
+    {type: FieldType.button, label: 'Send', rowClass: 'col-span-12'},
+  ];
+  title = `Test ${this.server?.name ?? 'Mail Server'}`;
 
-  canClose = (): boolean => !this.sending();
+  ngOnInit(): void {
+    this.form = this.dynamicFormService.createControl(this.fields, {email: this.access.profile()?.email ?? ''});
+  }
 
-  protected async send(formEl: HTMLElement): Promise<void> {
-    if (this.sending() || !readyToSubmit(this.form, formEl)) return;
-    this.sending.set(true); this.serverError.set(null);
+  async submitForm(value: {email: string}): Promise<void> {
+    this.saveLoading = true;
     try {
-      const {message} = await this.api.run(TEST_EMAIL_CONFIGURATION, {uid: this.server.uid, email: this.form.controls.to.value.trim()});
-      this.toast.successSnackbar(message);
-      this.ref.close();
-    } catch (e) { this.serverError.set(errorMessage(e)); } finally { this.sending.set(false); }
+      const response: any = await this.graphqlService.mutate({mutation: TEST_EMAIL_CONFIGURATION, variables: {uid: this.server.uid, email: value.email.trim()}});
+      const result = response?.data?.testEmailConfiguration;
+      if (result?.status) {
+        this.notificationService.successMessage(result?.message);
+      } else {
+        this.notificationService.errorMessage(result?.message);
+      }
+    } finally {
+      this.saveLoading = false;
+    }
+  }
+
+  closeModal(): void {
+    this.dialogRef.close();
   }
 }

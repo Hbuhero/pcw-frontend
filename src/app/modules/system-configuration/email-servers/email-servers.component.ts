@@ -1,55 +1,66 @@
-import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
-import {MatButtonModule} from '@angular/material/button';
-import {MatIconModule} from '@angular/material/icon';
-import {EmptyDataComponent} from '../../../shared/components/empty-data/empty-data.component';
+import {Component, inject, OnInit} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {Store} from '@ngrx/store';
+import {SharedModule} from '../../../shared/shared.module';
 import {StatusChipComponent} from '../../../shared/components/status-chip/status-chip.component';
-import {ApiService, errorMessage} from '../../../services/api.service';
-import {DialogService} from '../../../services/dialog.service';
 import {NotificationService} from '../../../services/notification.service';
-import {DELETE_EMAIL_CONFIGURATION, EMAIL_CONFIGURATIONS} from '../../../store/entities/system-configuration/messaging.graphql';
-import {EmailServer} from './email-server.model';
-import {EmailServerFormComponent} from './email-server-form/email-server-form.component';
+import {SettingsService} from '../../../services/settings.service';
+import {AppState} from '../../../store';
+import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
+import {selectStoreItems} from '../../../store/entities/store-item/store-item.selectors';
+import {DELETE_EMAIL_CONFIGURATION, EMAIL_CONFIGURATIONS} from '../../../store/entities/email-server/email-server.graphql';
+import {EmailServer} from '../../../store/entities/email-server/email-server.model';
+import {EmailServerAddComponent, EmailServerAddDialogData} from './email-server-add/email-server-add.component';
 import {TestEmailComponent} from './test-email/test-email.component';
 
 /** SMTP servers outgoing mail goes through. The default one is used unless a message names another. */
 @Component({
-  selector: 'pcw-email-servers-page',
+  selector: 'email-servers',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, EmptyDataComponent, StatusChipComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SharedModule, StatusChipComponent],
   templateUrl: './email-servers.component.html',
   styleUrl: './email-servers.component.scss',
 })
-export class EmailServersComponent {
-  private readonly api = inject(ApiService);
-  private readonly toast = inject(NotificationService);
-  private readonly dialog = inject(DialogService);
+export class EmailServersComponent implements OnInit {
+  private readonly store: Store<AppState> = inject(Store<AppState>);
+  private readonly settingsService = inject(SettingsService);
+  private readonly notificationService = inject(NotificationService);
 
-  protected readonly servers = signal<EmailServer[]>([]);
-  protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
-  protected readonly busy = signal<string | null>(null);
+  storeEntity = StoreItemEntity.emailServer;
+  managePermission = ['can_manage_notification_config'];
+  servers = toSignal(this.store.select(selectStoreItems(this.storeEntity)), {initialValue: [] as EmailServer[]});
 
-  constructor() { void this.load(); }
-
-  private async load(): Promise<void> {
-    try { this.servers.set(await this.api.list<EmailServer>(EMAIL_CONFIGURATIONS)); this.error.set(null); }
-    catch (e) { this.error.set(errorMessage(e)); } finally { this.loading.set(false); }
+  ngOnInit(): void {
+    this.load();
   }
 
-  protected async open(server: EmailServer | null): Promise<void> {
-    if (await this.dialog.open<boolean>({component: EmailServerFormComponent, data: server, width: '600px'})) await this.load();
+  /** The whole list again: making one server the default clears the flag on the others. */
+  load(): void {
+    this.store.dispatch(StoreItemActions.getStoreItems({query: EMAIL_CONFIGURATIONS, entity: this.storeEntity, isNotFiltering: true, filtering: {}}));
   }
 
-  protected test(server: EmailServer): void {
-    this.dialog.openModal({component: TestEmailComponent, data: server, width: '440px'});
+  onAdd(server?: EmailServer): void {
+    this.settingsService
+      .openDialogModal({component: EmailServerAddComponent, width: '640px', data: {server, entity: this.storeEntity} as EmailServerAddDialogData})
+      .subscribe(() => this.load());
   }
 
-  protected async remove(s: EmailServer): Promise<void> {
-    if (!await this.dialog.confirmation({title: `Delete ${s.name}?`, tone: 'rose', confirmLabel: 'Delete',
-      message: s.isDefault ? 'This is the default server. Mail falls back to the environment settings until you choose another.' : undefined})) return;
-    this.busy.set(s.uid);
-    try { const {message} = await this.api.run(DELETE_EMAIL_CONFIGURATION, {uid: s.uid}); this.toast.successSnackbar(message); await this.load(); }
-    catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.busy.set(null); }
+  onTest(server: EmailServer): void {
+    this.settingsService.openDialogModal({component: TestEmailComponent, width: '440px', data: server});
+  }
+
+  onDelete(server: EmailServer): void {
+    this.notificationService
+      .confirmation({
+        title: `Delete ${server.name}?`,
+        message: server.isDefault ? 'This is the default server. Mail falls back to the environment settings until you choose another.' : 'The server is removed for good.',
+      })
+      .then(({isConfirmed}) => {
+        if (!isConfirmed) return;
+        this.store.dispatch(
+          StoreItemActions.removeStoreItem({mutation: DELETE_EMAIL_CONFIGURATION, input: {uid: server.uid}, id: server.id!, entity: this.storeEntity, isInput: false}),
+        );
+      });
   }
 }

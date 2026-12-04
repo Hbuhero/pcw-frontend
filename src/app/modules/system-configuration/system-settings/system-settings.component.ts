@@ -11,41 +11,12 @@ import {StatusChipComponent} from '../../../shared/components/status-chip/status
 import {FieldErrorPipe} from '../../../shared/pipes/field-error.pipe';
 import {AppValidators} from '../../../shared/validators/input-validators';
 import {numberValidator} from '../../../shared/validators/number.validator';
-import {ApiService, errorMessage} from '../../../services/api.service';
+import {GraphqlService} from '../../../services/graphql.service';
+import {firstResult} from '../../../store/base.entity';
 import {AccessService} from '../../../services/access.service';
 import {NotificationService} from '../../../services/notification.service';
-import {RESET_SYSTEM_SETTING, SYSTEM_SETTINGS, UPDATE_SYSTEM_SETTING} from '../../../store/entities/system-configuration/settings.graphql';
-
-export type SettingType = 'BOOLEAN' | 'INTEGER' | 'STRING' | 'TEXT' | 'CHOICE' | 'LIST' | 'EMAIL' | 'URL';
-export interface SystemSetting {
-  key: string; group: string; name: string; description: string; type: SettingType; value: unknown; defaultValue: unknown;
-  isChanged: boolean; choices: string[] | null; minimum: number | null; maximum: number | null; public: boolean;
-}
-export type Draft = string | boolean;
-
-/** What the editor holds for a value: text for everything but yes/no; a list is one item per line. */
-export function toDraft(setting: SystemSetting, value: unknown = setting.value): Draft {
-  if (setting.type === 'BOOLEAN') return !!value;
-  if (setting.type === 'LIST') return Array.isArray(value) ? value.join('\n') : String(value ?? '');
-  return value === null || value === undefined ? '' : String(value);
-}
-
-/** The value to send, or an error to show. The backend validates again; this only saves a round trip. */
-export function fromDraft(setting: SystemSetting, draft: Draft): {value?: unknown; error?: string} {
-  switch (setting.type) {
-    case 'BOOLEAN': return {value: !!draft};
-    case 'LIST': return {value: String(draft).split(/[\n,]/).map(item => item.trim()).filter(Boolean)};
-    case 'INTEGER': {
-      const text = String(draft).trim();
-      if (!/^-?\d+$/.test(text)) return {error: 'Enter a whole number.'};
-      const value = Number(text);
-      if (setting.minimum !== null && value < setting.minimum) return {error: `Use ${setting.minimum} or more.`};
-      if (setting.maximum !== null && value > setting.maximum) return {error: `Use ${setting.maximum} or less.`};
-      return {value};
-    }
-    default: return {value: String(draft).trim()};
-  }
-}
+import {RESET_SYSTEM_SETTING, SYSTEM_SETTINGS, UPDATE_SYSTEM_SETTING} from '../../../store/entities/system-setting/system-setting.graphql';
+import {Draft, fromDraft, SystemSetting, toDraft} from '../../../store/entities/system-setting/system-setting.model';
 
 /** The validators a setting's type implies. The backend checks again; these only save a round trip. */
 function validatorsFor(s: SystemSetting): ValidatorFn[] {
@@ -72,9 +43,9 @@ function validatorsFor(s: SystemSetting): ValidatorFn[] {
   styleUrl: './system-settings.component.scss',
 })
 export class SystemSettingsComponent {
-  private readonly api = inject(ApiService);
+  private readonly graphqlService = inject(GraphqlService);
   private readonly access = inject(AccessService);
-  private readonly toast = inject(NotificationService);
+  private readonly notificationService = inject(NotificationService);
 
   protected readonly settings = signal<SystemSetting[]>([]);
   protected readonly controls = new FormRecord<FormControl<Draft>>({});
@@ -98,14 +69,17 @@ export class SystemSettingsComponent {
 
   private async load(): Promise<void> {
     try {
-      const list = await this.api.list<SystemSetting>(SYSTEM_SETTINGS);
+      const response: any = await this.graphqlService.query({query: SYSTEM_SETTINGS});
+      const result = response?.data?.getSystemSettings;
+      if (!result?.status) { this.error.set(result?.message ?? 'Settings could not be loaded.'); return; }
+      const list: SystemSetting[] = result.dataList ?? [];
       for (const s of list) {
         const control = new FormControl<Draft>(toDraft(s), {nonNullable: true, validators: validatorsFor(s)});
         if (!this.canManage()) control.disable();
         this.controls.setControl(s.key, control);
       }
       this.settings.set(list);
-    } catch (e) { this.error.set(errorMessage(e)); } finally { this.loading.set(false); }
+    } finally { this.loading.set(false); }
   }
 
   protected control(s: SystemSetting): FormControl<Draft> { return this.controls.controls[s.key]; }
@@ -118,22 +92,28 @@ export class SystemSettingsComponent {
     if (control.invalid) return;
     const {value, error} = fromDraft(s, control.value);
     if (error) { control.setErrors({server: error}); return; }
-    await this.apply(s.key, () => this.api.run<SystemSetting>(UPDATE_SYSTEM_SETTING, {key: s.key, value}));
+    await this.apply(s.key, UPDATE_SYSTEM_SETTING, {key: s.key, value});
   }
   protected async reset(s: SystemSetting): Promise<void> {
-    await this.apply(s.key, () => this.api.run<SystemSetting>(RESET_SYSTEM_SETTING, {key: s.key}));
+    await this.apply(s.key, RESET_SYSTEM_SETTING, {key: s.key});
   }
 
-  private async apply(key: string, call: () => Promise<{data: SystemSetting; message: string}>): Promise<void> {
+  /** Save or reset one setting; a rejected value shows the backend's message under its field. */
+  private async apply(key: string, mutation: unknown, variables: Record<string, unknown>): Promise<void> {
     this.busy.set(key);
     const control = this.controls.controls[key];
     try {
-      const {data, message} = await call();
-      this.settings.update(list => list.map(s => s.key === key ? data : s));
-      control.reset(toDraft(data)); this.toast.successSnackbar(message);
-    } catch (e) {
-      control.setErrors({server: errorMessage(e)}); control.markAsTouched();
-      this.toast.errorSnackbar(errorMessage(e));
+      const response: any = await this.graphqlService.mutate({mutation, variables});
+      const result = firstResult<SystemSetting>(response?.data);
+      if (result?.status && result.data) {
+        const saved = result.data;
+        this.settings.update(list => list.map(s => s.key === key ? saved : s));
+        control.reset(toDraft(saved));
+        this.notificationService.successMessage(result.message);
+      } else {
+        control.setErrors({server: result?.message}); control.markAsTouched();
+        this.notificationService.errorMessage(result?.message ?? '');
+      }
     } finally { this.busy.set(null); }
   }
 

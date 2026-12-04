@@ -1,62 +1,73 @@
-import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
-import {MatButtonModule} from '@angular/material/button';
-import {MatIconModule} from '@angular/material/icon';
-import {EmptyDataComponent} from '../../../shared/components/empty-data/empty-data.component';
-import {StatusChipComponent} from '../../../shared/components/status-chip/status-chip.component';
-import {ApiService, errorMessage} from '../../../services/api.service';
-import {DialogService} from '../../../services/dialog.service';
+import {Component, inject, OnInit} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {Store} from '@ngrx/store';
+import {map} from 'rxjs/operators';
+import {SharedModule} from '../../../shared/shared.module';
+import {GraphqlService} from '../../../services/graphql.service';
 import {NotificationService} from '../../../services/notification.service';
-import {DELETE_SMS_CONFIGURATION, SMS_CONFIGURATIONS, SMS_PROVIDERS} from '../../../store/entities/system-configuration/messaging.graphql';
-import {SmsGateway, SmsGatewayFormData, SmsProvider} from './sms-gateway.model';
-import {SmsGatewayFormComponent} from './sms-gateway-form/sms-gateway-form.component';
+import {SettingsService} from '../../../services/settings.service';
+import {AppState} from '../../../store';
+import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
+import {selectStoreItems} from '../../../store/entities/store-item/store-item.selectors';
+import {DELETE_SMS_CONFIGURATION, SMS_CONFIGURATIONS, SMS_PROVIDERS} from '../../../store/entities/sms-gateway/sms-gateway.graphql';
+import {SmsGateway, SmsProvider} from '../../../store/entities/sms-gateway/sms-gateway.model';
+import {SmsGatewayAddComponent, SmsGatewayAddDialogData} from './sms-gateway-add/sms-gateway-add.component';
 import {TestSmsComponent} from './test-sms/test-sms.component';
 
 /** SMS gateways. A blank gateway setting falls back to the SMS_* environment value. */
 @Component({
-  selector: 'pcw-sms-gateways-page',
+  selector: 'sms-gateways',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, EmptyDataComponent, StatusChipComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SharedModule],
   templateUrl: './sms-gateways.component.html',
   styleUrl: './sms-gateways.component.scss',
 })
-export class SmsGatewaysComponent {
-  private readonly api = inject(ApiService);
-  private readonly toast = inject(NotificationService);
-  private readonly dialog = inject(DialogService);
+export class SmsGatewaysComponent implements OnInit {
+  private readonly store: Store<AppState> = inject(Store<AppState>);
+  private readonly graphqlService = inject(GraphqlService);
+  private readonly settingsService = inject(SettingsService);
+  private readonly notificationService = inject(NotificationService);
 
-  protected readonly gateways = signal<SmsGateway[]>([]);
-  protected readonly providers = signal<SmsProvider[]>([]);
-  protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
-  protected readonly busy = signal<string | null>(null);
+  storeEntity = StoreItemEntity.smsGateway;
+  managePermission = ['can_manage_notification_config'];
+  gateways = toSignal(this.store.select(selectStoreItems(this.storeEntity)), {initialValue: [] as SmsGateway[]});
+  providers = toSignal(
+    this.graphqlService.queryObservable({query: SMS_PROVIDERS}).pipe(map(({data}: any) => (data?.getSmsProviders?.dataList ?? []) as SmsProvider[])),
+    {initialValue: [] as SmsProvider[]},
+  );
 
-  constructor() { void this.load(); }
-
-  private async load(): Promise<void> {
-    try {
-      const [gateways, providers] = await Promise.all([this.api.list<SmsGateway>(SMS_CONFIGURATIONS), this.api.list<SmsProvider>(SMS_PROVIDERS)]);
-      this.gateways.set(gateways); this.providers.set(providers); this.error.set(null);
-    } catch (e) { this.error.set(errorMessage(e)); } finally { this.loading.set(false); }
+  ngOnInit(): void {
+    this.load();
   }
 
-  protected providerName(key: string): string { return this.providers().find(p => p.key === key)?.name ?? key; }
-
-  protected async open(gateway: SmsGateway | null): Promise<void> {
-    const saved = await this.dialog.open<boolean, SmsGatewayFormData>({
-      component: SmsGatewayFormComponent, data: {gateway, providers: this.providers()}, width: '600px',
-    });
-    if (saved) await this.load();
+  /** The whole list again: making one gateway the default clears the flag on the others. */
+  load(): void {
+    this.store.dispatch(StoreItemActions.getStoreItems({query: SMS_CONFIGURATIONS, entity: this.storeEntity, isNotFiltering: true, filtering: {}}));
   }
 
-  protected test(gateway: SmsGateway): void {
-    this.dialog.openModal({component: TestSmsComponent, data: gateway, width: '440px'});
+  providerName(key: string): string {
+    return this.providers().find(p => p.key === key)?.name ?? key;
   }
 
-  protected async remove(g: SmsGateway): Promise<void> {
-    if (!await this.dialog.confirmation({title: `Delete ${g.name}?`, tone: 'rose', confirmLabel: 'Delete'})) return;
-    this.busy.set(g.uid);
-    try { const {message} = await this.api.run(DELETE_SMS_CONFIGURATION, {uid: g.uid}); this.toast.successSnackbar(message); await this.load(); }
-    catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.busy.set(null); }
+  onAdd(gateway?: SmsGateway): void {
+    this.settingsService
+      .openDialogModal({component: SmsGatewayAddComponent, width: '640px', data: {gateway, providers: this.providers(), entity: this.storeEntity} as SmsGatewayAddDialogData})
+      .subscribe(() => this.load());
+  }
+
+  onTest(gateway: SmsGateway): void {
+    this.settingsService.openDialogModal({component: TestSmsComponent, width: '440px', data: gateway});
+  }
+
+  onDelete(gateway: SmsGateway): void {
+    this.notificationService
+      .confirmation({title: `Delete ${gateway.name}?`, message: 'The gateway is removed for good.'})
+      .then(({isConfirmed}) => {
+        if (!isConfirmed) return;
+        this.store.dispatch(
+          StoreItemActions.removeStoreItem({mutation: DELETE_SMS_CONFIGURATION, input: {uid: gateway.uid}, id: gateway.id!, entity: this.storeEntity, isInput: false}),
+        );
+      });
   }
 }

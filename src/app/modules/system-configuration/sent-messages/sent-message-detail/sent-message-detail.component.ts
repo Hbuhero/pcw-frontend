@@ -1,47 +1,51 @@
-import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
-import {MatButtonModule} from '@angular/material/button';
-import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from '@angular/material/dialog';
-import {MatIconModule} from '@angular/material/icon';
-import {ModalHeaderComponent} from '../../../../shared/components/modal-header/modal-header.component';
+import {Component, inject} from '@angular/core';
+import {MatDialogModule, MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
+import {SharedModule} from '../../../../shared/shared.module';
 import {dateTime} from '../../../../shared/helpers/format';
-import {ApiService, errorMessage} from '../../../../services/api.service';
-import {DialogCloseGuard} from '../../../../services/dialog.service';
+import {GraphqlService} from '../../../../services/graphql.service';
 import {NotificationService} from '../../../../services/notification.service';
-import {RESEND_NOTIFICATION} from '../../../../store/entities/system-configuration/messaging.graphql';
-import {address, channelLabel, outcome, SentMessageDetailData} from '../sent-message.model';
+import {RESEND_NOTIFICATION} from '../../../../store/entities/sent-message/sent-message.graphql';
+import {address, outcome, SentMessage} from '../../../../store/entities/sent-message/sent-message.model';
+import {channelLabel} from '../../../../store/entities/message-template/message-template.model';
 
-/** One sent message in a side sheet: to whom, how, the wording (unless redacted), and Send again. Closes with true after a resend. */
+/** One sent message: to whom, how, the wording (unless redacted), and Send again. */
 @Component({
-  selector: 'pcw-sent-message-detail',
+  selector: 'sent-message-detail',
   standalone: true,
-  imports: [MatButtonModule, MatDialogModule, MatIconModule, ModalHeaderComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatDialogModule, SharedModule],
   templateUrl: './sent-message-detail.component.html',
   styleUrl: './sent-message-detail.component.scss',
 })
-export class SentMessageDetailComponent implements DialogCloseGuard {
-  private readonly data = inject<SentMessageDetailData>(MAT_DIALOG_DATA);
-  private readonly ref = inject(MatDialogRef<SentMessageDetailComponent, boolean>);
-  private readonly api = inject(ApiService);
-  private readonly toast = inject(NotificationService);
+export class SentMessageDetailComponent {
+  private readonly dialogRef = inject(MatDialogRef<SentMessageDetailComponent>);
+  private readonly graphqlService = inject(GraphqlService);
+  private readonly notificationService = inject(NotificationService);
 
-  protected readonly m = this.data.message;
-  protected readonly canResend = this.data.canResend && this.m.status !== 'PENDING' && !this.m.isRedacted;
-  protected readonly dateTime = dateTime;
-  protected readonly address = address(this.m);
-  protected readonly channel = channelLabel(this.m.channel);
-  protected readonly outcome = outcome(this.m);
-  protected readonly resending = signal(false);
+  readonly m: SentMessage = inject(MAT_DIALOG_DATA);
+  readonly resendPermission = ['can_resend_notification'];
+  readonly canResend = this.m.status !== 'PENDING' && !this.m.isRedacted;
+  readonly dateTime = dateTime;
+  readonly address = address(this.m);
+  readonly channel = channelLabel(this.m.channel);
+  readonly outcome = outcome(this.m);
+  resending = false;
 
-  canClose = (): boolean => !this.resending();
-
-  protected async resend(): Promise<void> {
-    if (this.resending()) return;
-    this.resending.set(true);
+  async resend(): Promise<void> {
+    this.resending = true;
     try {
-      const {message} = await this.api.run(RESEND_NOTIFICATION, {uid: this.m.uid});
-      this.toast.successSnackbar(message);
-      this.ref.close(true);
-    } catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.resending.set(false); }
+      const response: any = await this.graphqlService.mutate({mutation: RESEND_NOTIFICATION, variables: {uid: this.m.uid}});
+      const result = response?.data?.resendNotification;
+      if (result?.status) {
+        this.notificationService.successMessage(result?.message);
+      } else {
+        this.notificationService.errorMessage(result?.message);
+      }
+    } finally {
+      this.resending = false;
+    }
+  }
+
+  closeModal(): void {
+    this.dialogRef.close();
   }
 }

@@ -1,4 +1,4 @@
-<app-modal-header [title]="m.subject || m.title || 'Message'" [sub]="outcome.label + ' · ' + dateTime(m.createdAt)"/>
+<app-modal-header (closeModal)="closeModal()" [title]="m.subject || m.title || 'Message'" [sub]="outcome.label + ' · ' + dateTime(m.createdAt)"/>
 <mat-dialog-content>
   <div class="stack">
     <dl class="facts">
@@ -14,7 +14,7 @@
   </div>
 </mat-dialog-content>
 @if (canResend) {
-  <mat-dialog-actions align="end">
-    <button mat-flat-button type="button" [disabled]="resending()" (click)="resend()"><mat-icon svgIcon="send"/>{{ resending() ? 'Sending…' : 'Send again' }}</button>
+  <mat-dialog-actions align="end" *ngxPermissionsOnly="resendPermission">
+    <button mat-flat-button type="button" [disabled]="resending" (click)="resend()"><mat-icon svgIcon="send"/>{{ resending ? 'Sending…' : 'Send again' }}</button>
   </mat-dialog-actions>
 }

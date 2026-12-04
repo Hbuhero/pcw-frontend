@@ -1,15 +1,24 @@
-<section class="card stack">
-  <div class="toolbar">
-    <app-search-field class="grow" label="Search" placeholder="File name" [value]="list.search()" (valueChange)="list.setSearch($event)"/>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>Kind</mat-label>
-      <mat-select [value]="kind()" (selectionChange)="setKind($event.value)">
-        @for (o of kindOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-      </mat-select>
-    </mat-form-field>
+<app-shared-layout
+  [Analysis]="title"
+  subtitle="Every file people have uploaded. Opening one asks the file's policy again."
+  [useBackButton]="false"
+  [viewDetails]="false"
+  animationSize="full">
+  <div ngProjectAs="primary-panel">
+    <app-data-table-pageable
+      (btnClicked)="btnClicked($event)"
+      [deleteAction]="deleteAction"
+      [filters]="filters"
+      [mapFunction]="mapFunction"
+      [query]="query"
+      [searchDto]="searchDto"
+      [searchFields]="searchFields"
+      [storeEntity]="storeEntity"
+      [tableActions]="tableActions"
+      [tableColumns]="tableColumns"
+      [upsertAction]="upsertAction">
+      <ng-template #actions let-data="data"></ng-template>
+    </app-data-table-pageable>
   </div>
-  <app-data-table label="Files" [columns]="columns" [rows]="rows()" [rowActions]="actions" (menuAction)="act($any($event))"
-    [loading]="list.loading()" [error]="list.error()" (retry)="list.reload()"
-    [total]="list.total()" [page]="list.page()" [pageSize]="list.size()" (pageChange)="list.setPage($event)"
-    [pageSizeOptions]="[20, 50, 100]" (pageSizeChange)="list.setSize($event)" emptyTitle="No files match"/>
-</section>
+  <div ngProjectAs="secondary-panel"></div>
+</app-shared-layout>

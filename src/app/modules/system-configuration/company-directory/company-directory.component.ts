@@ -1,76 +1,79 @@
-import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {MatButtonModule} from '@angular/material/button';
-import {MatIconModule} from '@angular/material/icon';
-import {EmptyDataComponent} from '../../../shared/components/empty-data/empty-data.component';
-import {StatusChipComponent} from '../../../shared/components/status-chip/status-chip.component';
-import {ApiService, errorMessage} from '../../../services/api.service';
-import {AccessService} from '../../../services/access.service';
-import {DialogService} from '../../../services/dialog.service';
+import {Component, inject, OnInit} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {Store} from '@ngrx/store';
+import {SharedModule} from '../../../shared/shared.module';
+import {GraphqlService} from '../../../services/graphql.service';
 import {NotificationService} from '../../../services/notification.service';
-import {ROLE_CHOICES} from '../../../store/entities/role/role.graphql';
-import {DELETE_LDAP_CONFIG, LDAP_CONFIGS, PULL_LDAP_USERS} from '../../../store/entities/system-configuration/directory.graphql';
-import {Directory, DirectoryFormData} from './directory.model';
-import {DirectoryFormComponent} from './directory-form/directory-form.component';
+import {SettingsService} from '../../../services/settings.service';
+import {AppState} from '../../../store';
+import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
+import {selectStoreItems} from '../../../store/entities/store-item/store-item.selectors';
+import {DELETE_LDAP_CONFIG, LDAP_CONFIGS} from '../../../store/entities/ldap-directory/ldap-directory.graphql';
+import {LdapDirectory} from '../../../store/entities/ldap-directory/ldap-directory.model';
+import {PULL_LDAP_USERS} from '../../../store/entities/user/user.graphql';
+import {DirectoryAddComponent, DirectoryAddDialogData} from './directory-add/directory-add.component';
 
 /** LDAP directories people can sign in with, matched by email domain. */
 @Component({
-  selector: 'pcw-company-directory-page',
+  selector: 'company-directory',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, EmptyDataComponent, StatusChipComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SharedModule],
   templateUrl: './company-directory.component.html',
   styleUrl: './company-directory.component.scss',
 })
-export class CompanyDirectoryComponent {
-  private readonly api = inject(ApiService);
-  private readonly access = inject(AccessService);
-  private readonly toast = inject(NotificationService);
-  private readonly dialog = inject(DialogService);
+export class CompanyDirectoryComponent implements OnInit {
+  private readonly store: Store<AppState> = inject(Store<AppState>);
+  private readonly graphqlService = inject(GraphqlService);
+  private readonly settingsService = inject(SettingsService);
+  private readonly notificationService = inject(NotificationService);
 
-  protected readonly directories = signal<Directory[]>([]);
-  private readonly roles = signal<Array<{uid: string; name: string}>>([]);
-  protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
-  protected readonly busy = signal<string | null>(null);
-  protected readonly canManage = computed(() => this.access.can('can_manage_ldap_config'));
-  protected readonly canPull = computed(() => this.access.can('can_pull_ldap_users'));
+  storeEntity = StoreItemEntity.ldapDirectory;
+  managePermission = ['can_manage_ldap_config'];
+  pullPermission = ['can_pull_ldap_users'];
+  pulling: string | null = null;
+  directories = toSignal(this.store.select(selectStoreItems(this.storeEntity)), {initialValue: [] as LdapDirectory[]});
 
-  constructor() {
-    void this.load();
-    // The role list needs can_view_roles; without it the picker offers only "None" and the saved role.
-    if (this.access.can('can_view_roles')) {
-      this.api.page<{uid: string; name: string}>(ROLE_CHOICES, {size: 200, sortBy: 'name', sortDirection: 'ASC'}, {filtering: {active: true}})
-        .then(page => this.roles.set(page.items), () => undefined);
-    }
+  ngOnInit(): void {
+    this.store.dispatch(StoreItemActions.getStoreItems({query: LDAP_CONFIGS, entity: this.storeEntity, isNotFiltering: true, filtering: {}}));
   }
 
-  private async load(): Promise<void> {
-    try { this.directories.set(await this.api.list<Directory>(LDAP_CONFIGS)); this.error.set(null); }
-    catch (e) { this.error.set(errorMessage(e)); } finally { this.loading.set(false); }
-  }
-
-  protected async open(directory: Directory | null): Promise<void> {
-    const saved = await this.dialog.open<boolean, DirectoryFormData>({
-      component: DirectoryFormComponent, data: {directory, roles: this.roles()}, width: '600px',
+  onAdd(directory?: LdapDirectory): void {
+    this.settingsService.openDialogModal({
+      component: DirectoryAddComponent,
+      width: '640px',
+      data: {directory, entity: this.storeEntity} as DirectoryAddDialogData,
     });
-    if (saved) await this.load();
   }
 
-  protected async remove(d: Directory): Promise<void> {
-    if (!await this.dialog.confirmation({title: `Delete ${d.name}?`, tone: 'rose', confirmLabel: 'Delete',
-      message: `People @${d.emailDomain} can no longer sign in with their company password.`})) return;
-    await this.act(`delete:${d.uid}`, () => this.api.run(DELETE_LDAP_CONFIG, {uid: d.uid}));
+  onDelete(directory: LdapDirectory): void {
+    this.notificationService
+      .confirmation({title: `Delete ${directory.name}?`, message: `People @${directory.emailDomain} can no longer sign in with their company password.`})
+      .then(({isConfirmed}) => {
+        if (!isConfirmed) return;
+        this.store.dispatch(
+          StoreItemActions.removeStoreItem({mutation: DELETE_LDAP_CONFIG, input: {uid: directory.uid}, id: directory.id!, entity: this.storeEntity, isInput: false}),
+        );
+      });
   }
 
-  protected async pull(d: Directory): Promise<void> {
-    if (!await this.dialog.confirmation({title: `Import people from ${d.name}?`, confirmLabel: 'Import',
-      message: 'Everyone found under the search base gets an account. Existing accounts are left as they are.'})) return;
-    await this.act(`pull:${d.uid}`, () => this.api.run(PULL_LDAP_USERS, {configUid: d.uid}));
-  }
-
-  private async act(key: string, call: () => Promise<{message: string}>): Promise<void> {
-    this.busy.set(key);
-    try { const {message} = await call(); this.toast.successSnackbar(message); await this.load(); }
-    catch (e) { this.toast.errorSnackbar(errorMessage(e)); } finally { this.busy.set(null); }
+  onPull(directory: LdapDirectory): void {
+    this.notificationService
+      .confirmation({title: `Import people from ${directory.name}?`, message: 'Everyone found under the search base gets an account. Existing accounts are left as they are.'})
+      .then(async ({isConfirmed}) => {
+        if (!isConfirmed) return;
+        this.pulling = directory.uid;
+        try {
+          const response: any = await this.graphqlService.mutate({mutation: PULL_LDAP_USERS, variables: {configUid: directory.uid}});
+          const result = response?.data?.pullLdapUsers;
+          if (result?.status) {
+            this.notificationService.successMessage(result?.message);
+          } else {
+            this.notificationService.errorMessage(result?.message);
+          }
+        } finally {
+          this.pulling = null;
+        }
+      });
   }
 }

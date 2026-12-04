@@ -1,29 +1,25 @@
 <div class="toolbar">
   <p class="intro grow">Text messages go out through the default gateway. Any setting left blank here is taken from the environment.</p>
-  <button mat-flat-button type="button" (click)="open(null)"><mat-icon svgIcon="plus"/>Add gateway</button>
+  <button *ngxPermissionsOnly="managePermission" mat-flat-button type="button" (click)="onAdd()"><mat-icon svgIcon="plus"/>Add gateway</button>
 </div>
-@if (error()) { <p class="server-error" role="alert">{{ error() }}</p> }
-@else if (loading()) { <p class="muted">Loading…</p> }
-@else {
-  @for (g of gateways(); track g.uid) {
-    <section class="card record">
-      <div class="stack-sm">
-        <div class="title">
-          <strong>{{ g.name }}</strong>
-          @if (g.isDefault) { <app-status-chip tone="green">Default</app-status-chip> }
-          <app-status-chip [tone]="g.isReady ? 'green' : 'amber'">{{ g.isReady ? 'Ready' : 'Not ready' }}</app-status-chip>
-        </div>
-        <span class="muted small">{{ providerName(g.provider) }}@if (g.senderId) { · sends as {{ g.senderId }} }</span>
-        @if (g.missingSettings.length) { <span class="small warn">Missing: {{ g.missingSettings.join(', ') }}</span> }
-        @if (g.envFallbacks.length) { <span class="muted small">From the environment: {{ g.envFallbacks.join(', ') }}</span> }
+@for (g of gateways(); track g.uid) {
+  <section class="card record">
+    <div class="stack-sm">
+      <div class="title">
+        <strong>{{ g.name }}</strong>
+        @if (g.isDefault) { <app-status-chip tone="green">Default</app-status-chip> }
+        <app-status-chip [tone]="g.isReady ? 'green' : 'amber'">{{ g.isReady ? 'Ready' : 'Not ready' }}</app-status-chip>
       </div>
-      <div class="actions">
-        <button mat-button type="button" [disabled]="busy() === g.uid" (click)="remove(g)"><mat-icon svgIcon="trash"/>Delete</button>
-        <button mat-stroked-button type="button" (click)="test(g)"><mat-icon svgIcon="send"/>Send a test</button>
-        <button mat-stroked-button type="button" (click)="open(g)"><mat-icon svgIcon="edit"/>Edit</button>
-      </div>
-    </section>
-  } @empty {
-    <app-empty-data emptyTitle="No SMS gateway saved" emptyDescription="Text messages use the gateway set in the environment, if any."/>
-  }
+      <span class="muted small">{{ providerName(g.provider) }}@if (g.senderId) { · sends as {{ g.senderId }} }</span>
+      @if (g.missingSettings?.length) { <span class="small warn">Missing: {{ g.missingSettings.join(', ') }}</span> }
+      @if (g.envFallbacks?.length) { <span class="muted small">From the environment: {{ g.envFallbacks.join(', ') }}</span> }
+    </div>
+    <div class="actions" *ngxPermissionsOnly="managePermission">
+      <button mat-button type="button" (click)="onDelete(g)"><mat-icon svgIcon="trash"/>Delete</button>
+      <button mat-stroked-button type="button" (click)="onTest(g)"><mat-icon svgIcon="send"/>Send a test</button>
+      <button mat-stroked-button type="button" (click)="onAdd(g)"><mat-icon svgIcon="edit"/>Edit</button>
+    </div>
+  </section>
+} @empty {
+  <app-empty-data emptyTitle="No SMS gateway saved" emptyDescription="Text messages use the gateway set in the environment, if any."/>
 }

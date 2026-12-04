@@ -1,12 +1,17 @@
-<app-modal-header title="Send a test email" [sub]="server.name"/>
-<form #nativeForm [formGroup]="form" (ngSubmit)="send(nativeForm)" novalidate>
-  <mat-dialog-content>
-    <mat-form-field appearance="outline">
-      <mat-label>Send to</mat-label>
-      <input matInput type="email" formControlName="to" autocomplete="email" required/>
-      <mat-error>{{ form.controls.to | fieldError }}</mat-error>
-    </mat-form-field>
-    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
-  </mat-dialog-content>
-  <app-save-area [isSubmit]="true" saveText="Send" saveIcon="send" [savingData]="sending()" loadingMessage=""/>
-</form>
+<app-modal-header
+  (closeModal)="closeModal()"
+  [title]="title"
+></app-modal-header>
+<div class="p-4">
+  <main-dynamic-form
+    (submit)="submitForm($event)"
+    [confirmFirst]="true"
+    [fields]="fields"
+    [form]="form"
+    [loading]="saveLoading"
+    [showRequiredTitle]="false"
+    class="py-5"
+    confirmMessage="You are about to save your data. Do you want to continue?"
+    loadingMessage="Operation in progress, please wait..."
+  ></main-dynamic-form>
+</div>

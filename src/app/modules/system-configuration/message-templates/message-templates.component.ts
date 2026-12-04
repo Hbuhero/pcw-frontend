@@ -1,64 +1,89 @@
-import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {MatButtonModule} from '@angular/material/button';
-import {MatFormFieldModule} from '@angular/material/form-field';
-import {MatIconModule} from '@angular/material/icon';
-import {MatSelectModule} from '@angular/material/select';
-import {DataTableComponent} from '../../../shared/components/data-table/data-table.component';
-import {DataColumn} from '../../../shared/components/data-table/data-table.model';
-import {SearchFieldComponent} from '../../../shared/components/search-field/search-field.component';
-import {SelectOption} from '../../../shared/interfaces/data.interfaces';
-import {ApiService, errorMessage} from '../../../services/api.service';
-import {DialogService} from '../../../services/dialog.service';
-import {NOTIFICATION_CATEGORIES, NOTIFICATION_TEMPLATES} from '../../../store/entities/system-configuration/messaging.graphql';
-import {Channel, CHANNELS, MessageCategory, MessageTemplate, MessageTemplateFormData} from './message-template.model';
-import {MessageTemplateFormComponent} from './message-template-form/message-template-form.component';
+import {Component, computed, inject, OnInit, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {Store} from '@ngrx/store';
+import {map} from 'rxjs/operators';
+import {SharedModule} from '../../../shared/shared.module';
+import {DataColumn, TableRowAction} from '../../../shared/components/data-table/data-table.model';
+import {GraphqlService} from '../../../services/graphql.service';
+import {NotificationService} from '../../../services/notification.service';
+import {SettingsService} from '../../../services/settings.service';
+import {AppState} from '../../../store';
+import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
+import {selectStoreItems} from '../../../store/entities/store-item/store-item.selectors';
+import {DELETE_NOTIFICATION_TEMPLATE, NOTIFICATION_CATEGORIES, NOTIFICATION_TEMPLATES} from '../../../store/entities/message-template/message-template.graphql';
+import {Channel, CHANNEL_OPTIONS, channelLabel, MessageCategory, MessageTemplate} from '../../../store/entities/message-template/message-template.model';
+import {MessageTemplateAddComponent, MessageTemplateAddDialogData} from './message-template-add/message-template-add.component';
 
 /** The wording of each kind of message, per channel. A saved template replaces the built-in wording. */
 @Component({
-  selector: 'pcw-message-templates-page',
+  selector: 'message-templates',
   standalone: true,
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, DataTableComponent, SearchFieldComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SharedModule],
   templateUrl: './message-templates.component.html',
   styleUrl: './message-templates.component.scss',
 })
-export class MessageTemplatesComponent {
-  private readonly api = inject(ApiService);
-  private readonly dialog = inject(DialogService);
+export class MessageTemplatesComponent implements OnInit {
+  private readonly store: Store<AppState> = inject(Store<AppState>);
+  private readonly graphqlService = inject(GraphqlService);
+  private readonly settingsService = inject(SettingsService);
+  private readonly notificationService = inject(NotificationService);
 
-  protected readonly templates = signal<MessageTemplate[]>([]);
-  protected readonly categories = signal<MessageCategory[]>([]);
-  protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
-  protected readonly filter = signal(''); protected readonly channel = signal<Channel | null>(null);
-  protected readonly channelFilter: SelectOption<Channel | null>[] = [{value: null, label: 'Any'}, ...CHANNELS];
+  storeEntity = StoreItemEntity.messageTemplate;
+  managePermission = ['can_manage_notification_config'];
+  channelFilter = [{value: null, name: 'Any'}, ...CHANNEL_OPTIONS];
+  filter = signal('');
+  channel = signal<Channel | null>(null);
 
-  protected readonly columns: DataColumn[] = [
+  templates = toSignal(this.store.select(selectStoreItems(this.storeEntity)), {initialValue: [] as MessageTemplate[]});
+  categories = toSignal(
+    this.graphqlService.queryObservable({query: NOTIFICATION_CATEGORIES}).pipe(map(({data}: any) => (data?.getNotificationCategories?.dataList ?? []) as MessageCategory[])),
+    {initialValue: [] as MessageCategory[]},
+  );
+
+  columns: DataColumn[] = [
     {key: 'name', label: 'Template'}, {key: 'kind', label: 'Kind of message'}, {key: 'channel', label: 'Channel'}, {key: 'state', label: '', type: 'chip'},
   ];
-  protected readonly rows = computed(() => {
+  rows = computed(() => {
     const term = this.filter().trim().toLowerCase();
-    return this.templates()
-      .filter(t => !this.channel() || t.channel === this.channel())
-      .filter(t => !term || `${t.name} ${t.categoryName} ${t.category} ${t.subject}`.toLowerCase().includes(term))
-      .map(t => ({uid: t.uid, template: t, name: {text: t.name, sub: t.subject || undefined, strong: true}, kind: t.categoryName || t.category || '—',
-        channel: CHANNELS.find(c => c.value === t.channel)?.label ?? t.channel, state: t.isActive ? null : {label: 'Not in use', tone: 'neutral'}}));
+    return (this.templates() ?? [])
+      .filter((t: MessageTemplate) => !this.channel() || t.channel === this.channel())
+      .filter((t: MessageTemplate) => !term || `${t.name} ${t.categoryName} ${t.category} ${t.subject}`.toLowerCase().includes(term))
+      .map((t: MessageTemplate) => ({
+        uid: t.uid, template: t, name: {text: t.name, sub: t.subject || undefined, strong: true}, kind: t.categoryName || t.category || '—',
+        channel: channelLabel(t.channel), state: t.isActive ? null : {label: 'Not in use', tone: 'neutral'},
+      }));
   });
+  rowActions = (): TableRowAction[] => [
+    {key: 'edit', label: 'Edit', icon: 'edit'},
+    {key: 'delete', label: 'Delete', icon: 'trash', danger: true},
+  ];
 
-  constructor() { void this.load(); }
-
-  protected async load(): Promise<void> {
-    this.loading.set(true);
-    try {
-      const [templates, categories] = await Promise.all([this.api.list<MessageTemplate>(NOTIFICATION_TEMPLATES), this.api.list<MessageCategory>(NOTIFICATION_CATEGORIES)]);
-      this.templates.set(templates); this.categories.set(categories); this.error.set(null);
-    } catch (e) { this.error.set(errorMessage(e)); } finally { this.loading.set(false); }
+  ngOnInit(): void {
+    this.store.dispatch(StoreItemActions.getStoreItems({query: NOTIFICATION_TEMPLATES, entity: this.storeEntity, isNotFiltering: true, filtering: {}}));
   }
 
-  protected async open(template: MessageTemplate | null): Promise<void> {
-    const changed = await this.dialog.open<boolean, MessageTemplateFormData>({
-      component: MessageTemplateFormComponent, data: {template, categories: this.categories()}, width: '640px',
+  onAdd(template?: MessageTemplate): void {
+    this.settingsService.openDialogModal({
+      component: MessageTemplateAddComponent,
+      width: '640px',
+      data: {template, categories: this.categories(), entity: this.storeEntity} as MessageTemplateAddDialogData,
     });
-    if (changed) await this.load();
+  }
+
+  onRowAction({row, key}: {row: any; key: string}): void {
+    if (key === 'edit') return this.onAdd(row.template);
+    if (key === 'delete') return this.onDelete(row.template);
+  }
+
+  private onDelete(template: MessageTemplate): void {
+    this.notificationService
+      .confirmation({title: `Delete ${template.name}?`, message: 'Messages of this kind go back to the built-in wording.'})
+      .then(({isConfirmed}) => {
+        if (!isConfirmed) return;
+        this.store.dispatch(
+          StoreItemActions.removeStoreItem({mutation: DELETE_NOTIFICATION_TEMPLATE, input: {uid: template.uid}, id: template.id!, entity: this.storeEntity, isInput: false}),
+        );
+      });
   }
 }

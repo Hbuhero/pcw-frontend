@@ -1,29 +1,23 @@
-<section class="card stack">
-  <div class="toolbar">
-    <app-search-field class="grow" label="Search" placeholder="Recipient, address or subject" [value]="list.search()" (valueChange)="list.setSearch($event)"/>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>Channel</mat-label>
-      <mat-select [value]="channel()" (selectionChange)="set(channel, $event.value)">
-        @for (o of channelOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-      </mat-select>
-    </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>Result</mat-label>
-      <mat-select [value]="status()" (selectionChange)="set(status, $event.value)">
-        @for (o of statusOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-      </mat-select>
-    </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>From</mat-label>
-      <input matInput type="date" [value]="from()" (change)="set(from, $any($event.target).value)"/>
-    </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>To</mat-label>
-      <input matInput type="date" [value]="to()" (change)="set(to, $any($event.target).value)"/>
-    </mat-form-field>
+<app-shared-layout
+  [Analysis]="title"
+  subtitle="Every email, text and in-app message, whether it went out, and why not."
+  [useBackButton]="false"
+  [viewDetails]="false"
+  animationSize="full">
+  <div ngProjectAs="primary-panel">
+    <app-data-table-pageable
+      (rowClicked)="onView($event)"
+      [deleteAction]="deleteAction"
+      [filters]="filters"
+      [mapFunction]="mapFunction"
+      [query]="query"
+      [searchDto]="searchDto"
+      [searchFields]="searchFields"
+      [storeEntity]="storeEntity"
+      [tableColumns]="tableColumns"
+      [upsertAction]="upsertAction">
+      <ng-template #actions let-data="data"></ng-template>
+    </app-data-table-pageable>
   </div>
-  <app-data-table label="Sent messages" [columns]="columns" [rows]="rows()" [clickable]="true" (rowClick)="open($any($event).item)"
-    [loading]="list.loading()" [error]="list.error()" (retry)="list.reload()"
-    [total]="list.total()" [page]="list.page()" [pageSize]="list.size()" (pageChange)="list.setPage($event)"
-    [pageSizeOptions]="[20, 50, 100]" (pageSizeChange)="list.setSize($event)" emptyTitle="No messages match"/>
-</section>
+  <div ngProjectAs="secondary-panel"></div>
+</app-shared-layout>
