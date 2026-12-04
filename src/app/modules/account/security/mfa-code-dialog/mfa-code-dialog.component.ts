@@ -3,7 +3,8 @@ import {FormControl, Validators, FormGroup} from '@angular/forms';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {DIALOG_FORM_IMPORTS} from '../../../../shared/material-module/form-imports';
 import {readyToSubmit} from '../../../../shared/helpers/forms';
-import {ApiService, errorMessage} from '../../../../services/api.service';
+import {GraphqlService} from '../../../../services/graphql.service';
+import {firstResult} from '../../../../store/base.entity';
 import {DialogCloseGuard} from '../../../../services/dialog.service';
 import {NotificationService} from '../../../../services/notification.service';
 import {DISABLE_MFA, REGENERATE_MFA_RECOVERY_CODES} from '../../../../store/entities/account/account.graphql';
@@ -24,7 +25,7 @@ export type MfaCodeResult = true | string[];
 export class MfaCodeDialogComponent implements DialogCloseGuard {
   protected readonly action = inject<MfaCodeAction>(MAT_DIALOG_DATA);
   private readonly ref = inject(MatDialogRef<MfaCodeDialogComponent, MfaCodeResult>);
-  private readonly api = inject(ApiService);
+  private readonly graphqlService = inject(GraphqlService);
   private readonly toast = inject(NotificationService);
 
   protected readonly otp = new FormControl('', {nonNullable: true, validators: [Validators.required, Validators.pattern(/^\s*\d{6,8}\s*$/)]});
@@ -41,14 +42,16 @@ export class MfaCodeDialogComponent implements DialogCloseGuard {
     if (this.saving() || !readyToSubmit(this.otp, form)) return;
     this.saving.set(true); this.serverError.set(null);
     try {
+      const mutation = this.action === 'disable' ? DISABLE_MFA : REGENERATE_MFA_RECOVERY_CODES;
+      const response: any = await this.graphqlService.mutate({mutation, variables: {otp: this.otp.value.trim()}});
+      const result = firstResult<{recoveryCodes: string[]}>(response?.data);
+      if (!result?.status) { this.serverError.set(result?.message ?? 'That code was not accepted.'); return; }
       if (this.action === 'disable') {
-        const {message} = await this.api.run(DISABLE_MFA, {otp: this.otp.value.trim()});
-        this.toast.successSnackbar(message);
+        this.toast.successMessage(result.message ?? '', undefined, undefined, false);
         this.ref.close(true);
       } else {
-        const result = await this.api.save<{recoveryCodes: string[]}>(REGENERATE_MFA_RECOVERY_CODES, {otp: this.otp.value.trim()});
-        this.ref.close(result.recoveryCodes ?? []);
+        this.ref.close(result.data?.recoveryCodes ?? []);
       }
-    } catch (e) { this.serverError.set(errorMessage(e)); } finally { this.saving.set(false); }
+    } finally { this.saving.set(false); }
   }
 }

@@ -5,7 +5,8 @@ import {DIALOG_FORM_IMPORTS} from '../../../../shared/material-module/form-impor
 import {AppValidators} from '../../../../shared/validators/input-validators';
 import {readyToSubmit} from '../../../../shared/helpers/forms';
 import {AccessService} from '../../../../services/access.service';
-import {ApiService, errorMessage} from '../../../../services/api.service';
+import {GraphqlService} from '../../../../services/graphql.service';
+import {firstResult} from '../../../../store/base.entity';
 import {DialogCloseGuard} from '../../../../services/dialog.service';
 import {NotificationService} from '../../../../services/notification.service';
 import {CONFIRM_EMAIL_CHANGE, REQUEST_EMAIL_CHANGE} from '../../../../store/entities/account/account.graphql';
@@ -25,7 +26,7 @@ import {CONFIRM_EMAIL_CHANGE, REQUEST_EMAIL_CHANGE} from '../../../../store/enti
 })
 export class ChangeEmailComponent implements DialogCloseGuard {
   private readonly access = inject(AccessService);
-  private readonly api = inject(ApiService);
+  private readonly graphqlService = inject(GraphqlService);
   private readonly toast = inject(NotificationService);
   private readonly ref = inject(MatDialogRef<ChangeEmailComponent, boolean>);
 
@@ -55,15 +56,17 @@ export class ChangeEmailComponent implements DialogCloseGuard {
     if (!readyToSubmit(control, form)) return;
     this.saving.set(true);
     try {
-      if (this.step() === 'request') {
-        const email = this.newEmail.value.trim();
-        const {message} = await this.api.run(REQUEST_EMAIL_CHANGE, {newEmail: email});
-        this.toast.successSnackbar(message); this.requestedFor.set(email); this.step.set('confirm');
-      } else {
-        const {message} = await this.api.run(CONFIRM_EMAIL_CHANGE, {otp: this.code.value.trim()});
-        this.toast.successSnackbar(message); await this.access.refresh(); this.ref.close(true);
-      }
-    } catch (e) { this.serverError.set(errorMessage(e)); } finally { this.saving.set(false); }
+      const requesting = this.step() === 'request';
+      const email = this.newEmail.value.trim();
+      const response: any = await this.graphqlService.mutate(requesting
+        ? {mutation: REQUEST_EMAIL_CHANGE, variables: {newEmail: email}}
+        : {mutation: CONFIRM_EMAIL_CHANGE, variables: {otp: this.code.value.trim()}});
+      const result = firstResult(response?.data);
+      if (!result?.status) { this.serverError.set(result?.message ?? 'That could not be done.'); return; }
+      this.toast.successMessage(result.message ?? '', undefined, undefined, false);
+      if (requesting) { this.requestedFor.set(email); this.step.set('confirm'); }
+      else { await this.access.refresh(); this.ref.close(true); }
+    } finally { this.saving.set(false); }
   }
 
   /** Back to the first step, to send the code to a different address. */

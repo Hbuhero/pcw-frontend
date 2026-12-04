@@ -10,7 +10,7 @@ import {UserAvatarComponent} from '../../../shared/components/user-avatar/user-a
 import {ChangePasswordComponent} from './change-password/change-password.component';
 import {ChangeEmailComponent} from './change-email/change-email.component';
 import {MyProfileFormComponent} from './my-profile-form/my-profile-form.component';
-import {GENDERS} from '../../../shared/domain/forms/person-fields/person-fields.component';
+import {GENDER_OPTIONS} from '../../../store/entities/user/user.model';
 
 /** My profile: the photo (change it in place), personal details to read, and the dialogs that change them. */
 @Component({
@@ -39,7 +39,7 @@ export class MyProfileComponent {
     return [
       {label: 'First name', value: p?.firstName}, {label: 'Middle name', value: p?.middleName}, {label: 'Last name', value: p?.lastName},
       {label: 'Email', value: p?.email}, {label: 'Phone', value: p?.phone},
-      {label: 'Gender', value: GENDERS.find(g => g.value === p?.gender)?.label}, {label: 'Date of birth', value: p?.dateOfBirth ? dateOnly(p.dateOfBirth) : ''},
+      {label: 'Gender', value: GENDER_OPTIONS.find(g => g.value === p?.gender)?.name}, {label: 'Date of birth', value: p?.dateOfBirth ? dateOnly(p.dateOfBirth) : ''},
     ];
   });
 

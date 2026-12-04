@@ -1,4 +1,5 @@
 import gql from 'graphql-tag';
+import {basePageableGraphqlField} from '../../base.graphql';
 
 /** The signed-in person's own profile, as `meQuery` and `updateMyProfile` return it. */
 export const PROFILE_FIELDS = `uid email firstName middleName lastName fullName phone gender dateOfBirth photo hasPassword`;
@@ -61,17 +62,17 @@ export const EXPORT_MY_DATA = gql`query ExportMyData {
 // Activity.
 export const MY_LOGIN_HISTORY = gql`query MyLoginHistory($searchDto: SearchDataDto!, $filtering: LoginHistoryFilterInput) {
   getMyLoginHistoryPageable(searchDto: $searchDto, filtering: $filtering) {
-    status code message content { id loggedInAt ipAddress browser os device provider isNewDevice label } page { number totalElements numberOfPages }
+    status code message content { id loggedInAt ipAddress browser os device provider isNewDevice label } page { ${basePageableGraphqlField} }
   }
 }`;
 export const MY_SECURITY_EVENTS = gql`query MySecurityEvents($searchDto: SearchDataDto!, $filtering: AuthenticationEventFilterInput) {
   getMySecurityEventsPageable(searchDto: $searchDto, filtering: $filtering) {
-    status code message content { uid eventType status ipAddress errorMessage createdAt } page { number totalElements numberOfPages }
+    status code message content { uid eventType status ipAddress errorMessage createdAt } page { ${basePageableGraphqlField} }
   }
 }`;
 export const MY_ACTIVITY = gql`query MyActivity($searchDto: SearchDataDto!, $filtering: AuditLogFilterInput) {
   getMyActivityPageable(searchDto: $searchDto, filtering: $filtering) {
-    status code message content { uid action entity modelName objectRepr objectUid createdAt ipAddress } page { number totalElements numberOfPages }
+    status code message content { uid action entity modelName objectRepr objectUid createdAt ipAddress } page { ${basePageableGraphqlField} }
   }
 }`;
 

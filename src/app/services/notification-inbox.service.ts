@@ -1,8 +1,7 @@
 import {DOCUMENT} from '@angular/common';
 import {DestroyRef, Injectable, inject, signal} from '@angular/core';
-import {Apollo} from 'apollo-angular';
-import {firstValueFrom} from 'rxjs';
 import {INBOX, MARK_READ, UNREAD} from '../store/entities/notification/notification.graphql';
+import {GraphqlService} from './graphql.service';
 
 export interface InboxItem {
   uid: string; title: string; subject: string; message: string; url: string;
@@ -21,7 +20,7 @@ const POLL_MS = 60_000;
  */
 @Injectable({providedIn: 'root'})
 export class NotificationInboxService {
-  private readonly apollo = inject(Apollo);
+  private readonly graphqlService = inject(GraphqlService);
   private readonly document = inject(DOCUMENT);
   readonly unread = signal(0);
   readonly items = signal<InboxItem[]>([]);
@@ -46,8 +45,7 @@ export class NotificationInboxService {
 
   async refreshCount(): Promise<void> {
     try {
-      const response = await firstValueFrom(this.apollo.query<{getMyUnreadNotificationCount?: {data?: {unread?: number}}}>(
-        {query: UNREAD, fetchPolicy: 'network-only', errorPolicy: 'all'}));
+      const response: {data?: {getMyUnreadNotificationCount?: {data?: {unread?: number}}}} = await this.graphqlService.query({query: UNREAD});
       const unread = response.data?.getMyUnreadNotificationCount?.data?.unread;
       if (typeof unread === 'number') this.unread.set(unread);
     } catch { /* The badge keeps its last value; the next tick retries. */ }
@@ -57,10 +55,11 @@ export class NotificationInboxService {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const response = await firstValueFrom(this.apollo.query<{getMyInAppNotificationsPageable?: {status?: boolean; message?: string; content?: InboxItem[]}}>({
-        query: INBOX, fetchPolicy: 'network-only', errorPolicy: 'all',
-        variables: {searchDto: {pageableParam: {pageNumber: 1, itemsPerPage: 15, sortBy: 'createdAt', sortDirection: 'DESC'}}},
-      }));
+      const response: {data?: {getMyInAppNotificationsPageable?: {status?: boolean; message?: string; content?: InboxItem[]}}; errors?: Array<{message: string}>} =
+        await this.graphqlService.query({
+          query: INBOX,
+          variables: {searchDto: {pageableParam: {pageNumber: 1, itemsPerPage: 15, sortBy: 'createdAt', sortDirection: 'DESC'}}},
+        });
       const page = response.data?.getMyInAppNotificationsPageable;
       if (response.errors?.length || !page?.status) throw new Error(response.errors?.[0]?.message || page?.message);
       this.items.set(page.content ?? []);
@@ -84,7 +83,7 @@ export class NotificationInboxService {
   }
 
   private async send(variables: {uid?: string; readAll?: boolean}): Promise<void> {
-    try { await firstValueFrom(this.apollo.mutate({mutation: MARK_READ, variables, errorPolicy: 'all'})); }
+    try { await this.graphqlService.mutate({mutation: MARK_READ, variables}); }
     finally { void this.refreshCount(); }
   }
 

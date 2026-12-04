@@ -1,23 +1,26 @@
 <section class="card stack">
   <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Activity">
-    @for (v of views; track v.key) { <a mat-tab-link [active]="view() === v.key" (click)="view.set(v.key)">{{ v.label }}</a> }
+    @for (v of views; track v.key) { <a mat-tab-link [active]="view === v.key" (click)="view = v.key">{{ v.label }}</a> }
   </nav>
   <mat-tab-nav-panel #panel>
-  @switch (view()) {
+  @switch (view) {
     @case ('logins') {
-      <app-data-table label="Sign-ins" [columns]="loginColumns" [rows]="loginRows()" [loading]="logins.loading()" [error]="logins.error()"
-        [total]="logins.total()" [page]="logins.page()" [pageSize]="logins.size()" (pageChange)="logins.setPage($event)" (retry)="logins.reload()"
-        emptyTitle="No sign-ins yet"/>
+      <app-data-table-pageable [deleteAction]="deleteAction" [hideSearch]="true" [mapFunction]="loginMapFunction" [query]="loginQuery"
+        [searchDto]="searchDto" [storeEntity]="loginEntity" [tableColumns]="loginColumns" [upsertAction]="upsertAction">
+        <ng-template #actions let-data="data"></ng-template>
+      </app-data-table-pageable>
     }
     @case ('security') {
-      <app-data-table label="Security events" [columns]="eventColumns" [rows]="eventRows()" [loading]="events.loading()" [error]="events.error()"
-        [total]="events.total()" [page]="events.page()" [pageSize]="events.size()" (pageChange)="events.setPage($event)" (retry)="events.reload()"
-        emptyTitle="No security events"/>
+      <app-data-table-pageable [deleteAction]="deleteAction" [hideSearch]="true" [mapFunction]="eventMapFunction" [query]="eventQuery"
+        [searchDto]="searchDto" [storeEntity]="eventEntity" [tableColumns]="eventColumns" [upsertAction]="upsertAction">
+        <ng-template #actions let-data="data"></ng-template>
+      </app-data-table-pageable>
     }
     @case ('changes') {
-      <app-data-table label="Changes" [columns]="changeColumns" [rows]="changeRows()" [loading]="changes.loading()" [error]="changes.error()"
-        [total]="changes.total()" [page]="changes.page()" [pageSize]="changes.size()" (pageChange)="changes.setPage($event)" (retry)="changes.reload()"
-        emptyTitle="No changes recorded"/>
+      <app-data-table-pageable [deleteAction]="deleteAction" [hideSearch]="true" [mapFunction]="changeMapFunction" [query]="changeQuery"
+        [searchDto]="searchDto" [storeEntity]="changeEntity" [tableColumns]="changeColumns" [upsertAction]="upsertAction">
+        <ng-template #actions let-data="data"></ng-template>
+      </app-data-table-pageable>
     }
   }
   </mat-tab-nav-panel>

@@ -3,13 +3,13 @@
     <mat-slide-toggle class="grow" [checked]="unreadOnly()" (change)="setUnreadOnly($event.checked)">Unread only</mat-slide-toggle>
     <button mat-stroked-button type="button" [disabled]="inbox.unread() === 0" (click)="markAll()"><mat-icon svgIcon="check"/>Mark all as read</button>
   </div>
-  @if (list.error()) {
-    <p class="server-error" role="alert">{{ list.error() }} <button type="button" class="link" (click)="list.reload()">Retry</button></p>
-  } @else if (!list.loading() && !list.rows().length) {
+  @if (error()) {
+    <p class="server-error" role="alert">{{ error() }} <button type="button" class="link" (click)="load()">Retry</button></p>
+  } @else if (!loading() && !rows().length) {
     <p class="muted empty">{{ unreadOnly() ? 'You have read everything.' : 'You have no notifications.' }}</p>
   } @else {
-    <ul class="feed" [attr.aria-busy]="list.loading()">
-      @for (item of list.rows(); track item.uid) {
+    <ul class="feed" [attr.aria-busy]="loading()">
+      @for (item of rows(); track item.uid) {
         <li>
           <button type="button" class="item" [class.unread]="!item.isRead" (click)="open(item)">
             <span class="dot" aria-hidden="true"></span>
@@ -23,11 +23,11 @@
         </li>
       }
     </ul>
-    @if (list.total() > list.rows().length || list.page() > 1) {
+    @if (total() > rows().length || page() > 1) {
       <div class="actions pager">
-        <button mat-button type="button" [disabled]="list.page() <= 1" (click)="list.setPage(list.page() - 1)">Newer</button>
-        <span class="muted small">Page {{ list.page() }} of {{ pages() }}</span>
-        <button mat-button type="button" [disabled]="list.page() >= pages()" (click)="list.setPage(list.page() + 1)">Older</button>
+        <button mat-button type="button" [disabled]="page() <= 1" (click)="setPage(page() - 1)">Newer</button>
+        <span class="muted small">Page {{ page() }} of {{ pages() }}</span>
+        <button mat-button type="button" [disabled]="page() >= pages()" (click)="setPage(page() + 1)">Older</button>
       </div>
     }
   }

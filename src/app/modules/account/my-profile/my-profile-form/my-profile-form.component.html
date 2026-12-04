@@ -1,8 +1,17 @@
-<app-modal-header title="Edit personal details" sub="Your email has its own button: it needs a code to change."/>
-<form #nativeForm [formGroup]="form" (ngSubmit)="save(nativeForm)" novalidate>
-  <mat-dialog-content>
-    <pcw-person-fields [form]="form"/>
-    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
-  </mat-dialog-content>
-  <app-save-area [isSubmit]="true" saveText="Save changes" [savingData]="saving()" loadingMessage=""/>
-</form>
+<app-modal-header
+  (closeModal)="closeModal()"
+  [title]="title"
+></app-modal-header>
+<div class="p-4">
+  <main-dynamic-form
+    (submit)="submitForm($event)"
+    [confirmFirst]="true"
+    [fields]="fields"
+    [form]="form"
+    [loading]="saveLoading"
+    [showRequiredTitle]="false"
+    class="py-5"
+    confirmMessage="You are about to save your data. Do you want to continue?"
+    loadingMessage="Operation in progress, please wait..."
+  ></main-dynamic-form>
+</div>

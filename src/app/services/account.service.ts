@@ -1,9 +1,9 @@
 import {HttpClient} from '@angular/common/http';
 import {Injectable, effect, inject, signal} from '@angular/core';
-import {Apollo} from 'apollo-angular';
 import {firstValueFrom} from 'rxjs';
 import {environment} from '../../environments/environment';
-import {PROFILE_FIELDS, AccessService, Profile, toProfile} from './access.service';
+import {AccessService, Profile, toProfile} from './access.service';
+import {GraphqlService} from './graphql.service';
 import {DocumentNode} from 'graphql';
 import {CHANGE_PASSWORD, UPDATE_PROFILE} from '../store/entities/account/account.graphql';
 
@@ -29,7 +29,7 @@ export class AccountError extends Error {}
  */
 @Injectable({providedIn: 'root'})
 export class AccountService {
-  private readonly apollo = inject(Apollo);
+  private readonly graphqlService = inject(GraphqlService);
   private readonly http = inject(HttpClient);
   private readonly access = inject(AccessService);
   private readonly files = `${environment.SERVER_URL}/files`;
@@ -86,9 +86,8 @@ export class AccountService {
   }
 
   private async mutate<T extends Envelope<unknown>>(mutation: DocumentNode, variables: object, field: string): Promise<T> {
-    const response = await firstValueFrom(this.apollo.mutate<Record<string, T>>({mutation, variables, errorPolicy: 'all'}))
-      .catch(() => { throw new AccountError('The server could not be reached. Try again.'); });
-    if (response.errors?.length) throw new AccountError(response.errors[0].message);
+    const response: {data?: Record<string, T>} = await this.graphqlService.mutate({mutation, variables})
+      .catch((error: Error) => { throw new AccountError(error?.message || 'The server could not be reached. Try again.'); });
     const result = response.data?.[field];
     if (!result?.status) throw new AccountError(result?.message || 'That change could not be saved.');
     return result;

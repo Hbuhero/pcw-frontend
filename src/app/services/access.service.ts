@@ -1,8 +1,7 @@
 import {Injectable, computed, inject, signal} from '@angular/core';
 import {Router} from '@angular/router';
-import {Apollo} from 'apollo-angular';
 import {NgxPermissionsService} from 'ngx-permissions';
-import {firstValueFrom} from 'rxjs';
+import {GraphqlService} from './graphql.service';
 import {StorageService} from './storage.service';
 import {ME, PROFILE_FIELDS} from '../store/entities/account/account.graphql';
 export {PROFILE_FIELDS};
@@ -46,7 +45,7 @@ export function toProfile(raw: Partial<Profile> | null | undefined): Profile | n
 
 @Injectable({providedIn: 'root'})
 export class AccessService {
-  private readonly apollo = inject(Apollo);
+  private readonly graphqlService = inject(GraphqlService);
   private readonly storage = inject(StorageService);
   private readonly router = inject(Router);
   private readonly permissionsService = inject(NgxPermissionsService);
@@ -97,7 +96,7 @@ export class AccessService {
     this.error.set(null);
     this.pending = (async () => {
       try {
-        const response = await firstValueFrom(this.apollo.query<MeResult>({query: ME, fetchPolicy: 'network-only', errorPolicy: 'all'}));
+        const response: {data?: MeResult; errors?: Array<{message: string}>} = await this.graphqlService.query({query: ME});
         if (response.errors?.length) throw new Error(response.errors[0].message);
         const me = response.data?.meQuery;
         if (!me?.status || !me.data) throw new Error(me?.message || 'Your access could not be loaded.');

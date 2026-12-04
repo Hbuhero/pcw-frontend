@@ -1,46 +1,58 @@
-import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
-import {FormBuilder} from '@angular/forms';
-import {MatDialogRef} from '@angular/material/dialog';
-import {DIALOG_FORM_IMPORTS} from '../../../../shared/material-module/form-imports';
-import {readyToSubmit} from '../../../../shared/helpers/forms';
-import {PersonFieldsComponent, personDetailsForm, personDetailsValue} from '../../../../shared/domain/forms/person-fields/person-fields.component';
+import {Component, inject, OnInit} from '@angular/core';
+import {FormGroup} from '@angular/forms';
+import {MatDialogModule, MatDialogRef} from '@angular/material/dialog';
+import {SharedModule} from '../../../../shared/shared.module';
+import {DynamicFormService} from '../../../../shared/components/dynamic-forms-components/dynamic-form.service';
+import {FieldConfig} from '../../../../shared/components/dynamic-forms-components/field.interface';
 import {AccountService} from '../../../../services/account.service';
 import {AccessService} from '../../../../services/access.service';
-import {DialogCloseGuard} from '../../../../services/dialog.service';
 import {NotificationService} from '../../../../services/notification.service';
+import {PersonDetails, personDetailsFields, toPersonDetails} from '../../../../store/entities/user/user.model';
 
 /**
- * Edit my personal details. Opens filled from the saved profile, so a cancelled edit never comes
- * back; email changes through its own dialog. Closes with true once saved.
+ * Edit my personal details, with the same fields an administrator edits. Opens filled from the saved
+ * profile, so a cancelled edit never comes back; email changes through its own dialog.
  */
 @Component({
-  selector: 'pcw-my-profile-form',
+  selector: 'my-profile-form',
   standalone: true,
-  imports: [...DIALOG_FORM_IMPORTS, PersonFieldsComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatDialogModule, SharedModule],
   templateUrl: './my-profile-form.component.html',
 })
-export class MyProfileFormComponent implements DialogCloseGuard {
+export class MyProfileFormComponent implements OnInit {
+  private readonly dialogRef = inject(MatDialogRef<MyProfileFormComponent>);
+  private readonly dynamicFormService = inject(DynamicFormService);
   private readonly account = inject(AccountService);
-  private readonly toast = inject(NotificationService);
-  private readonly ref = inject(MatDialogRef<MyProfileFormComponent, boolean>);
-  protected readonly form = personDetailsForm(inject(FormBuilder), inject(AccessService).profile());
-  protected readonly saving = signal(false);
-  protected readonly serverError = signal<string | null>(null);
+  private readonly access = inject(AccessService);
+  private readonly notificationService = inject(NotificationService);
 
-  canClose = (): boolean => !this.saving();
+  saveLoading = false;
+  form!: FormGroup;
+  fields: FieldConfig[] = personDetailsFields();
+  title = 'Edit My Details';
 
-  protected async save(form: HTMLElement): Promise<void> {
-    if (this.saving()) return;
-    this.serverError.set(null);
-    if (!readyToSubmit(this.form, form)) return;
-    this.saving.set(true);
+  ngOnInit(): void {
+    const profile = this.access.profile();
+    this.form = this.dynamicFormService.createControl(this.fields, {
+      firstName: profile?.firstName ?? '', middleName: profile?.middleName ?? '', lastName: profile?.lastName ?? '',
+      phone: profile?.phone ?? '', gender: profile?.gender ?? null, dateOfBirth: profile?.dateOfBirth ?? null,
+    });
+  }
+
+  /** The account service keeps the signed-in profile current, so the page updates as soon as this saves. */
+  async submitForm(value: PersonDetails): Promise<void> {
+    this.saveLoading = true;
     try {
-      await this.account.updateProfile(personDetailsValue(this.form));
-      this.toast.successSnackbar('Your profile has been updated.');
-      this.ref.close(true);
+      await this.account.updateProfile(toPersonDetails(value));
+      this.notificationService.successMessage('Your profile has been updated.');
     } catch (error) {
-      this.serverError.set((error as Error).message);
-    } finally { this.saving.set(false); }
+      this.notificationService.errorMessage((error as Error).message);
+    } finally {
+      this.saveLoading = false;
+    }
+  }
+
+  closeModal(): void {
+    this.dialogRef.close();
   }
 }

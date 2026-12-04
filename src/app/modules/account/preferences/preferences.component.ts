@@ -1,5 +1,6 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {ApiService, errorMessage} from '../../../services/api.service';
+import {GraphqlService} from '../../../services/graphql.service';
+import {firstResult} from '../../../store/base.entity';
 import {NotificationService} from '../../../services/notification.service';
 import {MY_NOTIFICATION_PREFERENCES, SET_MY_NOTIFICATION_PREFERENCE} from '../../../store/entities/account/account.graphql';
 
@@ -18,7 +19,7 @@ const CHANNELS: Array<{key: Channel; label: string}> = [{key: 'INAPP', label: 'I
   styleUrl: './preferences.component.scss',
 })
 export class PreferencesComponent {
-  private readonly api = inject(ApiService);
+  private readonly graphqlService = inject(GraphqlService);
   private readonly toast = inject(NotificationService);
   protected readonly channels = CHANNELS;
   protected readonly preferences = signal<Preference[]>([]);
@@ -39,8 +40,10 @@ export class PreferencesComponent {
 
   protected async load(): Promise<void> {
     this.loading.set(true); this.error.set(null);
-    try { this.preferences.set(await this.api.list<Preference>(MY_NOTIFICATION_PREFERENCES)); }
-    catch (e) { this.error.set(errorMessage(e)); } finally { this.loading.set(false); }
+    try {
+      const result = firstResult<Preference[]>((await this.graphqlService.query({query: MY_NOTIFICATION_PREFERENCES}))?.data);
+      if (result?.status) this.preferences.set(result.dataList ?? []); else this.error.set(result?.message ?? 'Preferences could not be loaded.');
+    } finally { this.loading.set(false); }
   }
 
   protected async toggle(pref: Preference, box: HTMLInputElement): Promise<void> {
@@ -48,12 +51,16 @@ export class PreferencesComponent {
     this.saving.set(key);
     this.preferences.update(list => list.map(p => this.key(p) === key ? {...p, enabled} : p));
     try {
-      await this.api.run(SET_MY_NOTIFICATION_PREFERENCE, {input: {category: pref.category, channel: pref.channel, enabled}});
-    } catch (e) {
-      // The binding value is unchanged from Angular's point of view, so put the box back by hand.
-      this.preferences.update(list => list.map(p => this.key(p) === key ? {...p, enabled: !enabled} : p));
-      box.checked = !enabled;
-      this.toast.errorSnackbar(errorMessage(e));
+      const response: any = await this.graphqlService.mutate({
+        mutation: SET_MY_NOTIFICATION_PREFERENCE, variables: {input: {category: pref.category, channel: pref.channel, enabled}},
+      });
+      const result = firstResult(response?.data);
+      if (!result?.status) {
+        // The binding value is unchanged from Angular's point of view, so put the box back by hand.
+        this.preferences.update(list => list.map(p => this.key(p) === key ? {...p, enabled: !enabled} : p));
+        box.checked = !enabled;
+        this.toast.errorMessage(result?.message ?? 'The preference could not be saved.');
+      }
     } finally { this.saving.set(null); }
   }
 }

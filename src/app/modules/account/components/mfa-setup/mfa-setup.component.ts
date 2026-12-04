@@ -5,7 +5,8 @@ import {MatFormField, MatError, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
 import {MatInput} from '@angular/material/input';
 import {FieldErrorPipe} from '../../../../shared/pipes/field-error.pipe';
-import {ApiService, errorMessage} from '../../../../services/api.service';
+import {GraphqlService} from '../../../../services/graphql.service';
+import {firstResult} from '../../../../store/base.entity';
 import {BEGIN_MFA_ENROLLMENT, CONFIRM_MFA_ENROLLMENT} from '../../../../store/entities/account/account.graphql';
 import {RecoveryCodesComponent} from '../recovery-codes/recovery-codes.component';
 
@@ -22,7 +23,7 @@ import {RecoveryCodesComponent} from '../recovery-codes/recovery-codes.component
   styleUrl: './mfa-setup.component.scss',
 })
 export class MfaSetupComponent {
-  private readonly api = inject(ApiService);
+  private readonly graphqlService = inject(GraphqlService);
   /** Fires once the person has seen their recovery codes. */
   readonly finished = output<void>();
   protected readonly step = signal<'start' | 'confirm' | 'done'>('start');
@@ -38,9 +39,10 @@ export class MfaSetupComponent {
   protected async begin(): Promise<void> {
     this.busy.set(true); this.error.set(null);
     try {
-      const setup = await this.api.save<{secret: string; otpauthUri: string}>(BEGIN_MFA_ENROLLMENT);
-      this.secret.set(setup.secret); this.uri.set(setup.otpauthUri); this.step.set('confirm');
-    } catch (e) { this.error.set(errorMessage(e)); } finally { this.busy.set(false); }
+      const result = firstResult<{secret: string; otpauthUri: string}>((await this.graphqlService.mutate({mutation: BEGIN_MFA_ENROLLMENT}))?.data);
+      if (!result?.status || !result.data) { this.error.set(result?.message ?? 'Two-factor setup could not start.'); return; }
+      this.secret.set(result.data.secret); this.uri.set(result.data.otpauthUri); this.step.set('confirm');
+    } finally { this.busy.set(false); }
   }
 
   protected async confirm(): Promise<void> {
@@ -48,8 +50,10 @@ export class MfaSetupComponent {
     if (this.otp.invalid) { this.otp.markAsTouched(); return; }
     this.busy.set(true); this.error.set(null);
     try {
-      const result = await this.api.save<{recoveryCodes: string[]}>(CONFIRM_MFA_ENROLLMENT, {otp: this.otp.value.trim()});
-      this.codes.set(result.recoveryCodes ?? []); this.step.set('done');
-    } catch (e) { this.error.set(errorMessage(e)); } finally { this.busy.set(false); }
+      const response: any = await this.graphqlService.mutate({mutation: CONFIRM_MFA_ENROLLMENT, variables: {otp: this.otp.value.trim()}});
+      const result = firstResult<{recoveryCodes: string[]}>(response?.data);
+      if (!result?.status) { this.error.set(result?.message ?? 'That code was not accepted.'); return; }
+      this.codes.set(result.data?.recoveryCodes ?? []); this.step.set('done');
+    } finally { this.busy.set(false); }
   }
 }
