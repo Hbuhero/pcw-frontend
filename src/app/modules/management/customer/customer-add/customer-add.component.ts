@@ -93,7 +93,6 @@ export class CustomerAddComponent implements OnInit {
         key: 'tin',
         mask: '000-000-000', // type the nine digits; the hyphens are placed and kept in the value
         dropSpecialCharacters: false,
-        showInputMask: true,
         hint: 'Optional taxpayer identification number, e.g. 123-456-789. Shown on work reports and invoices.',
         validations: [TIN_NUMBER_VALIDATOR],
         rowClass: half,
@@ -105,7 +104,6 @@ export class CustomerAddComponent implements OnInit {
         key: 'vrn',
         mask: '00-000000-S',
         dropSpecialCharacters: false,
-        showInputMask: true,
         uppercase: true,
         hint: 'Optional VAT registration number, e.g. 40-012345-A.',
         validations: [VRN_NUMBER_VALIDATOR],
