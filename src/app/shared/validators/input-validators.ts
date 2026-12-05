@@ -19,6 +19,10 @@ export const phoneNumberValidatorWithPrefix = '[67][0-9]{8}';
 export const emailValidator = '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}';
 export const ipAddressValidator = '((25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])';
 export const tinNumberValidator = /^\d{3}-\d{3}-\d{3}$/;
+/** A person's name as the backend accepts it: letters in words joined by spaces, hyphens, apostrophes or dots. */
+export const personNameValidator = /^[\p{L}\p{M}]+\.?(?:[ '-][\p{L}\p{M}]+\.?)*$/u;
+/** TRA VAT registration number: 40-012345-A. */
+export const vrnNumberValidator = /^\d{2}-\d{6}-[A-Z]$/;
 /** Same rule the backend enforces: 8+ characters with upper, lower, digit and a symbol. */
 export const passwordValidator = /(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9])(?=.{8,})/;
 export const GOOGLE_MAPS_URL_REGEX =
@@ -53,6 +57,8 @@ export class AppValidators {
   static readonly phone: ValidatorFn = c => AppValidators.match(c, new RegExp(`^${phoneNumberValidator}$`), 'phone', v => v.replace(/[\s+-]/g, ''));
   static readonly password: ValidatorFn = c => AppValidators.match(c, passwordValidator, 'passwordStrength');
   static readonly tin: ValidatorFn = c => AppValidators.match(c, tinNumberValidator, 'tin');
+  static readonly vrn: ValidatorFn = c => AppValidators.match(c, vrnNumberValidator, 'vrn');
+  static readonly personName: ValidatorFn = c => AppValidators.match(c, personNameValidator, 'personName');
   static readonly ipAddress: ValidatorFn = c => AppValidators.match(c, new RegExp(`^${ipAddressValidator}$`), 'ipAddress');
   static readonly domain: ValidatorFn = c => AppValidators.match(c, new RegExp(`^${domainNameValidator}$`), 'domain');
   static readonly ldapUrl: ValidatorFn = c => AppValidators.match(c, LDAP_URL_PATTERN, 'ldapUrl');

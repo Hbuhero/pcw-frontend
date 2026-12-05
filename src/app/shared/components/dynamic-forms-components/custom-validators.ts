@@ -1,4 +1,5 @@
 import {AbstractControl, UntypedFormControl, Validators} from '@angular/forms';
+import {tinNumberValidator, vrnNumberValidator} from '../../validators/input-validators';
 
 export class CustomValidators {
 
@@ -49,7 +50,6 @@ export const phoneNumberValidator = '(255|0)([0-9]{9})$';
 export const phoneNumberPredixValidator = '([1-9][0-9]{8})$';
 export const ninValidator = '([0-9]{20})$';
 export const validNumberRegex = '^[0-9]*$';
-export const tinValidator = '([0-9]{9})$';
 export const urlValidator = /^(https?):\/\/[^\s/$.?#].[^\s]*$/;
 
 export const REQUIRED_VALIDATOR = {
@@ -62,10 +62,17 @@ export const NUMBER_VALIDATOR = {
   message: 'Invalid  Number',
   validator: Validators.pattern(validNumberRegex)
 };
+// Same rules the backend checks; values are matched as written, never reshaped.
 export const TIN_NUMBER_VALIDATOR = {
-  name: 'number',
-  message: 'Invalid TIN Number',
-  validator: Validators.pattern(tinValidator)
+  name: 'pattern',
+  message: 'Enter the TIN as 123-456-789',
+  validator: Validators.pattern(tinNumberValidator)
+};
+
+export const VRN_NUMBER_VALIDATOR = {
+  name: 'pattern',
+  message: 'Enter the VRN as 40-012345-A',
+  validator: Validators.pattern(vrnNumberValidator)
 };
 
 export const TZ_NUMBER_VALIDATOR = {

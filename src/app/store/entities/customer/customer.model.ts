@@ -6,8 +6,10 @@ export interface Customer extends BaseEntityResponse {
   phone?: string;
   email?: string;
   address?: string;
-  identificationReference?: string;
   tin?: string;
+  vrn?: string;
+  representativeName?: string;
+  representativePhone?: string;
 }
 
 export interface CustomerInput {
@@ -16,8 +18,10 @@ export interface CustomerInput {
   phone?: string;
   email?: string;
   address?: string;
-  identificationReference?: string;
   tin?: string;
+  vrn?: string;
+  representativeName?: string;
+  representativePhone?: string;
   active?: boolean;
 }
 
@@ -33,6 +37,8 @@ export const CustomerSearch: SearchFieldsDtoInput[] = [
   {fieldName: 'phone', searchType: SearchOperationType.Like},
   {fieldName: 'email', searchType: SearchOperationType.Like},
   {fieldName: 'tin', searchType: SearchOperationType.Like},
+  {fieldName: 'vrn', searchType: SearchOperationType.Like},
+  {fieldName: 'representativeName', searchType: SearchOperationType.Like},
 ];
 
 export const CustomerMapFunc = (data: Customer) => ({
@@ -40,6 +46,7 @@ export const CustomerMapFunc = (data: Customer) => ({
   id: data?.id ?? data?.uid,
   modPhone: data?.phone || '—',
   modEmail: data?.email || '—',
+  modRepresentative: data?.representativeName || '—',
   modStatus: data?.active === false ? 'Inactive' : 'Active',
 });
 
@@ -52,8 +59,10 @@ export function toCustomerInput(customer: Customer, changes: CustomerInput = {})
     phone: trim(customer?.phone),
     email: trim(customer?.email),
     address: trim(customer?.address),
-    identificationReference: trim(customer?.identificationReference),
     tin: trim(customer?.tin),
+    vrn: trim(customer?.vrn),
+    representativeName: trim(customer?.representativeName),
+    representativePhone: trim(customer?.representativePhone),
     ...changes,
   };
 }

@@ -17,10 +17,12 @@ import {CustomerAddComponent, CustomerAddDialogData} from '../customer-add/custo
 const FIELDS: Array<{key: keyof Customer; label: string}> = [
   {key: 'name', label: 'Customer name'},
   {key: 'tin', label: 'TIN'},
+  {key: 'vrn', label: 'VRN'},
   {key: 'phone', label: 'Phone'},
   {key: 'email', label: 'Email'},
   {key: 'address', label: 'Address'},
-  {key: 'identificationReference', label: 'Reference'},
+  {key: 'representativeName', label: 'Representative'},
+  {key: 'representativePhone', label: 'Representative phone'},
 ];
 
 /** One customer, read from the store: a save anywhere (the edit dialog, the list) updates this page too. */

@@ -111,7 +111,7 @@ export class RentalService {
     finally{if(request===this.request)this.loading.set(false);}
   }
   completionIssues(_uid:string):string[]{return ['Billing and invoicing are not part of v1. Use End rental to record the last day on hire.'];}
-  async addCustomer(value:{name:string;phone:string;email:string}):Promise<RentalCustomerChoice>{
+  async addCustomer(value:{name:string;phone:string;email:string;representativeName:string;representativePhone:string}):Promise<RentalCustomerChoice>{
     const row=await mutateRecord<RentalCustomerChoice>(this.graphql,QUICK_CUSTOMER,{input:value});
     this.customers.update(rows=>[row,...rows]);return row;
   }

@@ -22,6 +22,8 @@ export const VALIDATION_MESSAGES: Record<string, Message> = {
   decimals: (e: {max: number}) => `Use at most ${e.max} decimal place${e.max === 1 ? '' : 's'}`,
   pattern: 'The format is not valid',
   tin: 'Enter the TIN as 123-456-789',
+  vrn: 'Enter the VRN as 40-012345-A',
+  personName: 'Use letters, spaces, hyphens or apostrophes',
   ipAddress: 'Enter a valid IP address',
   domain: 'Enter a valid web address',
   ldapUrl: 'Enter an address starting with ldap:// or ldaps://',

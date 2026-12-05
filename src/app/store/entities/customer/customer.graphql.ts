@@ -1,7 +1,7 @@
 import gql from 'graphql-tag';
 import {basePageableGraphqlField, responseField} from '../../base.graphql';
 
-export const CUSTOMER_FIELDS = `uid name phone email address identificationReference tin active createdAt updatedAt createdByName updatedByName`;
+export const CUSTOMER_FIELDS = `uid name phone email address tin vrn representativeName representativePhone active createdAt updatedAt createdByName updatedByName`;
 
 export const CUSTOMER_PAGE = gql`query CustomerPage($searchDto:SearchDataDto!,$filtering:CustomerFilterInput) {
   getCustomerPageable(searchDto:$searchDto,filters:$filtering) { ${responseField} content { ${CUSTOMER_FIELDS} } page { ${basePageableGraphqlField} } }

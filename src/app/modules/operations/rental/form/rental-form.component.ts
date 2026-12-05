@@ -50,6 +50,8 @@ export class RentalFormComponent implements DialogCloseGuard {
     name: ['', AppValidators.requiredText],
     phone: ['', [AppValidators.requiredText, AppValidators.phone]],
     email: ['', AppValidators.email],
+    representativeName: ['', [AppValidators.requiredText, AppValidators.personName]],
+    representativePhone: ['', [AppValidators.requiredText, AppValidators.phone]],
   });
   protected readonly candidate = new FormControl('', {nonNullable: true});
   protected readonly currencyCode = new FormControl('', {nonNullable: true, validators: Validators.required});
@@ -129,7 +131,10 @@ export class RentalFormComponent implements DialogCloseGuard {
     const value = this.newCustomer.getRawValue();
     this.addingBusy.set(true); this.customerError.set(null);
     try {
-      const customer = await this.repository.addCustomer({name: value.name.trim(), phone: value.phone.trim(), email: value.email.trim()});
+      const customer = await this.repository.addCustomer({
+        name: value.name.trim(), phone: value.phone.trim(), email: value.email.trim(),
+        representativeName: value.representativeName.trim(), representativePhone: value.representativePhone.trim(),
+      });
       this.form.controls.customerUid.setValue(customer.uid); this.form.controls.customerUid.markAsDirty();
       this.newCustomer.reset(); this.addingCustomer.set(false);
     } catch (e) { this.customerError.set((e as Error).message); } finally { this.addingBusy.set(false); }

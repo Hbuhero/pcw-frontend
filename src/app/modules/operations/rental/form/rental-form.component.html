@@ -34,6 +34,16 @@
                     <input matInput type="tel" formControlName="phone" required/>
                     <mat-error>{{ newCustomer.controls.phone | fieldError }}</mat-error>
                   </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>Representative name</mat-label>
+                    <input matInput formControlName="representativeName" required/>
+                    <mat-error>{{ newCustomer.controls.representativeName | fieldError }}</mat-error>
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>Representative phone</mat-label>
+                    <input matInput type="tel" formControlName="representativePhone" required/>
+                    <mat-error>{{ newCustomer.controls.representativePhone | fieldError }}</mat-error>
+                  </mat-form-field>
                   <mat-form-field appearance="outline" class="field-wide">
                     <mat-label>Email</mat-label>
                     <input matInput type="email" formControlName="email"/>

@@ -47,6 +47,7 @@ export class CustomerComponent {
     {keyword: '', title: 'SN', type: TableColumnType.index},
     {keyword: 'name', title: 'Customer', sortableColumn: 'name'},
     {keyword: 'tin', title: 'TIN'},
+    {keyword: 'modRepresentative', title: 'Representative'},
     {keyword: 'modPhone', title: 'Phone'},
     {keyword: 'modEmail', title: 'Email', sortableColumn: 'email'},
     {keyword: 'modStatus', title: 'Status', sortableColumn: 'active'},
