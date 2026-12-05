@@ -49,18 +49,6 @@ export interface RentalPreview extends StoreItem {
 }
 
 export interface RentalCustomerChoice {uid:string;name:string;phone:string;email:string;}
-export interface RentalEquipmentChoice {
-  uid:string;code:string;name:string;referenceDailyRate:number|null;currency:string;rateVersion:number;
-  catalogueRate?:string|null;availableForAssignment?:boolean|null;retired?:boolean;committedPeriods?:Array<{start:string;end:string|null}>;
-}
-
-export interface RentalDraftItem {equipmentUid:string;rateVersion:number;reviewedDailyRate?:string|null;reviewedCurrencyCode?:string;}
-export interface CreateRentalDraft {
-  currencyCode?:string;customerUid:string;siteName:string;siteAddress:string;periodType:RentalPeriodType;
-  startDate:string;endDate:string|null;paymentMode:RentalPaymentMode;notes:string;
-  items:RentalDraftItem[];idempotencyKey:string;
-}
-
 /** Read-only detail records built on the client from the rental's hire periods. */
 export interface RentalDetailReplacement {
   uid:string;itemUid:string;originalCode:string;currentCode:string;currentName:string;
@@ -87,6 +75,54 @@ export function toRentalPreview(raw: RentalResponse): RentalPreview {
     version: 0,
   };
 }
+
+/** A machine as the add form's equipment picker returns it (`EQUIPMENT_CHOICE_FIELDS`). */
+export interface RentalEquipmentOption {
+  uid: string;
+  code: string;
+  name: string;
+  /** Decimal string; null when the catalogue has no price for it. */
+  dailyRate: string | null;
+  currency: string | null;
+  active: boolean;
+}
+
+/** The add form's values, dates already `YYYY-MM-DD`. */
+export interface RentalFormValue {
+  customerUid: string;
+  siteName: string;
+  siteAddress?: string | null;
+  startDate: string;
+  plannedEndDate?: string | null;
+  operatorPaymentMode: RentalPaymentMode;
+  notes?: string | null;
+}
+
+/**
+ * The backend `RentalInput` for a new rental. Each item sends the catalogue rate the person saw, so the
+ * server refuses the save if the price changed in between instead of silently agreeing a different rate.
+ */
+export function toRentalInput(value: RentalFormValue, equipment: RentalEquipmentOption[]) {
+  return {
+    customerUid: value.customerUid,
+    siteName: (value.siteName || '').trim(),
+    siteAddress: (value.siteAddress || '').trim(),
+    startDate: value.startDate,
+    plannedEndDate: value.plannedEndDate || null,
+    operatorPaymentMode: value.operatorPaymentMode,
+    notes: (value.notes || '').trim(),
+    items: equipment.map((machine) => ({
+      equipmentUid: machine.uid,
+      reviewedDailyRate: machine.dailyRate,
+      reviewedCurrencyCode: machine.currency,
+    })),
+  };
+}
+
+export const RENTAL_PAYMENT_OPTIONS: Option[] = [
+  {value: 'THROUGH_COMPANY', name: 'Through company'},
+  {value: 'PAID_ON_SITE', name: 'Paid on site'},
+];
 
 /** Keys match the backend `RentalFilterInput.status`. */
 export const RENTAL_STATUS_OPTIONS: Option[] = [

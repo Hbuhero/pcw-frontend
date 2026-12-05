@@ -26,3 +26,19 @@ export function assignmentCoversDate(assignment:{effectiveFrom:string;effectiveU
   const end=start+86400000;
   return Date.parse(assignment.effectiveFrom)<end && (!assignment.effectiveUntil || Date.parse(assignment.effectiveUntil)>start);
 }
+
+/** A date picker's value (a local Date) or an ISO string as the calendar day `YYYY-MM-DD`; '' when empty. */
+export function calendarDay(value: unknown): string {
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return '';
+    const pad = (part: number) => String(part).padStart(2, '0');
+    return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+  }
+  return typeof value === 'string' ? value.slice(0, 10) : '';
+}
+
+/** `YYYY-MM-DD` as a local Date for a date picker's min/max; undefined when empty. */
+export function pickerDate(day: string | null | undefined): Date | undefined {
+  const [year, month, date] = (day || '').split('-').map(Number);
+  return year && month && date ? new Date(year, month - 1, date) : undefined;
+}

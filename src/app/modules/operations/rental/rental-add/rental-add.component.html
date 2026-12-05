@@ -1,162 +1,60 @@
-<app-modal-header kicker="NEW AGREEMENT" title="Create rental" sub="Set the site, period and equipment for one rental agreement."/>
-<form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" novalidate>
-  <mat-dialog-content class="flush">
-    <div class="form-layout">
-      <div class="fields-column">
-        @if (serverError()) { <div class="form-alert" role="alert">{{ serverError() }}</div> }
-        @if (attempted() && (form.invalid || selectionError())) { <div class="form-alert" role="alert">Review the highlighted fields and equipment before creating this rental.</div> }
+<app-modal-header kicker="NEW AGREEMENT" [title]="title" sub="Set the site, start date and equipment for one rental agreement."></app-modal-header>
+<div class="layout">
+  <div class="form-column">
+    <main-dynamic-form
+      (fieldData)="onFieldData($event)"
+      (submit)="submitForm($event)"
+      [confirmFirst]="true"
+      [fields]="fields"
+      [form]="form"
+      [generalErrorMessage]="formError || ''"
+      [loading]="saveLoading"
+      [showGeneralErrorMessage]="!!formError"
+      [showRequiredTitle]="false"
+      confirmMessage="You are about to create this rental. Do you want to continue?"
+      loadingMessage="Creating the rental, please wait..."
+    ></main-dynamic-form>
+  </div>
 
-        <section class="form-section" aria-labelledby="customer-section">
-          <div class="section-heading"><span class="step">01</span><div><h3 id="customer-section">Customer & site</h3><p>Where the equipment will work and who is hiring it.</p></div></div>
-          <div class="field-grid">
-            <div class="field-wide customer-field">
-              <mat-form-field appearance="outline">
-                <mat-label>Customer</mat-label>
-                <mat-select formControlName="customerUid" placeholder="Select customer" required>
-                  <mat-option><app-select-search [formControl]="customers.control" placeholderLabel="Search customers"/></mat-option>
-                  @for (o of customers.options(); track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-                </mat-select>
-                <mat-error>{{ form.controls.customerUid | fieldError }}</mat-error>
-              </mat-form-field>
-              <button mat-button type="button" class="inline-link" (click)="addingCustomer.set(!addingCustomer())">{{ addingCustomer() ? 'Close new customer' : '+ New customer' }}</button>
-            </div>
-            @if (addingCustomer()) {
-              <div class="new-customer field-wide" [formGroup]="newCustomer">
-                <div class="new-customer-head"><strong>New customer</strong><span>Saved to the customer register and selected automatically.</span></div>
-                <div class="field-grid">
-                  <mat-form-field appearance="outline">
-                    <mat-label>Customer name</mat-label>
-                    <input matInput formControlName="name" required/>
-                    <mat-error>{{ newCustomer.controls.name | fieldError }}</mat-error>
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Phone</mat-label>
-                    <input matInput type="tel" formControlName="phone" required/>
-                    <mat-error>{{ newCustomer.controls.phone | fieldError }}</mat-error>
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Representative name</mat-label>
-                    <input matInput formControlName="representativeName" required/>
-                    <mat-error>{{ newCustomer.controls.representativeName | fieldError }}</mat-error>
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Representative phone</mat-label>
-                    <input matInput type="tel" formControlName="representativePhone" required/>
-                    <mat-error>{{ newCustomer.controls.representativePhone | fieldError }}</mat-error>
-                  </mat-form-field>
-                  <mat-form-field appearance="outline" class="field-wide">
-                    <mat-label>Email</mat-label>
-                    <input matInput type="email" formControlName="email"/>
-                    <mat-error>{{ newCustomer.controls.email | fieldError }}</mat-error>
-                  </mat-form-field>
-                </div>
-                @if (customerError()) { <p class="field-message" role="alert">{{ customerError() }}</p> }
-                <button mat-stroked-button type="button" [disabled]="addingBusy()" (click)="addCustomer()">{{ addingBusy() ? 'Adding…' : 'Add customer' }}</button>
-              </div>
-            }
-            <mat-form-field appearance="outline">
-              <mat-label>Site name</mat-label>
-              <input matInput formControlName="siteName" placeholder="e.g. Nyerere Road interchange" required/>
-              <mat-error>{{ form.controls.siteName | fieldError }}</mat-error>
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Location / address</mat-label>
-              <input matInput formControlName="siteAddress" placeholder="Town, region or site address"/>
-            </mat-form-field>
-          </div>
-        </section>
+  <aside class="preview" aria-labelledby="preview-title">
+    <p class="kicker">AGREEMENT AT A GLANCE</p>
+    <h3 id="preview-title">Rental summary</h3>
+    <dl class="facts">
+      <div><dt>Customer</dt><dd>{{ customerName() || 'Choose a customer' }}</dd></div>
+      <div><dt>Site</dt><dd>{{ siteName() || 'Add a site name' }}</dd></div>
+      <div><dt>Start</dt><dd>{{ date(startDate()) }}</dd></div>
+      <div><dt>Planned end</dt><dd>{{ plannedEndDate() ? date(plannedEndDate()) : 'Open-ended' }}</dd></div>
+      <div><dt>Operator payment</dt><dd>{{ paymentLabel() }}</dd></div>
+    </dl>
 
-        <section class="form-section" aria-labelledby="period-section">
-          <div class="section-heading"><span class="step">02</span><div><h3 id="period-section">Rental period</h3><p>Every rental is open-ended and runs until it is ended. A planned end date is optional and never stops work logs.</p></div></div>
-          <div class="field-grid period-dates">
-            <mat-form-field appearance="outline">
-              <mat-label>Start date</mat-label>
-              <input matInput type="date" formControlName="startDate" required/>
-              <mat-error>{{ form.controls.startDate | fieldError }}</mat-error>
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Planned end date (optional)</mat-label>
-              <input matInput type="date" formControlName="endDate" [min]="startDate()"/>
-              <mat-hint>For reference only; work can still be logged after it.</mat-hint>
-              <mat-error>{{ form.controls.endDate | fieldError }}</mat-error>
-            </mat-form-field>
-          </div>
-        </section>
-
-        <section class="form-section" aria-labelledby="equipment-section">
-          <div class="section-heading"><span class="step">03</span><div><h3 id="equipment-section">Equipment</h3><p>Add one or more distinct physical machines. Agreed rates are copied at creation.</p></div></div>
-          <div class="equipment-picker">
-            <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Add equipment</mat-label>
-              <mat-select [formControl]="candidate" placeholder="Choose eligible equipment">
-                <mat-option><app-select-search [formControl]="equipmentSearch.control" placeholderLabel="Search equipment"/></mat-option>
-                @for (o of equipmentSearch.options(); track o.value) {
-                  <mat-option [value]="o.value" [disabled]="o.disabled">{{ o.label }}@if (o.note) { <small class="option-note"> · {{ o.note }}</small> }</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            <button mat-stroked-button type="button" [disabled]="!candidate.value" (click)="addEquipment()">Add item</button>
-          </div>
-          @if (missingRate()) {
-            <mat-form-field appearance="outline">
-              <mat-label>Currency for equipment without a catalogue price</mat-label>
-              <mat-select [formControl]="currencyCode" required>
-                @for (c of currencies(); track c.value) { <mat-option [value]="c.value">{{ c.label }}</mat-option> }
-              </mat-select>
-              <mat-error>{{ currencyCode | fieldError }}</mat-error>
-            </mat-form-field>
-          }
-          @if (selectionError()) { <p class="field-message equipment-error" role="alert" tabindex="-1">{{ selectionError() }}</p> }
-          @if (selectedRows().length) {
-            <div class="selected-equipment">
-              @for (row of selectedRows(); track row.uid) {
-                <div class="equipment-item" [class.invalid]="row.reason || row.rateChanged">
-                  <span class="equipment-icon" aria-hidden="true">{{ row.equipment?.code?.slice(0, 2) || 'EQ' }}</span>
-                  <div class="equipment-identity"><strong>{{ row.equipment?.code || 'Unavailable' }} · {{ row.equipment?.name || 'Equipment' }}</strong>
-                    <small>Full-day rate reference · {{ money(row.referenceDailyRate, row.equipment?.currency || currencyCode.value) }}</small>
-                    @if (row.reason) { <em>{{ row.reason }}</em> }
-                    @if (row.rateChanged) { <em>Rate reference changed. Review before saving.</em>
-                      <button mat-button type="button" class="inline-link" (click)="reviewRate(row.uid)">Use current rate</button> }
-                  </div>
-                  <button mat-button type="button" class="danger" [attr.aria-label]="'Remove ' + (row.equipment?.code || 'equipment')" (click)="removeEquipment(row.uid)">Remove</button>
-                </div>
-              }
-            </div>
-          } @else { <p class="empty-equipment">No equipment added yet. Choose a machine above to begin.</p> }
-        </section>
-
-        <section class="form-section" aria-labelledby="payment-section">
-          <div class="section-heading"><span class="step">04</span><div><h3 id="payment-section">Operator payment</h3><p>One method applies to the entire rental. Operators are attributed in Work Log.</p></div></div>
-          <mat-radio-group class="radio-grid" formControlName="paymentMode" aria-label="Operator payment method">
-            <mat-radio-button class="choice-card" [class.selected]="value().paymentMode === 'THROUGH_COMPANY'" value="THROUGH_COMPANY">
-              <span><strong>Through company</strong><small>Company handles operator payment</small></span></mat-radio-button>
-            <mat-radio-button class="choice-card" [class.selected]="value().paymentMode === 'PAID_ON_SITE'" value="PAID_ON_SITE">
-              <span><strong>Paid on site</strong><small>Customer pays the operator directly</small></span></mat-radio-button>
-          </mat-radio-group>
-        </section>
-
-        <section class="form-section notes-section" aria-labelledby="notes-section">
-          <div class="section-heading"><span class="step">05</span><div><h3 id="notes-section">Notes</h3><p>Optional access, contact or work instructions.</p></div></div>
-          <mat-form-field appearance="outline">
-            <mat-label>Rental notes</mat-label>
-            <textarea matInput formControlName="notes" rows="3" placeholder="Add instructions for the operations team"></textarea>
-          </mat-form-field>
-        </section>
-      </div>
-
-      <aside class="summary-column" aria-labelledby="summary-title"><div class="summary-card"><p class="summary-kicker">AGREEMENT AT A GLANCE</p><h3 id="summary-title">Rental summary</h3>
-        <dl><div><dt>Customer</dt><dd>{{ customerLabel() }}</dd></div><div><dt>Site</dt><dd>{{ siteLabel() }}</dd></div>
-          <div><dt>Period</dt><dd>Open-ended</dd></div>
-          <div><dt>Start</dt><dd>{{ date(startDate()) }}</dd></div>
-          @if (endDate()) { <div><dt>Planned end</dt><dd>{{ date(endDate()) }}</dd></div> }
-          <div><dt>Equipment</dt><dd>{{ selected().length }} {{ selected().length === 1 ? 'item' : 'items' }}</dd></div>
-          <div><dt>Operator payment</dt><dd>{{ paymentLabel() }}</dd></div></dl>
-        <div class="reference-rate"><span>Reference full-day equipment total</span><strong>{{ missingRate() ? 'Some rates unavailable' : referenceTotal() === null ? (selected().length ? 'View individual currencies' : 'Add equipment') : money(referenceTotal()) }}</strong>
-          <p>This is a daily rate reference, not the rental or invoice total. Final charges depend on recorded work, category and extensions. Operator amounts are tracked separately.</p></div>
-      </div></aside>
+    <div class="equipment-head">
+      <h4>Equipment</h4>
+      <span>{{ checking() ? 'Checking availability…' : machines().length + (machines().length === 1 ? ' machine' : ' machines') }}</span>
     </div>
-  </mat-dialog-content>
-  <app-save-area [isSubmit]="true" saveText="Create rental" [savingData]="saving()" loadingMessage="" [bordered]="true">
-    <p saveAreaStart class="required-note">Fields marked * are required.</p>
-  </app-save-area>
-</form>
+    @if (machines().length) {
+      <ul class="machines">
+        @for (machine of machines(); track machine.uid) {
+          <li [class.invalid]="machine.problem">
+            <span class="machine-icon" aria-hidden="true">{{ machine.code.slice(0, 2) }}</span>
+            <div class="machine-identity">
+              <strong>{{ machine.code }} · {{ machine.name }}</strong>
+              <small>Full-day rate · {{ rate(machine) }}</small>
+              @if (machine.problem) { <em>{{ machine.problem }}</em> }
+            </div>
+            <button mat-icon-button type="button" class="compact" [attr.aria-label]="'Remove ' + machine.code" matTooltip="Remove" (click)="remove(machine.uid)">
+              <mat-icon svgIcon="close"/>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty">No machines yet. Pick them in Equipment and they appear here.</p>
+    }
+
+    <div class="reference-rate">
+      <span>Reference full-day equipment total</span>
+      <strong>{{ referenceTotal() || (machines().length ? 'Mixed or missing rates' : '—') }}</strong>
+      <p>A daily rate reference, not the rental or invoice total. Charges follow the recorded work.</p>
+    </div>
+  </aside>
+</div>

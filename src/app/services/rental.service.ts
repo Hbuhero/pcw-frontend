@@ -7,20 +7,16 @@ import {AppState} from '../store';
 import {StoreItemActions} from '../store/entities/store-item/store-item.actions';
 import {StoreItemEntity} from '../store/entities/store-item/store-item.model';
 import {selectStoreItems} from '../store/entities/store-item/store-item.selectors';
-import {CreateRentalDraft, RentalCustomerChoice, RentalDetailPreview, RentalEquipmentChoice, RentalPreview, RentalResponse, toRentalPreview} from '../store/entities/rental/rental.model';
+import {RentalCustomerChoice, RentalDetailPreview, RentalPreview, RentalResponse, toRentalPreview} from '../store/entities/rental/rental.model';
 import {
-  CANCEL_RENTAL, END_RENTAL, EQUIPMENT_CHOICES, EXTEND_RENTAL, RELEASE_HIRE_PERIOD, RENTAL_DETAIL, RENTAL_PAGE, RENTAL_SUMMARY, RETURN_RENTAL_ITEM, SAVE_RENTAL,
+  CANCEL_RENTAL, END_RENTAL, EQUIPMENT_CHOICES, EXTEND_RENTAL, RELEASE_HIRE_PERIOD, RENTAL_DETAIL, RENTAL_PAGE, RENTAL_SUMMARY, RETURN_RENTAL_ITEM,
 } from '../store/entities/rental/rental.graphql';
-import {CUSTOMER_CHOICES, QUICK_CUSTOMER} from '../store/entities/customer/customer.graphql';
-import {EQUIPMENT_CHOICE, EQUIPMENT_CHOICE_PAGE} from '../store/entities/equipment/equipment.graphql';
-import {CURRENCY_CHOICES} from '../store/entities/currency/currency.graphql';
+import {CUSTOMER_CHOICES} from '../store/entities/customer/customer.graphql';
 import {GraphqlService} from './graphql.service';
 import {mutateRecord, queryData, queryPage, queryRecord} from './graphql-envelope';
 import {AccessService} from './access.service';
 import {darDate} from '../shared/helpers/operational-date.helper';
 import {hireChain} from '../shared/helpers/hire-chain.helper';
-
-interface EquipmentResponse {uid:string;code:string;name:string;dailyRate:string|null;currency:string|null;active:boolean;}
 
 @Injectable({providedIn:'root'})
 export class RentalService {
@@ -28,53 +24,29 @@ export class RentalService {
   private readonly access=inject(AccessService);
   private readonly source=toSignal(this.store.select(selectStoreItems(StoreItemEntity.rental)),{initialValue:[]});
   readonly rows=computed(()=>(this.source() || []) as RentalPreview[]);
-  readonly currencies=signal<Array<{uid:string;code:string;name:string}>>([]);
-  readonly customers=signal<RentalCustomerChoice[]>([]);readonly equipment=signal<RentalEquipmentChoice[]>([]);
+  readonly customers=signal<RentalCustomerChoice[]>([]);
   readonly loading=signal(false);readonly error=signal<string|null>(null);
   readonly summary=signal({active:0,equipment:0,ending:0});
   readonly today=darDate();
   private readonly closureBlockers=signal<Record<string,string[]>>({});
   private readonly details=signal<Record<string,RentalDetailPreview>>({});
   private initialized:Promise<void>|null=null;private request=0;
-  private availabilityStart='';private availabilityEnd:string|null=null;private equipmentSearch='';
 
-  constructor(){inject(Actions).pipe(ofType(sessionEnded),takeUntilDestroyed()).subscribe(()=>{this.initialized=null;this.request++;this.loading.set(false);this.summary.set({active:0,equipment:0,ending:0});this.availabilityStart='';this.availabilityEnd=null;this.equipmentSearch='';this.customers.set([]);this.equipment.set([]);this.currencies.set([]);this.details.set({});this.closureBlockers.set({});this.error.set(null);});}
+  constructor(){inject(Actions).pipe(ofType(sessionEnded),takeUntilDestroyed()).subscribe(()=>{this.initialized=null;this.request++;this.loading.set(false);this.summary.set({active:0,equipment:0,ending:0});this.customers.set([]);this.details.set({});this.closureBlockers.set({});this.error.set(null);});}
 
   ensureLoaded():Promise<void>{
     if(!this.initialized)this.initialized=this.loadChoices().catch(error=>{this.error.set((error as Error).message);this.initialized=null;});
     return this.initialized;
   }
+  /** The customers the register's filter offers. */
   private async loadChoices():Promise<void>{
-    const [customers,equipment,currencies]=await Promise.all([
-      this.access.can('can_view_customers')?queryPage<RentalCustomerChoice>(this.graphql,CUSTOMER_CHOICES,{size:100,sortBy:'name'}):Promise.resolve({items:[] as RentalCustomerChoice[]}),
-      this.access.can('can_view_equipments')?queryPage<EquipmentResponse>(this.graphql,EQUIPMENT_CHOICE_PAGE,{size:100,sortBy:'code'}):Promise.resolve({items:[] as EquipmentResponse[]}),
-      this.access.can('can_view_currencies')?queryPage<{uid:string;code:string;name:string}>(this.graphql,CURRENCY_CHOICES,{size:100,sortBy:'code'}):Promise.resolve({items:[] as Array<{uid:string;code:string;name:string}>}),
-    ]);
-    this.customers.set(customers.items);this.currencies.set(currencies.items);
-    this.equipment.set(equipment.items.map(row=>({uid:row.uid,code:row.code,name:row.name,referenceDailyRate:row.dailyRate===null?null:Number(row.dailyRate),
-      currency:row.currency || '',catalogueRate:row.dailyRate,rateVersion:0,retired:!row.active,availableForAssignment:null})));
+    if(!this.access.can('can_view_customers'))return;
+    this.customers.set((await queryPage<RentalCustomerChoice>(this.graphql,CUSTOMER_CHOICES,{size:100,sortBy:'name'})).items);
   }
   async loadPickerRentals(search=''):Promise<void>{
     if(!this.access.can('can_view_rentals'))return;
     try{const result=await queryPage<RentalResponse>(this.graphql,RENTAL_PAGE,{page:1,size:100,sortBy:'startDate'},{filtering:{status:'ACTIVE',...(search?{search}:{})}});result.items.map(row=>this.row(row)).forEach(row=>this.save(row));}
     catch(error){this.error.set((error as Error).message);}
-  }
-  async searchCustomers(search:string):Promise<void>{try{
-    const result=await queryPage<RentalCustomerChoice>(this.graphql,CUSTOMER_CHOICES,{size:100,sortBy:'name'},{filtering:{search}});
-    const rows=new Map(this.customers().map(row=>[row.uid,row]));result.items.forEach(row=>rows.set(row.uid,row));this.customers.set([...rows.values()]);
-  }catch(error){this.error.set((error as Error).message);}}
-  async searchEquipment(search:string):Promise<void>{try{
-    this.equipmentSearch=search;
-    const result=await queryPage<EquipmentResponse>(this.graphql,EQUIPMENT_CHOICE_PAGE,{size:100,sortBy:'code'},{filtering:{search}});
-    const rows=new Map(this.equipment().map(row=>[row.uid,row]));result.items.forEach(row=>rows.set(row.uid,{uid:row.uid,code:row.code,name:row.name,referenceDailyRate:row.dailyRate===null?null:Number(row.dailyRate),currency:row.currency || '',catalogueRate:row.dailyRate,rateVersion:0,retired:!row.active}));this.equipment.set([...rows.values()]);
-    if(this.availabilityStart)await this.checkAvailability(this.availabilityStart,this.availabilityEnd);
-  }catch(error){this.error.set((error as Error).message);}}
-  async loadEquipmentChoice(uid:string):Promise<void>{
-    const row=await queryRecord<EquipmentResponse>(this.graphql,EQUIPMENT_CHOICE,{uid:uid});
-    const choice:RentalEquipmentChoice={uid:row.uid,code:row.code,name:row.name,
-      referenceDailyRate:row.dailyRate===null?null:Number(row.dailyRate),catalogueRate:row.dailyRate,
-      currency:row.currency || '',rateVersion:0,retired:!row.active};
-    this.equipment.update(rows=>[...rows.filter(existing=>existing.uid!==uid),choice]);
   }
   private row(raw:RentalResponse):RentalPreview{return toRentalPreview(raw);}
   private save(row:RentalPreview):void{this.store.dispatch(StoreItemActions.upsertStoreItem({entity:StoreItemEntity.rental,storeItem:row}));}
@@ -111,31 +83,16 @@ export class RentalService {
     finally{if(request===this.request)this.loading.set(false);}
   }
   completionIssues(_uid:string):string[]{return ['Billing and invoicing are not part of v1. Use End rental to record the last day on hire.'];}
-  async addCustomer(value:{name:string;phone:string;email:string;representativeName:string;representativePhone:string}):Promise<RentalCustomerChoice>{
-    const row=await mutateRecord<RentalCustomerChoice>(this.graphql,QUICK_CUSTOMER,{input:value});
-    this.customers.update(rows=>[row,...rows]);return row;
-  }
-  async checkAvailability(start:string,end:string|null):Promise<void>{
-    if(!start)return;this.availabilityStart=start;this.availabilityEnd=end;
-    const until=end?new Date(Date.parse(`${end}T00:00:00+03:00`)+86400000).toISOString():null;
-    try{
-      const result=await queryPage<{equipmentUid:string;availableForAssignment:boolean}>(this.graphql,EQUIPMENT_CHOICES,{page:1,size:100,sortBy:'code'},{from:`${start}T00:00:00+03:00`,until,filtering:{search:this.equipmentSearch}});
-      const availability=new Map(result.items.map(row=>[row.equipmentUid,row.availableForAssignment]));
-      this.equipment.update(rows=>rows.map(row=>({...row,availableForAssignment:availability.get(row.uid) ?? null})));
-    }catch(error){this.error.set((error as Error).message);}
-  }
-  eligibility(equipment:RentalEquipmentChoice,_type:string,start:string,end:string|null):string|null{
-    if(equipment.retired)return 'Inactive equipment';if(!start)return 'Choose a start date';
-    return equipment.availableForAssignment===false?'Unavailable for the requested period':null;
-  }
-  async create(draft:CreateRentalDraft):Promise<RentalPreview>{
-    const raw=await mutateRecord<RentalResponse>(this.graphql,SAVE_RENTAL,{input:{
-      customerUid:draft.customerUid,siteName:draft.siteName,siteAddress:draft.siteAddress,startDate:draft.startDate,
-      plannedEndDate:draft.endDate,operatorPaymentMode:draft.paymentMode,notes:draft.notes,
-      items:draft.items.map(item=>({equipmentUid:item.equipmentUid,reviewedDailyRate:item.reviewedDailyRate===null?null:String(item.reviewedDailyRate),reviewedCurrencyCode:item.reviewedCurrencyCode,
-        ...(item.reviewedCurrencyCode?{}:{currencyCode:draft.currencyCode})})),
-    }});
-    const row=this.row(raw);this.save(row);return row;
+  /**
+   * Whether each machine is free from `start` onward (hires are open-ended). One small query per machine:
+   * the availability filter takes one uid, and a rental holds a handful of machines. null = unknown.
+   */
+  async availabilityFor(uids:string[],start:string):Promise<Map<string,boolean|null>>{
+    const from=`${start}T00:00:00+03:00`;
+    const rows=await Promise.all(uids.map(uid=>queryPage<{equipmentUid:string;availableForAssignment:boolean}>(
+      this.graphql,EQUIPMENT_CHOICES,{page:1,size:1,sortBy:'code'},{from,until:null,filtering:{uid,includeInactive:true}},
+    ).then(page=>page.items[0]?.availableForAssignment ?? null).catch(()=>null)));
+    return new Map(uids.map((uid,index)=>[uid,rows[index]]));
   }
   /** Set or clear the planned end date; it is a note and never stops work logs. */
   async extend(uid:string,endDate:string|null,reason:string):Promise<void>{await mutateRecord(this.graphql,EXTEND_RENTAL,{input:{uid,plannedEndDate:endDate,reason}});await this.loadOne(uid);}

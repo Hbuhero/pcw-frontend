@@ -5,13 +5,13 @@ import {map} from 'rxjs';
 import {SharedModule} from '../../../shared/shared.module';
 import {initializedPageableParameter, SearchDataDtoInput} from '../../../shared/interfaces/global-interfaces';
 import {TableColumn, TableColumnType, TableFilter} from '../../../shared/interfaces/table.interface';
-import {DialogService} from '../../../services/dialog.service';
+import {SettingsService} from '../../../services/settings.service';
 import {RentalService} from '../../../services/rental.service';
 import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
 import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
 import {RENTAL_PAGE} from '../../../store/entities/rental/rental.graphql';
 import {RENTAL_STATUS_OPTIONS, RentalMapFunc, RentalPreview} from '../../../store/entities/rental/rental.model';
-import {RentalAddComponent} from './rental-add/rental-add.component';
+import {RentalAddComponent, RentalAddDialogData} from './rental-add/rental-add.component';
 
 /** The rental register: headline counts over the NCC table of agreements. */
 @Component({
@@ -25,7 +25,7 @@ export class RentalComponent {
   protected readonly repository = inject(RentalService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly dialog = inject(DialogService);
+  private readonly settingsService = inject(SettingsService);
 
   protected readonly prefix = this.router.url.startsWith('/development/') ? '/development' : '';
   protected readonly metrics = this.repository.summary;
@@ -66,8 +66,11 @@ export class RentalComponent {
     void this.router.navigate([this.prefix + '/rentals', row.uid]);
   }
 
-  async onAdd(): Promise<void> {
-    const uid = await this.dialog.open<string>({component: RentalAddComponent, width: '1050px'});
-    if (uid) void this.router.navigate([this.prefix + '/rentals', uid]);
+  onAdd(): void {
+    this.settingsService.openDialogModal({
+      component: RentalAddComponent,
+      width: '1050px',
+      data: {entity: this.storeEntity} as RentalAddDialogData,
+    });
   }
 }

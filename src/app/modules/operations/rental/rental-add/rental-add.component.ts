@@ -1,194 +1,233 @@
-import {ChangeDetectionStrategy, Component, computed, effect, inject, signal} from '@angular/core';
-import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
-import {FormBuilder, FormControl, ValidatorFn, Validators} from '@angular/forms';
-import {MatDialogRef} from '@angular/material/dialog';
-import {DIALOG_FORM_IMPORTS} from '../../../../shared/material-module/form-imports';
-import {SelectSearchComponent} from '../../../../shared/components/select-search/select-search.component';
-import {focusFirstInvalid} from '../../../../shared/helpers/forms';
-import {optionSearch} from '../../../../shared/helpers/option-search';
-import {AppValidators} from '../../../../shared/validators/input-validators';
+import {Component, computed, effect, inject, signal} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {AbstractControl} from '@angular/forms';
+import {MAT_DIALOG_DATA, MatDialogModule} from '@angular/material/dialog';
+import {Store} from '@ngrx/store';
+import {SharedModule} from '../../../../shared/shared.module';
+import {DynamicFormService} from '../../../../shared/components/dynamic-forms-components/dynamic-form.service';
+import {FieldConfig, FieldType} from '../../../../shared/components/dynamic-forms-components/field.interface';
+import {REQUIRED_VALIDATOR} from '../../../../shared/components/dynamic-forms-components/custom-validators';
+import {calendarDay, pickerDate} from '../../../../shared/helpers/operational-date.helper';
 import {DialogCloseGuard, DialogService} from '../../../../services/dialog.service';
 import {RentalService} from '../../../../services/rental.service';
-import {RentalPaymentMode, RentalPeriodType} from '../../../../store/entities/rental/rental.model';
+import {AppState} from '../../../../store';
+import {StoreItemActions} from '../../../../store/entities/store-item/store-item.actions';
+import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
+import {resetOnSaveFailure} from '../../../../store/entities/store-item/save-failure';
+import {CUSTOMER_CHOICES} from '../../../../store/entities/customer/customer.graphql';
+import {EQUIPMENT_CHOICE_PAGE} from '../../../../store/entities/equipment/equipment.graphql';
+import {SAVE_RENTAL} from '../../../../store/entities/rental/rental.graphql';
+import {RENTAL_PAYMENT_OPTIONS, RentalEquipmentOption, RentalFormValue, toRentalInput} from '../../../../store/entities/rental/rental.model';
 
-interface SelectedEquipment {uid: string; rateVersion: number; referenceDailyRate: number | null; reviewedRate: string | null; reviewedCurrency: string;}
+export interface RentalAddDialogData {
+  entity: StoreItemEntity;
+}
 
-/** The planned end, when given, must not be before the start. */
-const notBeforeStart: ValidatorFn = control => {
-  const start = control.parent?.get('startDate')?.value as string | undefined;
-  return control.value && start && control.value < start ? {dateOrder: true} : null;
+/** A selected machine with what stops it going on this rental, if anything. */
+interface PreviewMachine extends RentalEquipmentOption {
+  problem: string | null;
+}
+
+/** The planned end is optional, but never before the start. */
+const NOT_BEFORE_START = {
+  name: 'dateOrder',
+  message: 'The planned end cannot be before the start date.',
+  validator: (control: AbstractControl) => {
+    const start = calendarDay(control.parent?.get('startDate')?.value);
+    const end = calendarDay(control.value);
+    return start && end && end < start ? {dateOrder: true} : null;
+  },
 };
 
+const money = (amount: number, currency: string) =>
+  `${currency} ${new Intl.NumberFormat('en-TZ', {maximumFractionDigits: 2}).format(amount)}`;
+
 /**
- * Create a rental: customer and site, start (and optional planned end), the machines, operator
- * payment and notes. Opened as a dialog; closes with the new rental's uid. Closing with a draft asks first.
+ * Create a rental: customer and site, start (and optional planned end), the machines, operator payment
+ * and notes. The machines are one paged multiselect; the panel on the right previews each one with its
+ * full-day rate and whether it is free from the start date, and the save is held back while any is not.
+ * Saves through the store, so the new rental lands on top of the register.
  */
 @Component({
   selector: 'rental-add',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [...DIALOG_FORM_IMPORTS, SelectSearchComponent],
+  imports: [MatDialogModule, SharedModule],
   templateUrl: './rental-add.component.html',
   styleUrl: './rental-add.component.scss',
 })
 export class RentalAddComponent implements DialogCloseGuard {
-  protected readonly repository = inject(RentalService);
-  private readonly ref = inject(MatDialogRef<RentalAddComponent, string>);
+  private readonly dynamicFormService = inject(DynamicFormService);
   private readonly dialog = inject(DialogService);
-  private readonly fb = inject(FormBuilder).nonNullable;
+  private readonly rentals = inject(RentalService);
+  private readonly store: Store<AppState> = inject(Store<AppState>);
+  private readonly data: RentalAddDialogData = inject(MAT_DIALOG_DATA);
 
-  protected readonly form = this.fb.group({
-    customerUid: ['', Validators.required],
-    siteName: ['', AppValidators.requiredText],
-    siteAddress: [''],
-    startDate: ['', Validators.required],
-    endDate: ['', notBeforeStart],
-    paymentMode: ['THROUGH_COMPANY' as RentalPaymentMode],
-    notes: [''],
-  });
-  protected readonly newCustomer = this.fb.group({
-    name: ['', AppValidators.requiredText],
-    phone: ['', [AppValidators.requiredText, AppValidators.phone]],
-    email: ['', AppValidators.email],
-    representativeName: ['', [AppValidators.requiredText, AppValidators.personName]],
-    representativePhone: ['', [AppValidators.requiredText, AppValidators.phone]],
-  });
-  protected readonly candidate = new FormControl('', {nonNullable: true});
-  protected readonly currencyCode = new FormControl('', {nonNullable: true, validators: Validators.required});
+  title = 'Create Rental';
+  saveLoading = false;
+  private readonly saveFailure = resetOnSaveFailure(this.data.entity, () => (this.saveLoading = false));
+  fields: FieldConfig[] = this.formFields();
+  form = this.dynamicFormService.createControl(this.fields, {operatorPaymentMode: 'THROUGH_COMPANY', equipmentUids: []});
+  formError: string | null = null;
 
-  protected readonly selected = signal<SelectedEquipment[]>([]);
-  protected readonly addingCustomer = signal(false);
-  protected readonly addingBusy = signal(false);
-  protected readonly customerError = signal<string | null>(null);
-  protected readonly selectionError = signal<string | null>(null);
-  protected readonly attempted = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly serverError = signal<string | null>(null);
-  private idempotencyKey = crypto.randomUUID();
+  /** Labels the pickers know; the form holds only uids. */
+  protected readonly customerName = signal<string | null>(null);
+  protected readonly equipment = signal<RentalEquipmentOption[]>([]);
+  private readonly availability = signal<Map<string, boolean | null>>(new Map());
+  protected readonly checking = signal(false);
+  private availabilityRequest = 0;
 
-  protected readonly value = toSignal(this.form.valueChanges, {initialValue: this.form.getRawValue()});
-  protected readonly startDate = computed(() => this.value().startDate ?? '');
-  protected readonly endDate = computed(() => this.value().endDate ?? '');
-  private readonly periodType: RentalPeriodType = 'OPEN_ENDED';
-  private readonly currency = toSignal(this.currencyCode.valueChanges, {initialValue: ''});
+  // Primitives, not the form value: the dynamic form re-validates (and re-emits) on every change detection,
+  // and a signal ignores an equal primitive, so the preview only updates when a value really changes.
+  protected readonly startDate = signal('');
+  protected readonly plannedEndDate = signal('');
+  protected readonly siteName = signal('');
+  private readonly paymentMode = signal<string>('THROUGH_COMPANY');
+  protected readonly paymentLabel = computed(() => RENTAL_PAYMENT_OPTIONS.find((option) => option.value === this.paymentMode())?.name || '—');
 
-  protected readonly customers = optionSearch(() => this.repository.customers().map(row => ({value: row.uid, label: row.name})), {
-    selected: () => this.form.controls.customerUid.value, remote: term => this.repository.searchCustomers(term),
-  });
-  private readonly choices = computed(() => {
-    const start = this.startDate();
-    return this.repository.equipment().map(row => {
-      const taken = this.selected().some(item => item.uid === row.uid);
-      const reason = this.repository.eligibility(row, this.periodType, start, null);
-      return {value: row.uid, label: `${row.code} · ${row.name}`, note: taken ? 'Already selected' : reason || undefined, disabled: taken || !!reason};
-    });
-  });
-  protected readonly equipmentSearch = optionSearch(() => this.choices(), {
-    selected: () => this.candidate.value, remote: term => this.repository.searchEquipment(term),
-  });
-  protected readonly currencies = computed(() => this.repository.currencies().map(row => ({value: row.code, label: `${row.code} · ${row.name}`})));
-
-  protected readonly customerLabel = computed(() => this.repository.customers().find(row => row.uid === this.value().customerUid)?.name || 'Choose a customer');
-  protected readonly siteLabel = computed(() => (this.value().siteName ?? '').trim() || 'Add a site name');
-  protected readonly paymentLabel = computed(() => this.value().paymentMode === 'PAID_ON_SITE' ? 'Paid on site' : 'Through company');
-  private readonly referenceCurrency = computed(() => {
-    const codes = new Set(this.selected().map(row => row.reviewedCurrency || this.currency()));
-    return codes.size === 1 ? [...codes][0] : null;
-  });
+  protected readonly machines = computed<PreviewMachine[]>(() =>
+    this.equipment().map((machine) => ({...machine, problem: this.problem(machine)})));
+  /** The full-day total when every machine has a rate in one currency. */
   protected readonly referenceTotal = computed(() => {
-    if (!this.selected().length || !this.referenceCurrency()) return null;
-    const rates = this.selected().map(row => row.referenceDailyRate);
-    return rates.some(rate => rate === null) ? null : rates.reduce<number>((total, rate) => total + (rate || 0), 0);
+    const machines = this.equipment();
+    const currencies = new Set(machines.map((machine) => machine.currency));
+    if (!machines.length || currencies.size !== 1 || machines.some((machine) => machine.dailyRate === null)) return null;
+    return money(machines.reduce((sum, machine) => sum + Number(machine.dailyRate), 0), machines[0].currency || '');
   });
-  protected readonly missingRate = computed(() => this.selected().some(row => row.referenceDailyRate === null));
-  protected readonly selectedRows = computed(() => this.selected().map(row => {
-    const equipment = this.repository.equipment().find(candidate => candidate.uid === row.uid);
-    const reason = equipment ? this.repository.eligibility(equipment, this.periodType, this.startDate(), null) : 'Equipment no longer listed';
-    const rateChanged = !!equipment && (equipment.catalogueRate !== row.reviewedRate || equipment.currency !== row.reviewedCurrency);
-    return {...row, equipment, reason, rateChanged};
-  }));
-
-  canClose = async (): Promise<boolean> => {
-    if (this.saving()) return false;
-    if (!this.isDirty()) return true;
-    return this.dialog.confirmation({title: 'Discard rental draft?', message: 'Your site, dates and equipment selections will be lost.', confirmLabel: 'Discard draft', tone: 'amber'});
-  };
 
   constructor() {
-    void this.repository.ensureLoaded();
-    // Hires run until the rental is ended, so a machine must be free from the start onward.
-    effect(() => { const start = this.startDate(); if (start) void this.repository.checkAvailability(start, null); });
-    effect(() => { const list = this.repository.currencies(); if (!this.currencyCode.value && list.length) this.currencyCode.setValue(list[0].code); });
-    this.form.controls.startDate.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.form.controls.endDate.updateValueAndValidity({emitEvent: false}));
-    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.selectionError.set(null));
-  }
-
-  private isDirty(): boolean { return this.form.dirty || this.selected().length > 0 || this.newCustomer.dirty; }
-
-  protected async addCustomer(): Promise<void> {
-    this.newCustomer.markAllAsTouched();
-    if (this.newCustomer.invalid || this.addingBusy()) return;
-    const value = this.newCustomer.getRawValue();
-    this.addingBusy.set(true); this.customerError.set(null);
-    try {
-      const customer = await this.repository.addCustomer({
-        name: value.name.trim(), phone: value.phone.trim(), email: value.email.trim(),
-        representativeName: value.representativeName.trim(), representativePhone: value.representativePhone.trim(),
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => {
+      this.startDate.set(calendarDay(value.startDate));
+      this.plannedEndDate.set(calendarDay(value.plannedEndDate));
+      this.siteName.set((value.siteName || '').trim());
+      this.paymentMode.set(value.operatorPaymentMode);
+    });
+    // Hires run until the rental is ended, so each machine must be free from the start onward.
+    effect(() => {
+      const start = this.startDate();
+      const uids = this.equipment().map((machine) => machine.uid);
+      const request = ++this.availabilityRequest;
+      if (!start || !uids.length) {
+        this.availability.set(new Map());
+        this.checking.set(false);
+        return;
+      }
+      this.checking.set(true);
+      void this.rentals.availabilityFor(uids, start).then((result) => {
+        if (request !== this.availabilityRequest) return;
+        this.availability.set(result);
+        this.checking.set(false);
       });
-      this.form.controls.customerUid.setValue(customer.uid); this.form.controls.customerUid.markAsDirty();
-      this.newCustomer.reset(); this.addingCustomer.set(false);
-    } catch (e) { this.customerError.set((e as Error).message); } finally { this.addingBusy.set(false); }
+    });
   }
 
-  protected addEquipment(): void {
-    const uid = this.candidate.value;
-    const option = this.choices().find(row => row.value === uid);
-    const equipment = this.repository.equipment().find(row => row.uid === uid);
-    if (!equipment || !option || option.disabled) { this.selectionError.set(option?.note || 'Choose eligible equipment for this period.'); return; }
-    this.selected.update(rows => [...rows, {uid, rateVersion: equipment.rateVersion, referenceDailyRate: equipment.referenceDailyRate,
-      reviewedRate: equipment.catalogueRate ?? null, reviewedCurrency: equipment.currency}]);
-    this.candidate.setValue(''); this.selectionError.set(null);
-  }
-  protected removeEquipment(uid: string): void { this.selected.update(rows => rows.filter(row => row.uid !== uid)); }
-  protected reviewRate(uid: string): void {
-    const equipment = this.repository.equipment().find(row => row.uid === uid); if (!equipment) return;
-    this.selected.update(rows => rows.map(row => row.uid === uid ? {...row, rateVersion: equipment.rateVersion, referenceDailyRate: equipment.referenceDailyRate,
-      reviewedRate: equipment.catalogueRate ?? null, reviewedCurrency: equipment.currency} : row));
-    this.selectionError.set(null);
+  canClose = async (): Promise<boolean> => {
+    if (this.saveLoading) return false;
+    if (!this.form.dirty) return true;
+    return this.dialog.confirmation({
+      title: 'Discard rental draft?', message: 'Your site, dates and equipment selections will be lost.', confirmLabel: 'Discard draft', tone: 'amber',
+    });
+  };
+
+  /** The pickers report the option behind a value; keep what the preview needs. */
+  onFieldData(event: {key: string; value: unknown; object: any}): void {
+    if (event.key === 'customerUid') this.customerName.set(event.object?.name ?? null);
+    if (event.key === 'equipmentUids') this.equipment.set(((event.object as any[]) || []).map(toMachine));
+    if (event.key === 'startDate') {
+      const minDate = pickerDate(calendarDay(event.value));
+      this.fields = this.fields.map((field) => (field.key === 'plannedEndDate' ? {...field, minDate} : field));
+    }
   }
 
-  protected money(value: number | null, currency?: string): string {
-    return value === null ? 'Rate unavailable' : `${currency || this.referenceCurrency() || ''} ${new Intl.NumberFormat('en-TZ', {maximumFractionDigits: 2}).format(value)}`;
-  }
-  protected date(value: string): string {
-    if (!value) return 'Not selected';
-    const parsed = new Date(`${value}T12:00:00+03:00`);
-    return Number.isNaN(parsed.getTime()) ? 'Invalid date'
-      : new Intl.DateTimeFormat('en-GB', {timeZone: 'Africa/Dar_es_Salaam', day: 'numeric', month: 'short', year: 'numeric'}).format(parsed);
+  protected remove(uid: string): void {
+    const control = this.form.controls['equipmentUids'];
+    control.setValue((control.value as string[]).filter((value) => value !== uid));
+    control.markAsDirty();
+    this.equipment.update((machines) => machines.filter((machine) => machine.uid !== uid));
   }
 
-  protected async submit(formEl: HTMLElement): Promise<void> {
-    if (this.saving()) return;
-    this.attempted.set(true); this.form.markAllAsTouched();
-    if (this.form.invalid || (this.missingRate() && this.currencyCode.invalid)) { this.currencyCode.markAsTouched(); focusFirstInvalid(formEl); return; }
-    if (!this.selected().length) { this.flagSelection('Add at least one equipment item.', formEl); return; }
-    const invalid = this.selectedRows().find(row => row.reason || row.rateChanged);
-    if (invalid) { this.flagSelection(invalid.reason || `${invalid.equipment?.code}: rate changed. Review the current rate.`, formEl); return; }
-    const value = this.form.getRawValue();
-    this.saving.set(true); this.serverError.set(null);
-    try {
-      const row = await this.repository.create({currencyCode: this.currencyCode.value, customerUid: value.customerUid, siteName: value.siteName.trim(),
-        siteAddress: value.siteAddress.trim(), periodType: 'OPEN_ENDED', startDate: value.startDate, endDate: value.endDate || null,
-        paymentMode: value.paymentMode, notes: value.notes,
-        items: this.selected().map(item => ({equipmentUid: item.uid, rateVersion: 0, reviewedDailyRate: item.reviewedRate, reviewedCurrencyCode: item.reviewedCurrency})),
-        idempotencyKey: this.idempotencyKey});
-      this.form.markAsPristine(); this.selected.set([]);
-      this.ref.close(row.uid);
-    } catch (e) { this.serverError.set((e as Error).message); } finally { this.saving.set(false); }
+  submitForm(value?: RentalFormValue): void {
+    if (!value) return; // the dynamic form emits undefined when it is invalid; it has marked the errors
+    const blocked = this.machines().find((machine) => machine.problem);
+    this.formError = blocked ? `${blocked.code}: ${blocked.problem}` : this.checking() ? 'Still checking equipment availability. Try again in a moment.' : null;
+    if (this.formError) return;
+    this.saveLoading = true;
+    this.store.dispatch(StoreItemActions.createUpdateStoreItem({
+      mutation: SAVE_RENTAL,
+      input: toRentalInput(value, this.equipment()),
+      entity: this.data.entity,
+      isInput: true,
+    }));
   }
 
-  private flagSelection(message: string, formEl: HTMLElement): void {
-    this.selectionError.set(message);
-    requestAnimationFrame(() => formEl.querySelector<HTMLElement>('.equipment-error')?.focus());
+  protected rate(machine: RentalEquipmentOption): string {
+    return machine.dailyRate === null || !machine.currency ? 'No catalogue rate' : money(Number(machine.dailyRate), machine.currency);
   }
+
+  protected date(day: string): string {
+    const parsed = pickerDate(day);
+    return parsed ? new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'short', year: 'numeric'}).format(parsed) : 'Not selected';
+  }
+
+  private problem(machine: RentalEquipmentOption): string | null {
+    if (!machine.active) return 'Inactive equipment.';
+    if (machine.dailyRate === null || !machine.currency) return 'No catalogue rate. Set one on the equipment record first.';
+    if (this.availability().get(machine.uid) === false) return 'Not free from the start date.';
+    return null;
+  }
+
+  private formFields(): FieldConfig[] {
+    const half = 'col-span-12 md:col-span-6';
+    return [
+      {
+        type: FieldType.paginatedselect,
+        label: 'Customer',
+        key: 'customerUid',
+        query: CUSTOMER_CHOICES,
+        pageSize: 10,
+        sortField: 'name',
+        optionValue: 'uid',
+        dynamicPipes: [],
+        validations: [REQUIRED_VALIDATOR],
+        rowClass: 'col-span-12',
+      },
+      {type: FieldType.input, inputType: 'text', label: 'Site Name', key: 'siteName', placeholder: 'e.g. Nyerere Road interchange', validations: [REQUIRED_VALIDATOR], rowClass: half},
+      {type: FieldType.input, inputType: 'text', label: 'Location / Address', key: 'siteAddress', placeholder: 'Town, region or site address', rowClass: half},
+      {type: FieldType.date, label: 'Start Date', key: 'startDate', validations: [REQUIRED_VALIDATOR], rowClass: half},
+      {
+        type: FieldType.date,
+        label: 'Planned End Date',
+        key: 'plannedEndDate',
+        hint: 'Optional and for reference only; work can still be logged after it.',
+        validations: [NOT_BEFORE_START],
+        rowClass: half,
+      },
+      {
+        // Pages active equipment from the server and searches it; picked machines stay pinned on top.
+        type: FieldType.paginatedselect,
+        label: 'Equipment',
+        key: 'equipmentUids',
+        multiple: true,
+        query: EQUIPMENT_CHOICE_PAGE,
+        pageSize: 10,
+        sortField: 'code',
+        optionValue: 'uid',
+        mapFunction: (machine: RentalEquipmentOption) => ({...machine, machineName: machine.name, name: `${machine.code} — ${machine.name}`}),
+        dynamicPipes: [],
+        hint: 'Pick one or more machines; each shows on the right with its rate and availability.',
+        validations: [REQUIRED_VALIDATOR],
+        rowClass: 'col-span-12',
+      },
+      {type: FieldType.radiobutton, label: 'Operator Payment', key: 'operatorPaymentMode', options: RENTAL_PAYMENT_OPTIONS, rowClass: 'col-span-12'},
+      {type: FieldType.textarea, label: 'Notes', key: 'notes', placeholder: 'Access, contact or work instructions', rowClass: 'col-span-12'},
+      {type: FieldType.button, label: 'Create Rental', rowClass: 'col-span-12'},
+    ];
+  }
+}
+
+/** A picker option back to the machine it came from (the option's `name` is the display label). */
+function toMachine(option: any): RentalEquipmentOption {
+  return {
+    uid: option.uid, code: option.code, name: option.machineName ?? option.name,
+    dailyRate: option.dailyRate ?? null, currency: option.currency ?? null, active: option.active !== false,
+  };
 }
