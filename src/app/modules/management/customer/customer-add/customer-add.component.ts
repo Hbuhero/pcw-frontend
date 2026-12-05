@@ -14,14 +14,10 @@ import {resetOnSaveFailure} from '../../../../store/entities/store-item/save-fai
 import {
   EMAIL_VALIDATOR,
   PERSON_NAME_VALIDATOR,
-  PREFIX_TZ_NUMBER_VALIDATOR,
   REQUIRED_VALIDATOR,
   TIN_NUMBER_VALIDATOR,
   VRN_NUMBER_VALIDATOR,
 } from '../../../../shared/components/dynamic-forms-components/custom-validators';
-
-/** The phone inputs hold the nine digits after the fixed +255 prefix; the backend adds it back. */
-const localPhone = (phone?: string) => (phone ?? '').replace(/^\+255/, '');
 
 export interface CustomerAddDialogData {
   customer?: Customer;
@@ -51,9 +47,9 @@ export class CustomerAddComponent implements OnInit {
     this.title = `${customer?.uid ? 'Edit' : 'Add'} Customer`;
     this.form = this.dynamicFormService.createControl(this.fields, {
       name: customer?.name ?? '',
-      phone: localPhone(customer?.phone),
+      phone: customer?.phone,
       representativeName: customer?.representativeName ?? '',
-      representativePhone: localPhone(customer?.representativePhone),
+      representativePhone: customer?.representativePhone,
       tin: customer?.tin ?? '',
       vrn: customer?.vrn ?? '',
       email: customer?.email ?? '',
@@ -82,10 +78,6 @@ export class CustomerAddComponent implements OnInit {
     const half = 'col-span-12 md:col-span-6';
     return [
       {type: FieldType.input, inputType: 'text', label: 'Customer Name', key: 'name', validations: [REQUIRED_VALIDATOR], rowClass: 'col-span-12'},
-      {type: FieldType.input, inputType: 'tel', inputPrefix: '+255', mask: '000000000', label: 'Phone', key: 'phone', validations: [REQUIRED_VALIDATOR, PREFIX_TZ_NUMBER_VALIDATOR], rowClass: half},
-      {type: FieldType.input, inputType: 'email', label: 'Email', key: 'email', validations: [EMAIL_VALIDATOR], rowClass: half},
-      {type: FieldType.input, inputType: 'text', label: 'Representative Name', key: 'representativeName', validations: [REQUIRED_VALIDATOR, PERSON_NAME_VALIDATOR], rowClass: half},
-      {type: FieldType.input, inputType: 'tel', inputPrefix: '+255', mask: '000000000', label: 'Representative Phone', key: 'representativePhone', validations: [REQUIRED_VALIDATOR, PREFIX_TZ_NUMBER_VALIDATOR], rowClass: half},
       {
         type: FieldType.input,
         inputType: 'text',
@@ -93,7 +85,6 @@ export class CustomerAddComponent implements OnInit {
         key: 'tin',
         mask: '000-000-000', // type the nine digits; the hyphens are placed and kept in the value
         dropSpecialCharacters: false,
-        hint: 'Optional taxpayer identification number, e.g. 123-456-789. Shown on work reports and invoices.',
         validations: [TIN_NUMBER_VALIDATOR],
         rowClass: half,
       },
@@ -105,11 +96,14 @@ export class CustomerAddComponent implements OnInit {
         mask: '00-000000-S',
         dropSpecialCharacters: false,
         uppercase: true,
-        hint: 'Optional VAT registration number, e.g. 40-012345-A.',
         validations: [VRN_NUMBER_VALIDATOR],
         rowClass: half,
       },
-      {type: FieldType.textarea, label: 'Address', key: 'address', rowClass: 'col-span-12'},
+      {type: FieldType.input, inputType: 'tel', inputPrefix: '+255', mask: '000000000', label: 'Phone', key: 'phone', validations: [REQUIRED_VALIDATOR], rowClass: half},
+      {type: FieldType.input, inputType: 'email', label: 'Email', key: 'email', validations: [EMAIL_VALIDATOR], rowClass: half},
+      {type: FieldType.input, inputType: 'text', label: 'Representative Name', key: 'representativeName', validations: [REQUIRED_VALIDATOR, PERSON_NAME_VALIDATOR], rowClass: half},
+      {type: FieldType.input, inputType: 'tel', inputPrefix: '+255', mask: '000000000', label: 'Representative Phone', key: 'representativePhone', validations: [REQUIRED_VALIDATOR], rowClass: half},
+      {type: FieldType.input, inputType: 'text', label: 'Address', key: 'address', rowClass: 'col-span-12'},
       {type: FieldType.button, label: 'Save', rowClass: 'col-span-12'},
     ];
   }

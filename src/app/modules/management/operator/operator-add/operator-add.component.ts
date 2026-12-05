@@ -16,7 +16,7 @@ import { StoreItemEntity } from '../../../../store/entities/store-item/store-ite
 import { EQUIPMENT_CHOICE_PAGE } from '../../../../store/entities/equipment/equipment.graphql';
 import { SAVE_OPERATOR } from '../../../../store/entities/operator/operator.graphql';
 import { Operator, OperatorEquipment, OperatorInput, toOperatorInput } from '../../../../store/entities/operator/operator.model';
-import { PERSON_NAME_VALIDATOR, PREFIX_TZ_NUMBER_VALIDATOR, REQUIRED_VALIDATOR } from '../../../../shared/components/dynamic-forms-components/custom-validators';
+import { PERSON_NAME_VALIDATOR, REQUIRED_VALIDATOR } from '../../../../shared/components/dynamic-forms-components/custom-validators';
 import {resetOnSaveFailure} from '../../../../store/entities/store-item/save-failure';
 
 export interface OperatorAddDialogData {
@@ -104,11 +104,11 @@ export class OperatorAddComponent implements OnInit {
     const half = 'col-span-12 md:col-span-6';
     return [
       { type: FieldType.input, inputType: 'text', label: 'Operator Name', key: 'name', validations: [REQUIRED_VALIDATOR, PERSON_NAME_VALIDATOR], rowClass: half },
-      { type: FieldType.input, inputPrefix: '+255', inputType: 'tel',  mask: '000000000', label: 'Phone', key: 'phone', validations: [REQUIRED_VALIDATOR, PREFIX_TZ_NUMBER_VALIDATOR], rowClass: half },
+      { type: FieldType.input, inputPrefix: '+255', inputType: 'tel',  mask: '000000000', label: 'Phone', key: 'phone', validations: [REQUIRED_VALIDATOR], rowClass: half },
       { type: FieldType.date, label: 'Date of Birth', key: 'dateOfBirth', maxDate: new Date(), validations: [REQUIRED_VALIDATOR], rowClass: half },
       { type: FieldType.input, inputType: 'text', label: 'Licence Number', key: 'licenceNumber', validations: [REQUIRED_VALIDATOR], rowClass: half },
       { type: FieldType.input, inputType: 'text', label: 'Next of Kin Name', key: 'nextOfKinName', validations: [REQUIRED_VALIDATOR, PERSON_NAME_VALIDATOR], rowClass: half },
-      { type: FieldType.input, inputType: 'tel', inputPrefix: '+255', mask: '000000000', label: 'Next of Kin Phone', key: 'nextOfKinPhone', validations: [REQUIRED_VALIDATOR, PREFIX_TZ_NUMBER_VALIDATOR], rowClass: half },
+      { type: FieldType.input, inputType: 'tel', inputPrefix: '+255', mask: '000000000', label: 'Next of Kin Phone', key: 'nextOfKinPhone', validations: [REQUIRED_VALIDATOR], rowClass: half },
       ...(this.canPickEquipment
         ? [{
           type: FieldType.select,
