@@ -87,3 +87,32 @@ mat-sidenav-content {
   .top-bar__kicker, .top-bar__sep { display: none; }
   .top-bar__user-name { display: none; }
 }
+
+/* ---- phone bottom bar ---- */
+.bottom-nav { display: none; }
+
+// 599px: the width at which the drawer turns into an overlay (isHandsetSnapshot).
+@media (max-width: 599px) {
+  .bottom-nav {
+    position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30;
+    transform: translateX(-50%);
+    display: flex; align-items: center; gap: 2px; padding: 6px;
+    border: 1px solid var(--color-border); border-radius: 999px;
+    background: var(--color-surface); box-shadow: var(--shadow-popover);
+  }
+  .bottom-nav__item {
+    display: grid; place-items: center; width: 44px; height: 44px;
+    border: 0; border-radius: 999px; background: transparent;
+    color: var(--color-text-secondary); cursor: pointer; text-decoration: none;
+    transition: background var(--duration-fast), color var(--duration-fast);
+  }
+  .bottom-nav__item .mat-icon { width: 20px; height: 20px; }
+  .bottom-nav__item:hover { color: var(--color-text); }
+  .bottom-nav__item.is-active { color: var(--color-text); background: var(--color-surface-subtle); }
+  .bottom-nav__item:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+
+  // The bar's own menu button opens the drawer, so the top bar's is not repeated.
+  .top-bar__menu .top-bar__icon { display: none; }
+  // Room under the last row of a page for the floating bar.
+  .main-content-container { padding-bottom: calc(var(--pad-page, 24px) + 72px + env(safe-area-inset-bottom)); }
+}

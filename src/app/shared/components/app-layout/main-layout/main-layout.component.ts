@@ -4,7 +4,7 @@ import {Observable, Subscription} from 'rxjs';
 import {filter, map} from 'rxjs/operators';
 import {NavigationEnd, Router} from '@angular/router';
 import {NgxPermissionsService} from 'ngx-permissions';
-import {MenuOption, menuOptions} from './menu-option';
+import {bottomNavMenus, MenuOption, menuOptions} from './menu-option';
 import {IconTypeEnum} from '../../../interfaces/global-interfaces';
 import {SettingsService} from '../../../../services/settings.service';
 import {DialogService} from '../../../../services/dialog.service';
@@ -26,6 +26,8 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
 
   menus: MenuOption[] = [];
   menuItems: MenuOption[] = [];
+  /** The phone's bottom bar (see bottomNavMenus); a plain array, built once, for the same reason as the menus. */
+  bottomNav: MenuOption[] = [];
   title: string = 'Portico';
   /** The current page's title, from the route's `data.title`. */
   pageTitle = 'Dashboard';
@@ -115,6 +117,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     }
     this.menus = menuOptions();
     this.menuItems = this.preview ? this.previewMenus(this.menus) : this.menus;
+    this.bottomNav = bottomNavMenus(this.menuItems);
     this.sub.add(
       this.router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd)).subscribe(() => {
         this.syncRoute();

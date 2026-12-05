@@ -116,5 +116,24 @@
         <router-outlet></router-outlet>
       </div>
     </main>
+
+    <!-- Phones only (CSS): the day-to-day pages, then the drawer for everything else. -->
+    <nav class="bottom-nav" aria-label="Quick navigation">
+      @for (item of bottomNav; track item.route.join('/')) {
+        <a
+          *ngxPermissionsOnly="item.permission"
+          class="bottom-nav__item"
+          [routerLink]="item.route"
+          routerLinkActive="is-active"
+          #rla="routerLinkActive"
+          [attr.aria-current]="rla.isActive ? 'page' : null"
+          [attr.aria-label]="item.name">
+          <mat-icon [svgIcon]="item.icon || 'file'"></mat-icon>
+        </a>
+      }
+      <button type="button" class="bottom-nav__item" aria-label="All pages" (click)="drawer.open()">
+        <mat-icon svgIcon="menu"></mat-icon>
+      </button>
+    </nav>
   </mat-sidenav-content>
 </mat-sidenav-container>
