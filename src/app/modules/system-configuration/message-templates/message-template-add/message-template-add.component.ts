@@ -10,6 +10,7 @@ import {StoreItemActions} from '../../../../store/entities/store-item/store-item
 import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
 import {CREATE_NOTIFICATION_TEMPLATE, UPDATE_NOTIFICATION_TEMPLATE} from '../../../../store/entities/message-template/message-template.graphql';
 import {Channel, CHANNEL_OPTIONS, MessageCategory, MessageTemplate} from '../../../../store/entities/message-template/message-template.model';
+import {resetOnSaveFailure} from '../../../../store/entities/store-item/save-failure';
 
 export interface MessageTemplateAddDialogData {
   template?: MessageTemplate;
@@ -33,6 +34,7 @@ export class MessageTemplateAddComponent implements OnInit {
   private readonly data: MessageTemplateAddDialogData = inject(MAT_DIALOG_DATA);
 
   saveLoading = false;
+  private readonly saveFailure = resetOnSaveFailure(this.data.entity, () => (this.saveLoading = false));
   form!: FormGroup;
   fields: FieldConfig[] = this.formFields();
   title = '';

@@ -3,7 +3,7 @@
 .page-banner { margin-bottom: 24px; }
 .page-banner__bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .page-banner__start { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.page-banner__nav { display: flex; align-items: center; gap: 4px; }
+.page-banner__back { display: block; margin-bottom: 4px; }
 .page-banner__icon {
   display: inline-grid; place-items: center; width: 36px; height: 36px;
   border: 1px solid var(--color-border); border-radius: var(--radius-control, 8px);

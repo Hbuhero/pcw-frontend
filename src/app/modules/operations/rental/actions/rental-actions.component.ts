@@ -5,7 +5,6 @@ import {darDate} from '../../../../shared/helpers/operational-date.helper';
 import {AccessService} from '../../../../services/access.service';
 import {DialogService} from '../../../../services/dialog.service';
 import {RentalPreview} from '../../../../store/entities/rental/rental.model';
-import {AssignmentResponse} from '../../../../services/work-log.service';
 import {RentalAction, RentalActionData, RentalActionDialogComponent} from './rental-action-dialog/rental-action-dialog.component';
 
 export type {RentalAction} from './rental-action-dialog/rental-action-dialog.component';
@@ -25,7 +24,6 @@ export class RentalActionsComponent {
   readonly rental = input<RentalPreview | null>(null);
   /** False when a host (e.g. the work log's menu) lists the actions itself and only needs the dialogs. */
   readonly showButtons = input(true);
-  readonly assignments = input<AssignmentResponse[]>([]);
   readonly changed = output<void>();
   private readonly access = inject(AccessService);
   private readonly dialog = inject(DialogService);

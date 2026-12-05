@@ -1,0 +1,10 @@
+:host { display: inline-block; }
+
+.back-button {
+  --mat-button-text-label-text-color: var(--color-text-secondary);
+  --mat-button-text-horizontal-padding: 10px;
+  margin-left: -10px; // the label lines up with the page content; the padding is only hover area
+  font-weight: 600;
+}
+
+.back-button:hover { --mat-button-text-label-text-color: var(--color-text); }

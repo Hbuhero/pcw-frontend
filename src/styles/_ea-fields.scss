@@ -57,6 +57,23 @@
     color: var(--text-3);
   }
 
+  // The datepicker toggle keeps its 44px hit area but adds no height: the negative margins cancel
+  // the box padding, so a date box is as tall as a plain input and the icon sits centred.
+  .mat-datepicker-toggle {
+    display: inline-flex;
+    flex: none;
+    padding: 0;
+    margin: -10px -12px -10px 0;
+
+    .mat-mdc-icon-button {
+      --mat-icon-button-state-layer-size: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+  }
+
   .mat-mdc-select { flex: 1; min-width: 0; }
   .mat-mdc-select-value { color: var(--text-1); font:400 16px/24px var(--font); }
   .mat-mdc-select-placeholder { color: var(--text-4); }

@@ -1,7 +1,6 @@
 import {Component, inject, OnInit} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
-import {Location} from '@angular/common';
-import {ActivatedRoute} from '@angular/router';
+import {ActivatedRoute, RouterLink} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {SharedModule} from '../../../../shared/shared.module';
 import {AccessService} from '../../../../services/access.service';
@@ -13,24 +12,28 @@ import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.
 import {selectFilterStoreItem} from '../../../../store/entities/store-item/store-item.selectors';
 import {OPERATOR_DETAIL, SAVE_OPERATOR} from '../../../../store/entities/operator/operator.graphql';
 import {Operator, toOperatorInput} from '../../../../store/entities/operator/operator.model';
+import {dateOnly} from '../../../../shared/helpers/format';
 import {OperatorAddComponent, OperatorAddDialogData} from '../operator-add/operator-add.component';
 
-const FIELDS: Array<{key: keyof Operator; label: string}> = [
+const FIELDS: Array<{key: keyof Operator; label: string; format?: (value: unknown) => string}> = [
   {key: 'name', label: 'Operator name'},
   {key: 'phone', label: 'Phone'},
+  {key: 'dateOfBirth', label: 'Date of birth', format: (value) => dateOnly(value as string | null)},
+  {key: 'licenceNumber', label: 'Licence number'},
+  {key: 'nextOfKinName', label: 'Next of kin'},
+  {key: 'nextOfKinPhone', label: 'Next of kin phone'},
 ];
 
 /** One operator, read from the store: a save anywhere (the edit dialog, the list) updates this page too. */
 @Component({
   selector: 'specific-operator',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, RouterLink],
   templateUrl: './specific-operator.component.html',
   styleUrl: './specific-operator.component.scss',
 })
 export class SpecificOperatorComponent implements OnInit {
   private readonly uid = inject(ActivatedRoute).snapshot.paramMap.get('id') || '';
-  private readonly location = inject(Location);
   private readonly settingsService = inject(SettingsService);
   private readonly notificationService = inject(NotificationService);
   private readonly store: Store<AppState> = inject(Store<AppState>);
@@ -65,10 +68,6 @@ export class SpecificOperatorComponent implements OnInit {
       isNotFiltering: true,
       useUpsert: true,
     }));
-  }
-
-  back(): void {
-    this.location.back();
   }
 
   edit(): void {

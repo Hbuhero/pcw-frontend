@@ -1,31 +1,33 @@
 <section class="card" aria-labelledby="prefs-heading">
-  <header><div><h2 id="prefs-heading">Notifications</h2><p>Choose how Portico tells you about each kind of event.</p></div></header>
+  <header><div><h2 id="prefs-heading">Notifications</h2><p>Choose which optional notifications reach you, and how. Security and account notices are always sent.</p></div></header>
   @if (loading()) {
     <p class="muted">Loading…</p>
   } @else if (error()) {
     <p class="server-error" role="alert">{{ error() }} <button type="button" class="link" (click)="load()">Retry</button></p>
-  } @else if (!rows().length) {
-    <p class="muted">There are no notification categories to configure.</p>
+  } @else if (!groups().length) {
+    <p class="muted">There is nothing to choose: every notification Portico sends you is a security or account notice.</p>
   } @else {
-    <div class="matrix" role="table" aria-label="Notification preferences">
-      <div class="row head" role="row">
-        <span role="columnheader">Category</span>
-        @for (channel of channels; track channel.key) { <span role="columnheader" class="cell">{{ channel.label }}</span> }
-      </div>
-      @for (row of rows(); track row.category) {
-        <div class="row" role="row">
-          <span role="rowheader" class="name"><strong>{{ row.name }}</strong>@if (row.description) { <small>{{ row.description }}</small> }</span>
-          @for (channel of channels; track channel.key) {
-            <span role="cell" class="cell">
-              @if (row.cells[channel.key]; as pref) {
-                <input type="checkbox" [checked]="pref.enabled" [disabled]="pref.mandatory || saving() === key(pref)"
-                       [attr.aria-label]="row.name + ' by ' + channel.label + (pref.mandatory ? ' (required)' : '')"
-                       [title]="pref.mandatory ? 'Required: this notification is always sent.' : ''"
-                       (change)="toggle(pref, $any($event.target))"/>
-              } @else { <span class="muted" aria-label="Not available">—</span> }
-            </span>
-          }
-        </div>
+    <div class="channels">
+      @for (group of groups(); track group.key) {
+        <section class="channel" [attr.aria-labelledby]="'channel-' + group.key">
+          <header>
+            <h3 [id]="'channel-' + group.key">{{ group.label }}</h3>
+            <p>{{ group.hint }}</p>
+          </header>
+          <ul>
+            @for (pref of group.items; track key(pref)) {
+              <li>
+                <span class="name" [id]="'pref-' + key(pref)">
+                  <strong>{{ pref.name || pref.category }}</strong>
+                  @if (pref.description) { <small>{{ pref.description }}</small> }
+                </span>
+                <mat-slide-toggle [checked]="pref.enabled" [disabled]="saving() === key(pref)"
+                                  [attr.aria-labelledby]="'pref-' + key(pref)"
+                                  (change)="toggle(pref, $event)"/>
+              </li>
+            }
+          </ul>
+        </section>
       }
     </div>
   }

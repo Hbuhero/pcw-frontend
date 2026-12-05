@@ -1,8 +1,8 @@
 @if(repository.loading()){<p role="status">Loading rental…</p>}
 @if(repository.error()){<p role="alert">{{repository.error()}} <button type="button" (click)="reload()">Retry</button></p>}
-<pcw-rental-actions [rental]="row() || null" [assignments]="workLog.assignments()" (changed)="reload()"/>
+<pcw-rental-actions [rental]="row() || null" (changed)="reload()"/>
 <div class="detail-top">
-  <a [routerLink]="prefix+'/rentals'" [queryParams]="backParams" class="back-link">← Back to rentals</a>
+  <app-back-button [link]="prefix+'/rentals'" [queryParams]="backParams"/>
   <span class="preview-pill"><span aria-hidden="true"></span>Rental agreement and operational history</span>
 </div>
 
@@ -40,16 +40,6 @@
     <div><span>OPERATOR PAYMENT</span><strong>{{ rental.paymentMode==='THROUGH_COMPANY'?'Through company':'Paid on site' }}</strong></div>
   </div>
 
-  @if (rental.missingEquipmentLogs || detail()?.breakdowns?.length) {
-    <div class="attention-strip" role="status"><span class="attention-mark" aria-hidden="true">!</span>
-      <div><strong>Operational follow-up needed</strong><p>
-        @if (rental.missingEquipmentLogs) { {{ rental.missingEquipmentLogs }} equipment {{ rental.missingEquipmentLogs===1?'log is':'logs are' }} due. }
-        @if (hasInterruptedWork()) { Interrupted work and its continuation stay linked to the original item. }
-        @if (detail()?.replacements?.length) { An active replacement needs review before closure. }
-      </p></div>
-      <button type="button" (click)="setView(rental.missingEquipmentLogs?'work-logs':'breakdowns')">Review →</button>
-    </div>
-  }
   @if (notice()) { <div class="notice" role="status">{{ notice() }} <button type="button" aria-label="Dismiss notice" (click)="notice.set(null)">×</button></div> }
 
   <section class="workspace" aria-label="Rental workspace">
@@ -79,82 +69,14 @@
                 @for (link of chain(item); track link.uid) { <li [class.current]="link.current"><strong>{{ link.equipmentName }}</strong>
                   <small>{{ date(link.startDate) }} – {{ link.endDate ? date(link.endDate) : 'open' }}@if (link.breakdownTitle) { · after {{ link.breakdownTitle }} }</small></li> }
               </ol> }
-              <div class="equipment-bottom"><div><span>Agreed full-day rate</span><strong>{{ itemRate(item) }}</strong></div>
-                <div><span>Latest entry on this page</span><strong>{{ lastLog(item.uid) ? date(lastLog(item.uid)!.workDate) : 'Not on this page' }}</strong></div></div>
-              @if (currentEquipment(item).replaced) {
-                <a class="context-link" [routerLink]="[]" [queryParams]="{view:'breakdowns',incident:replacementFor(item.uid)?.breakdownUid}" queryParamsHandling="merge">View replacement and breakdown →</a>
-              }
-              @if(hasMoreAssignments(item.uid)){<button type="button" (click)="moreAssignments(item.uid)">Load earlier assignments</button>}
+              <div class="equipment-bottom"><div><span>Agreed full-day rate</span><strong>{{ itemRate(item) }}</strong></div></div>
             </article>
           } @empty { <div class="empty-state">No contracted equipment is available for this rental.</div> }
         </div>
         @if (detail()?.replacements?.length) { <section class="notes-panel replacement-history"><p class="kicker">ASSIGNMENT HISTORY</p><h4>Linked replacements</h4>
           @for (replacement of detail()!.replacements; track replacement.uid) { <div class="history-row"><span>{{ replacement.previousName }} → {{ replacement.currentName }}@if (replacement.breakdownTitle) { <small>{{ replacement.breakdownTitle }}</small> }</span>
-            <strong>From {{ date(replacement.startedAt) }} · {{ replacement.current ? 'Working now' : replacement.endedAt ? 'Until '+date(replacement.endedAt) : 'Open' }}</strong>
-            @if (replacement.breakdownUid) { <a [routerLink]="[]" [queryParams]="{view:'breakdowns',incident:replacement.breakdownUid}" queryParamsHandling="merge">Breakdown →</a> }</div> }</section> }
+            <strong>From {{ date(replacement.startedAt) }} · {{ replacement.current ? 'Working now' : replacement.endedAt ? 'Until '+date(replacement.endedAt) : 'Open' }}</strong></div> }</section> }
         @if (rental.notes) { <section class="notes-panel"><p class="kicker">SITE INSTRUCTIONS</p><h4>Rental notes</h4><p>{{ rental.notes }}</p></section> }
-      }
-      @case ('work-logs') {
-        <div class="panel-intro"><div><p class="kicker">DAILY OPERATIONS</p><h3>Work Logs</h3>
-          <p>Entry dates, planned days and the actual machine are kept distinct. Continuations remain under their original rental item.</p></div>
-          <span class="result-count">{{ filteredLogs().length }} {{ filteredLogs().length===1?'entry':'entries' }}</span></div>
-        <div class="work-filters">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>Entry date</mat-label>
-            <input matInput type="date" [value]="logDate()" (change)="setLogDate($any($event.target).value)"/>
-          </mat-form-field>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>Original rental item</mat-label>
-            <mat-select [value]="logItem()" (selectionChange)="setLogItem($event.value)">
-              @for (o of logItemOptions(); track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-            </mat-select>
-          </mat-form-field>
-          <button type="button" [disabled]="!logDate() && !logItem()" (click)="resetLogFilters()">Reset</button></div>
-        @if (visibleLogs().length) {
-          <div class="log-list">@for (log of visibleLogs(); track log.uid) {
-            <article class="log-card" [id]="'log-'+log.uid" [class.highlighted]="selectedLogId()===log.uid"><div class="log-date"><strong>{{ date(log.workDate) }}</strong><span>Actual entry date</span></div>
-              <div class="log-content"><div class="log-heading"><div><span class="mini-kicker">{{ log.category }} · {{ itemLabel(log.itemUid) }}</span>
-                <h4>{{ log.mode==='INTERRUPTED'?'Work interrupted':log.mode==='CONTINUATION'?'Continuation completed':'Work recorded' }}</h4></div>
-                <span class="log-state" [class.interrupted]="log.mode==='INTERRUPTED'">{{ log.mode==='CONTINUATION'?'Continuation':log.mode==='INTERRUPTED'?'Interrupted':'Recorded' }}</span></div>
-                <p><strong>Item: {{ log.originalEquipmentName || log.originalEquipmentCode }}</strong><span aria-hidden="true"> / </span>Worked by: <strong>{{ log.actualEquipmentName || log.actualEquipmentCode }}</strong></p>
-                <div class="log-meta"><span>Operator <strong>{{ log.operatorName }}</strong></span><span>Day shift <strong>{{ minutes(log.actualMinutes) }}</strong></span>@if (log.nightMinutes) { <span>Night shift <strong>{{ minutes(log.nightMinutes) }}</strong></span> }
-                  <span>Extension <strong>{{ minutes(log.extensionMinutes) }}</strong></span><span>Planned day <strong>{{ date(log.plannedDate) }}</strong></span></div>
-                @if (log.continuationOfUid) { <p class="lineage">↳ Continuation of <a [routerLink]="[]" [queryParams]="{view:'work-logs',log:log.continuationOfUid}" queryParamsHandling="merge">the original entry</a>. One planned item remains one billing group.</p> }
-                @if (log.correctedAt) { <details class="history"><summary>Correction history</summary><p>{{ dateTime(log.correctedAt) }} · {{ log.correctionActor }} · {{ log.correctionReason }}</p></details> }
-              </div></article>
-          }</div>
-          <div class="list-footer"><span>Page {{ logPage() }} of {{ logPages() }}</span><div><button type="button" [disabled]="logPage()<=1" (click)="setLogPage(logPage()-1)">← Previous</button>
-            <button type="button" [disabled]="logPage()>=logPages()" (click)="setLogPage(logPage()+1)">Next →</button></div></div>
-        } @else { <div class="empty-state"><strong>{{ logDate() || logItem() ? 'No entries match these filters' : 'No work logs recorded' }}</strong>
-          <p>{{ logDate() || logItem() ? 'Clear the filters or choose another date and item.' : 'Work entries will appear here when recorded.' }}</p>
-          @if (logDate() || logItem()) { <button type="button" (click)="resetLogFilters()">Clear filters</button> }</div> }
-      }
-      @case ('breakdowns') {
-        <div class="panel-intro"><div><p class="kicker">INCIDENTS & REPLACEMENTS</p><h3>Breakdowns</h3>
-          <p>Repair progress and physical substitution are separate. Resolving one never silently completes the other.</p></div>
-          <span class="result-count">{{ repository.breakdownTotal() }} incidents</span></div>
-        @if(selectedIncidentId()){<a [routerLink]="[prefix+'/breakdowns',selectedIncidentId()]">Open selected incident →</a>}
-        @if (detail()?.breakdowns?.length) {
-          <div class="incident-list">@for (incident of detail()!.breakdowns; track incident.uid) {
-            <article class="incident-card" [class.highlighted]="selectedIncidentId()===incident.uid">
-              <div class="incident-top"><div><span class="mini-kicker">{{ dateTime(incident.occurredAt) }} · {{ itemLabel(incident.itemUid) }}</span>
-                <h4>{{ incident.title }}</h4><small>{{ incident.equipmentName }}</small></div><span class="repair-badge">{{ incident.repairStatus.replace('_',' ') }}</span></div>
-              <p>{{ incident.description }}</p>
-              <div class="incident-facts"><div><span>Expected work</span><strong>{{ incident.expectedMinutes===null?'Category-based plan':minutes(incident.expectedMinutes) }}</strong></div>
-                <div><span>Remaining</span><strong>{{ incident.remainingMinutes===null?'Not supplied':minutes(incident.remainingMinutes) }}</strong></div>
-                <div><span>Active replacement</span><strong>{{ incident.replacementActive ? incident.replacementName || incident.replacementCode : 'None' }}</strong></div></div>
-              @if (incident.replacementActive) { <div class="replacement-note"><strong>Original: {{ incident.equipmentName }}</strong><span aria-hidden="true">→</span>
-                <strong>Currently performed by: {{ incident.replacementName || incident.replacementCode }}</strong><small>Replacement assignment is linked to this incident.</small></div> }
-              <div class="incident-actions"><span>Assignment and repair status are separate. Ending an assignment does not resolve the incident.</span>
-                <a [routerLink]="[prefix+'/breakdowns',incident.uid]">Open incident · repair and assignment →</a></div>
-            </article>
-          }</div>
-          @if(breakdownPages()>1){<div class="pagination">
-            <button type="button" [disabled]="breakdownPage()<=1" (click)="breakdownPage.set(breakdownPage()-1)">Previous</button>
-            <span>Page {{breakdownPage()}} of {{breakdownPages()}}</span>
-            <button type="button" [disabled]="breakdownPage()>=breakdownPages()" (click)="breakdownPage.set(breakdownPage()+1)">Next</button>
-          </div>}
-        } @else { <div class="empty-state"><strong>No breakdowns linked to this rental</strong><p>Incidents and replacement history will appear here when recorded.</p></div> }
       }
       @case ('billing') {
         <div class="panel-intro"><div><p class="kicker">FINANCIAL REVIEW</p><h3>Billing & completion</h3>

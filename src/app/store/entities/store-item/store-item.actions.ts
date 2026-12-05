@@ -33,6 +33,9 @@ export const StoreItemActions = createActionGroup({
     // Effects actions
     'CreateUpdateStoreItem': props<StoreItemInput>(),
     'removeStoreItem': props<StoreItemDeleteInput>(),
+    // A write the server refused or that never arrived; the screen that dispatched it resets its busy state.
+    'CreateUpdateStoreItem Failed': props<{ entity: string, message?: string }>(),
+    'RemoveStoreItem Failed': props<{ entity: string, message?: string }>(),
     'GetStoreItems':  props<StoreItemFiltering>(),
     'GetStoreItemsMergeMap':  props<StoreItemFiltering>(),
 

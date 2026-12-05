@@ -15,6 +15,7 @@ import {NoDataComponent} from './components/no-data/no-data.component';
 import {StatusChipComponent} from './components/status-chip/status-chip.component';
 import {ProgressBarComponent} from './components/progress-bar/progress-bar.component';
 import {EmptyDataComponent} from './components/empty-data/empty-data.component';
+import {BackButtonComponent} from './components/back-button/back-button.component';
 import {SaveAreaComponent} from './components/save-area/save-area.component';
 import {ModalHeaderComponent} from './components/modal-header/modal-header.component';
 import {SearchFieldComponent} from './components/search-field/search-field.component';
@@ -65,7 +66,6 @@ import {FindFirstDefaultPipe} from './pipes/find-first-default.pipe';
 import {ExcludeFirstDefaultOrFirstPipe} from './pipes/exclude-first-default-or-first.pipe';
 import {CamelCaseSpacePipe} from './pipes/camel-case-space.pipe';
 import {DataTablePageableComponent} from './components/tables/data-table-pageable/data-table-pageable.component';
-import {TableRowDetailsDialogComponent} from './components/tables/table-row-details-dialog/table-row-details-dialog.component';
 import {MainLayoutComponent} from './components/app-layout/main-layout/main-layout.component';
 import {SideBarComponent} from './components/app-layout/side-bar/side-bar.component';
 import {SharedLayoutComponent} from './components/app-layout/shared-layout/shared-layout.component';
@@ -85,7 +85,7 @@ const PIPES = [
 /** NCC's standalone building blocks, available to every component that imports SharedModule. */
 const COMPONENTS = [
   LoaderComponent, NoDataComponent, StatusChipComponent, ProgressBarComponent, EmptyDataComponent, SaveAreaComponent, ModalHeaderComponent,
-  SearchFieldComponent, DataTableComponent, UserAvatarComponent,
+  SearchFieldComponent, DataTableComponent, UserAvatarComponent, BackButtonComponent,
 ];
 
 /** Kept infrastructure (NCC's dynamic forms and paginated table), declared here and shared with the app. */
@@ -96,7 +96,6 @@ const declarations = [
   TopBannerComponent,
   NotificationListComponent,
   DataTablePageableComponent,
-  TableRowDetailsDialogComponent,
   StarRatingComponent,
   PaginatedDataTableComponent,
   RowActionsComponent,

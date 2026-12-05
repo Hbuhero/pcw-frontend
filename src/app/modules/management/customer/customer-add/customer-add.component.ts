@@ -10,6 +10,7 @@ import {StoreItemActions} from '../../../../store/entities/store-item/store-item
 import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
 import {SAVE_CUSTOMER} from '../../../../store/entities/customer/customer.graphql';
 import {Customer, CustomerInput, toCustomerInput} from '../../../../store/entities/customer/customer.model';
+import {resetOnSaveFailure} from '../../../../store/entities/store-item/save-failure';
 
 export interface CustomerAddDialogData {
   customer?: Customer;
@@ -29,6 +30,7 @@ export class CustomerAddComponent implements OnInit {
   private readonly data: CustomerAddDialogData = inject(MAT_DIALOG_DATA);
 
   saveLoading = false;
+  private readonly saveFailure = resetOnSaveFailure(this.data.entity, () => (this.saveLoading = false));
   form!: FormGroup;
   fields: FieldConfig[] = this.formFields();
   title = '';

@@ -1,6 +1,6 @@
 <app-shared-layout
   [Analysis]="title"
-  subtitle="Multi-equipment rentals, work follow-up and agreed periods in one place."
+  subtitle="Multi-equipment rentals and agreed periods in one place."
   [useBackButton]="false"
   [viewDetails]="false"
   addButtonName="Create Rental"
@@ -12,16 +12,7 @@
       <section class="metric-card"><span>Active rentals</span><strong>{{ metrics().active }}</strong><small>Current agreements</small></section>
       <section class="metric-card"><span>Equipment on rent</span><strong>{{ metrics().equipment }}</strong><small>Contracted items on active rentals</small></section>
       <section class="metric-card"><span>Ending in 7 days</span><strong>{{ metrics().ending }}</strong><small>Planned ends · today through the next 7 days</small></section>
-      <section class="metric-card attention"><span>Work logs due</span><strong>{{ metrics().due }}</strong><small>Equipment without today's log</small></section>
     </div>
-
-    @if (metrics().due > 0 && access.can('can_view_workdays')) {
-      <div class="attention-strip" role="status"><span class="alert-icon" aria-hidden="true">!</span>
-        <div><strong>{{ metrics().due }} {{ metrics().due === 1 ? 'equipment log needs' : 'equipment logs need' }} attention today</strong>
-          <p>Review the affected rentals before preparing charges.</p></div>
-        <a [routerLink]="prefix + '/work-logs'" [queryParams]="{date: repository.today, tab: 'missing'}">Open Work Log <span aria-hidden="true">→</span></a>
-      </div>
-    }
 
     <app-data-table-pageable
       (rowClicked)="onView($event)"
@@ -31,7 +22,6 @@
       [query]="query"
       [searchDto]="searchDto"
       searchFilterKey="search"
-      [showExport]="true"
       [storeEntity]="storeEntity"
       [tableColumns]="tableColumns"
       [upsertAction]="upsertAction">

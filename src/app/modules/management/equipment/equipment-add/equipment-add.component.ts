@@ -13,6 +13,7 @@ import {Equipment, EquipmentInput, toEquipmentInput} from '../../../../store/ent
 import {map} from 'rxjs/operators';
 import {GraphqlService} from '../../../../services/graphql.service';
 import {fetchCurrencies, toCurrencyOptions} from '../../../../store/entities/currency/currency.model';
+import {resetOnSaveFailure} from '../../../../store/entities/store-item/save-failure';
 
 export interface EquipmentAddDialogData {
   equipment?: Equipment;
@@ -33,6 +34,7 @@ export class EquipmentAddComponent implements OnInit {
   private readonly graphql = inject(GraphqlService);
 
   saveLoading = false;
+  private readonly saveFailure = resetOnSaveFailure(this.data.entity, () => (this.saveLoading = false));
   form!: FormGroup;
   fields: FieldConfig[] = this.formFields();
   title = '';

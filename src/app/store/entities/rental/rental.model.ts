@@ -4,7 +4,6 @@ import {Option} from '../../../shared/components/dynamic-forms-components/field.
 export type RentalPeriodType = 'OPEN_ENDED' | 'FIXED';
 export type RentalPreviewStatus = 'ACTIVE' | 'ENDED' | 'COMPLETED' | 'CANCELLED';
 export type RentalPaymentMode = 'THROUGH_COMPANY' | 'PAID_ON_SITE';
-export type RentalWorkLogState = 'COMPLETE' | 'PARTIAL' | 'MISSING' | 'NOT_DUE' | 'UNKNOWN';
 
 export interface RentalPreviewItem {
   uid: string;
@@ -44,8 +43,6 @@ export interface RentalPreview extends StoreItem {
   paymentMode: RentalPaymentMode;
   notes: string;
   items: RentalPreviewItem[];
-  workLogState: RentalWorkLogState;
-  missingEquipmentLogs: number;
   createdAt: string;
   updatedAt: string;
   version: number;
@@ -64,32 +61,16 @@ export interface CreateRentalDraft {
   items:RentalDraftItem[];idempotencyKey:string;
 }
 
-/** Read-only frontend detail records. The backend will supply these datasets independently. */
-export interface RentalDetailWorkLog {
-  uid:string;itemUid:string;workDate:string;plannedDate:string;originalEquipmentCode:string;actualEquipmentCode:string;
-  originalEquipmentName?:string;actualEquipmentName?:string;
-  operatorName:string;category:string;actualMinutes:number;expectedMinutes:number;nightMinutes?:number;
-  extensionMinutes:number;mode:'NORMAL'|'INTERRUPTED'|'CONTINUATION';continuationOfUid:string|null;
-  correctedAt:string|null;correctionActor:string|null;correctionReason:string|null;
-}
-export interface RentalDetailBreakdown {
-  uid:string;title:string;itemUid:string;equipmentCode:string;equipmentName:string;replacementName:string|null;occurredAt:string;description:string;
-  repairStatus:'OPEN'|'UNDER_REPAIR'|'REPAIRED';expectedMinutes:number|null;remainingMinutes:number|null;
-  replacementCode:string|null;replacementUid:string|null;replacementActive:boolean;
-}
+/** Read-only detail records built on the client from the rental's hire periods. */
 export interface RentalDetailReplacement {
   uid:string;itemUid:string;originalCode:string;currentCode:string;currentName:string;
   /** The machine this one took over from: the original, or an earlier replacement. */
-  previousName:string;startedAt:string;endedAt:string|null;breakdownUid:string;breakdownTitle:string|null;current:boolean;
+  previousName:string;startedAt:string;endedAt:string|null;breakdownTitle:string|null;current:boolean;
 }
 export interface RentalDetailPreview {
-  logs:RentalDetailWorkLog[];
-  breakdowns:RentalDetailBreakdown[];
   replacements:RentalDetailReplacement[];
   billingRevision:number;
   invoiceCount:number;
-  billingReady:boolean|null;
-  futureEntryCount:number;
 }
 
 /** A rental as the API returns it (`RENTAL_FIELDS`). */
@@ -103,7 +84,7 @@ export function toRentalPreview(raw: RentalResponse): RentalPreview {
   return {
     ...raw, id: raw.uid, reference: raw.title || raw.reference, endDate: raw.plannedEndDate, paymentMode: raw.operatorPaymentMode,
     items: raw.items.map(item => ({...item, agreedDailyRate: item.agreedDailyRate === null ? null : Number(item.agreedDailyRate), currency: item.currencyCode, rateVersion: 0})),
-    workLogState: raw.workLogState || 'UNKNOWN', missingEquipmentLogs: raw.missingEquipmentLogs || 0, version: 0,
+    version: 0,
   };
 }
 
@@ -111,13 +92,6 @@ export function toRentalPreview(raw: RentalResponse): RentalPreview {
 export const RENTAL_STATUS_OPTIONS: Option[] = [
   {value: 'ACTIVE', name: 'Active'}, {value: 'ENDED', name: 'Ended'}, {value: 'CANCELLED', name: 'Cancelled'},
 ];
-
-export function rentalWorkState(row: RentalPreview): string {
-  if (row.workLogState === 'UNKNOWN') return 'Unavailable';
-  if (row.workLogState === 'NOT_DUE') return 'Not due';
-  if (row.missingEquipmentLogs) return `${row.missingEquipmentLogs} ${row.missingEquipmentLogs === 1 ? 'equipment log' : 'equipment logs'} due`;
-  return 'Up to date';
-}
 
 export function rentalEquipmentSummary(row: RentalPreview): string {
   const names = row.items.slice(0, 2).map(item => item.equipmentCode).join(', ');
@@ -133,6 +107,5 @@ export const RentalMapFunc = (raw: RentalResponse) => {
     modEquipment: `${rentalEquipmentSummary(row)} (${row.items.length} ${row.items.length === 1 ? 'item' : 'items'})`,
     modEnd: row.endDate ?? 'Ongoing',
     modStatus: row.status.charAt(0) + row.status.slice(1).toLowerCase(),
-    modWorkLog: rentalWorkState(row),
   };
 };

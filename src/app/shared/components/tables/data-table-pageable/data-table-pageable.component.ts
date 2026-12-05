@@ -13,7 +13,6 @@ import {
   ViewChild
 } from "@angular/core";
 import {MatPaginator, PageEvent} from "@angular/material/paginator";
-import {MatDialog} from '@angular/material/dialog';
 import {
   catchError,
   firstValueFrom,
@@ -48,7 +47,6 @@ import {
 import {fadeTable} from "../../../animations/animations.service";
 import {AppState} from "../../../../store";
 import _ from "lodash";
-import {openTableRowDetails} from '../table-row-details-dialog/table-row-details-dialog.component';
 
 @Component({
   selector: 'app-data-table-pageable',
@@ -81,6 +79,10 @@ export class DataTablePageableComponent implements OnInit, OnDestroy, OnChanges 
   /** Emits the clicked row. Rows only look clickable when something listens. */
   @Output() rowClicked = new EventEmitter<any>();
   @Input() hideSearch = false;
+  /** Plain English, translated as `text | concat | translate` like every other label ("Search by plate or serial"). */
+  @Input() searchPlaceholder = 'Search';
+  /** Any name registered by IconService (icons.ts or an alias); an empty value drops the icon. */
+  @Input() searchIcon: string | null = 'search';
   /**
    * Send the search box as `filtering[searchFilterKey]` instead of `searchDto.searchFields`: for registers
    * whose API owns a domain search (reference, customer, site…) that spans relations the generic search can't.
@@ -109,13 +111,8 @@ export class DataTablePageableComponent implements OnInit, OnDestroy, OnChanges 
   private readonly notify = inject(NotificationService);
   private readonly excel = inject(ExcelService);
   private readonly actions$ = inject(Actions);
-  private readonly dialog = inject(MatDialog);
 
   @Input() mapFunction: (item: any) => {} = (item: any) => ({...item});
-
-  openRowDetails(row: Record<string, unknown>): void {
-    openTableRowDetails(this.dialog, this.tableColumns, row);
-  }
 
   ngOnDestroy() {
     this.dataRequestSub?.unsubscribe();

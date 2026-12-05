@@ -72,13 +72,6 @@ export enum StoreItemEntity {
   dashboardActivity = 'dashboardActivity',
   rental = 'rental',
   rentalRegister = 'rentalRegister',
-  workLog = 'workLog',
-  workLogMissing = 'workLogMissing',
-  equipmentAssignment = 'equipmentAssignment',
   dashboardWorkLog = 'dashboardWorkLog',
   dashboardMissing = 'dashboardMissing',
-  workLogIncident = 'workLogIncident',
-  maintenance = 'maintenance',
-  maintenanceRegister = 'maintenanceRegister',
-  breakdownRegister = 'breakdownRegister',
 }

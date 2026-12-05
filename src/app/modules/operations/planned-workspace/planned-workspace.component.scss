@@ -1,7 +1,0 @@
-:host { display:block; }
-.surface { max-width:760px; padding:32px; border:1px solid var(--color-border); border-radius:var(--radius-panel); background:var(--color-surface); }
-.eyebrow { display:block; color:var(--color-accent-ink); font-size:12px; font-weight:700; letter-spacing:.08em; }
-h2 { margin:8px 0 10px; font-size:24px; line-height:1.25; }
-p { color:var(--color-text-secondary); line-height:1.55; margin:0 0 24px; }
-a { display:inline-flex; align-items:center; min-height:44px; margin-top:20px; font-weight:600; }
-@media(max-width:767px) { .surface { padding:20px; } }

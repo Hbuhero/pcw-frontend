@@ -14,6 +14,7 @@ import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.
 import {CREATE_LDAP_CONFIG, UPDATE_LDAP_CONFIG} from '../../../../store/entities/ldap-directory/ldap-directory.graphql';
 import {LdapDirectory} from '../../../../store/entities/ldap-directory/ldap-directory.model';
 import {fetchRoles, toRoleOptions} from '../../../../store/entities/role/role.model';
+import {resetOnSaveFailure} from '../../../../store/entities/store-item/save-failure';
 
 export interface DirectoryAddDialogData {
   directory?: LdapDirectory;
@@ -40,6 +41,7 @@ export class DirectoryAddComponent implements OnInit {
   private readonly data: DirectoryAddDialogData = inject(MAT_DIALOG_DATA);
 
   saveLoading = false;
+  private readonly saveFailure = resetOnSaveFailure(this.data.entity, () => (this.saveLoading = false));
   form!: FormGroup;
   fields: FieldConfig[] = this.formFields();
   title = '';

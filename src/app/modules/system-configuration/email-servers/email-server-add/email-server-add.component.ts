@@ -10,6 +10,7 @@ import {StoreItemActions} from '../../../../store/entities/store-item/store-item
 import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
 import {CREATE_EMAIL_CONFIGURATION, UPDATE_EMAIL_CONFIGURATION} from '../../../../store/entities/email-server/email-server.graphql';
 import {EMAIL_SECURITY_OPTIONS, EmailSecurity, EmailServer, emailSecurity} from '../../../../store/entities/email-server/email-server.model';
+import {resetOnSaveFailure} from '../../../../store/entities/store-item/save-failure';
 
 export interface EmailServerAddDialogData {
   server?: EmailServer;
@@ -35,6 +36,7 @@ export class EmailServerAddComponent implements OnInit {
   private readonly data: EmailServerAddDialogData = inject(MAT_DIALOG_DATA);
 
   saveLoading = false;
+  private readonly saveFailure = resetOnSaveFailure(this.data.entity, () => (this.saveLoading = false));
   form!: FormGroup;
   fields: FieldConfig[] = this.formFields();
   title = '';

@@ -46,7 +46,9 @@ export type SheetInput<D = unknown> = Omit<DialogInput<D>, 'position' | 'height'
 
 /** App-wide MatDialog defaults (provided as MAT_DIALOG_DEFAULT_OPTIONS in AppModule). */
 export const DIALOG_DEFAULTS: MatDialogConfig = {
-  autoFocus: 'first-tabbable',
+  // The dialog itself takes focus, not its first tabbable element: that is the header's close button, which
+  // opened every form with a focus ring (and its tooltip) on ✕. Tab still reaches it; Escape still closes.
+  autoFocus: 'dialog',
   restoreFocus: true,
   maxWidth: 'calc(100vw - 32px)',
   maxHeight: 'calc(100dvh - 32px)',

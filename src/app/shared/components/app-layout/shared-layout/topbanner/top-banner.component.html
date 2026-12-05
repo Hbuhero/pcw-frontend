@@ -1,29 +1,8 @@
 <header class="page-banner {{ topBannerClasses }}">
   <div class="page-banner__bar">
     <div class="page-banner__start">
-      <div class="page-banner__nav" *ngIf="useBackButton || useRefreshButton">
-        <button
-          type="button"
-          matTooltip="{{ 'Go Back' | concat | translate }}"
-          *ngIf="useBackButton"
-          (click)="goBack()"
-          (keyup)="$event.stopPropagation()"
-          class="page-banner__icon"
-          aria-label="Go back">
-          <mat-icon svgIcon="arrow_back"></mat-icon>
-        </button>
-        <button
-          type="button"
-          matTooltip="{{ 'Refresh' | concat | translate }}"
-          *ngIf="useRefreshButton"
-          (click)="refresh()"
-          (keyup)="$event.stopPropagation()"
-          class="page-banner__icon"
-          aria-label="Refresh">
-          <mat-icon svgIcon="refresh"></mat-icon>
-        </button>
-      </div>
       <div class="page-banner__heading">
+        <app-back-button *ngIf="useBackButton" class="page-banner__back" [fallback]="backFallback"/>
         <h1 class="page-banner__title">{{ title | concat | translate }}</h1>
         <p *ngIf="subtitle" class="page-banner__subtitle">{{ subtitle | translate }}</p>
       </div>

@@ -10,6 +10,7 @@ import {StoreItemActions} from '../../../../store/entities/store-item/store-item
 import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
 import {CREATE_SMS_CONFIGURATION, UPDATE_SMS_CONFIGURATION} from '../../../../store/entities/sms-gateway/sms-gateway.graphql';
 import {SmsGateway, SmsProvider} from '../../../../store/entities/sms-gateway/sms-gateway.model';
+import {resetOnSaveFailure} from '../../../../store/entities/store-item/save-failure';
 
 export interface SmsGatewayAddDialogData {
   gateway?: SmsGateway;
@@ -36,6 +37,7 @@ export class SmsGatewayAddComponent implements OnInit {
   private readonly data: SmsGatewayAddDialogData = inject(MAT_DIALOG_DATA);
 
   saveLoading = false;
+  private readonly saveFailure = resetOnSaveFailure(this.data.entity, () => (this.saveLoading = false));
   form!: FormGroup;
   fields: FieldConfig[] = this.formFields();
   title = '';

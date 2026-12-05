@@ -13,6 +13,7 @@ import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.
 import {CREATE_USER} from '../../../../store/entities/user/user.graphql';
 import {CreateUserInput} from '../../../../store/entities/user/user.model';
 import {fetchRoles, toRoleOptions} from '../../../../store/entities/role/role.model';
+import {resetOnSaveFailure} from '../../../../store/entities/store-item/save-failure';
 
 export interface UserAddDialogData {
   entity: StoreItemEntity;
@@ -33,6 +34,7 @@ export class UserAddComponent implements OnInit {
   private readonly data: UserAddDialogData = inject(MAT_DIALOG_DATA);
 
   saveLoading = false;
+  private readonly saveFailure = resetOnSaveFailure(this.data.entity, () => (this.saveLoading = false));
   form!: FormGroup;
   fields: FieldConfig[] = this.formFields();
   title = 'Invite User';

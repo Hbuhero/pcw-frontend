@@ -1,6 +1,5 @@
 import {Component, inject, OnInit} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
-import {Location} from '@angular/common';
 import {ActivatedRoute} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {SharedModule} from '../../../../shared/shared.module';
@@ -33,7 +32,6 @@ const FIELDS: Array<{key: keyof Equipment; label: string}> = [
 })
 export class SpecificEquipmentComponent implements OnInit {
   private readonly uid = inject(ActivatedRoute).snapshot.paramMap.get('id') || '';
-  private readonly location = inject(Location);
   private readonly settingsService = inject(SettingsService);
   private readonly notificationService = inject(NotificationService);
   private readonly store: Store<AppState> = inject(Store<AppState>);
@@ -68,10 +66,6 @@ export class SpecificEquipmentComponent implements OnInit {
       isNotFiltering: true,
       useUpsert: true,
     }));
-  }
-
-  back(): void {
-    this.location.back();
   }
 
   edit(): void {

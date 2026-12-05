@@ -3,8 +3,8 @@ import {firstResult} from '../store/base.entity';
 import {GraphqlService} from './graphql.service';
 
 /**
- * NCC's status rule for the stateful operations services (rentals, work logs, worksheets,
- * maintenance): every call goes through GraphqlService, and a result whose `status` is not true
+ * NCC's status rule for the stateful operations services (rentals and worksheets):
+ * every call goes through GraphqlService, and a result whose `status` is not true
  * becomes an OperationError carrying the backend's message. Screens call GraphqlService directly
  * and check `result?.status` inline, as NCC does; these services make dozens of calls whose callers
  * already handle a thrown error, so the rule lives here once instead of in every method.

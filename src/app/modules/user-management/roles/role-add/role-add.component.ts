@@ -9,6 +9,7 @@ import {AppState} from '../../../../store';
 import {StoreItemActions} from '../../../../store/entities/store-item/store-item.actions';
 import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
 import {CREATE_ROLE} from '../../../../store/entities/role/role.graphql';
+import {resetOnSaveFailure} from '../../../../store/entities/store-item/save-failure';
 
 export interface RoleAddDialogData {
   entity: StoreItemEntity;
@@ -28,6 +29,7 @@ export class RoleAddComponent implements OnInit {
   private readonly data: RoleAddDialogData = inject(MAT_DIALOG_DATA);
 
   saveLoading = false;
+  private readonly saveFailure = resetOnSaveFailure(this.data.entity, () => (this.saveLoading = false));
   form!: FormGroup;
   fields: FieldConfig[] = this.formFields();
   title = 'New Role';

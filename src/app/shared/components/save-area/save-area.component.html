@@ -1,7 +1,7 @@
 @if (showConfirm()) {
   <p class="question">{{ confirmText() }}</p>
   <button mat-stroked-button type="button" (click)="onCancelShowConfirm()">No</button>
-  <button mat-flat-button [type]="isSubmit() ? 'submit' : 'button'" [color]="saveColor()" (click)="onSave(false)">
+  <button mat-flat-button type="button" [color]="saveColor()" (click)="onSave(false)">
     Yes, continue
   </button>
 } @else if (showCancelConfirm()) {

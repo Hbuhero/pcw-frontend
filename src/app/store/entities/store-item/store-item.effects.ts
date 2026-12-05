@@ -1,8 +1,8 @@
 import {Injectable} from '@angular/core';
 import {Actions, createEffect, ofType} from '@ngrx/effects';
-import {Store} from '@ngrx/store';
+import {Action, Store} from '@ngrx/store';
 import {EMPTY, Observable} from 'rxjs';
-import {catchError, exhaustMap, map, mergeMap, switchMap} from 'rxjs/operators';
+import {catchError, map, mergeMap, switchMap} from 'rxjs/operators';
 import _ from 'lodash';
 import {StoreItemActions} from './store-item.actions';
 import {StoreItem, StoreItemFiltering} from './store-item.model';
@@ -14,7 +14,11 @@ import {AppState} from '../../index';
 /**
  * NCC's store effects. Screens dispatch `createUpdateStoreItem`, `removeStoreItem` or `getStoreItems`;
  * the operation runs through GraphqlService, the envelope is read here, and the rows go into the store.
- * A successful write calls `successMessage()`, which also closes the open dialog.
+ * A successful write calls `successMessage()`, which also closes the open dialog; a failed one dispatches
+ * `createUpdateStoreItemFailed` / `removeStoreItemFailed` so the dialog can stop its busy state
+ * (see `resetOnSaveFailure`). Writes run with mergeMap: one slow request must not swallow the next save
+ * (exhaustMap dropped every write while one was in flight, for every entity). Double submits are
+ * prevented where they start: the save button is disabled while its dialog is saving.
  *
  * Two differences from NCC, both kept small: records are keyed by `uid` (PCW has no numeric `id`), so
  * rows get `id = uid`; and a failed request is caught and toasted, because an uncaught error would end
@@ -25,7 +29,7 @@ export class StoreItemEffects {
 
   create$ = createEffect(() => this.actions$.pipe(
       ofType(StoreItemActions.createUpdateStoreItem),
-      exhaustMap((action) => {
+      mergeMap((action) => {
         return this.graphqlService
           .mutateObservable({
             mutation: _.cloneDeep(action?.mutation),
@@ -44,9 +48,11 @@ export class StoreItemEffects {
                 }
               } else {
                 this.notificationService.errorMessage(result?.message);
+                this.store.dispatch(StoreItemActions.createUpdateStoreItemFailed({entity: action?.entity, message: result?.message}));
               }
             }),
-            catchError((error) => this.failed(error)),
+            catchError((error) => this.failed(error, (message) =>
+              StoreItemActions.createUpdateStoreItemFailed({entity: action?.entity, message}))),
           );
       })
     ),
@@ -55,7 +61,7 @@ export class StoreItemEffects {
 
   delete$ = createEffect(() => this.actions$.pipe(
       ofType(StoreItemActions.removeStoreItem),
-      exhaustMap((action) => {
+      mergeMap((action) => {
         return this.graphqlService
           .mutateObservable({
             mutation: _.cloneDeep(action?.mutation),
@@ -72,9 +78,11 @@ export class StoreItemEffects {
                 }));
               } else {
                 this.notificationService.errorMessage(result?.message);
+                this.store.dispatch(StoreItemActions.removeStoreItemFailed({entity: action?.entity, message: result?.message}));
               }
             }),
-            catchError((error) => this.failed(error)),
+            catchError((error) => this.failed(error, (message) =>
+              StoreItemActions.removeStoreItemFailed({entity: action?.entity, message}))),
           );
       })
     ),
@@ -136,8 +144,11 @@ export class StoreItemEffects {
       : StoreItemActions.loadStoreItems({storeItems, entity: action?.entity}));
   }
 
-  private failed(error: unknown): Observable<never> {
-    this.notificationService.errorMessage((error as Error)?.message || 'Something went wrong. Try again.');
+  /** Toast the error and, for a write, announce the failure; EMPTY keeps the effect alive for later actions. */
+  private failed(error: unknown, failure?: (message: string) => Action): Observable<never> {
+    const message = (error as Error)?.message || 'Something went wrong. Try again.';
+    this.notificationService.errorMessage(message);
+    if (failure) this.store.dispatch(failure(message));
     return EMPTY;
   }
 }

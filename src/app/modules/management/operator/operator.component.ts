@@ -47,6 +47,9 @@ export class OperatorComponent {
     {keyword: '', title: 'SN', type: TableColumnType.index},
     {keyword: 'name', title: 'Operator', sortableColumn: 'name'},
     {keyword: 'modPhone', title: 'Phone'},
+    {keyword: 'modDateOfBirth', title: 'Date of Birth', sortableColumn: 'dateOfBirth'},
+    {keyword: 'modLicence', title: 'Licence No.', sortableColumn: 'licenceNumber'},
+    {keyword: 'modEquipment', title: 'Can Operate'},
     {keyword: 'modStatus', title: 'Status', sortableColumn: 'active'},
     {keyword: 'actions', title: 'Action', isActionColumn: true},
   ];

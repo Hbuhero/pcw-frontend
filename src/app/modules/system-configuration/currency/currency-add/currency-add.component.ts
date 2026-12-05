@@ -10,6 +10,7 @@ import {StoreItemActions} from '../../../../store/entities/store-item/store-item
 import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
 import {SAVE_CURRENCY} from '../../../../store/entities/currency/currency.graphql';
 import {Currency, CurrencyInput, toCurrencyInput} from '../../../../store/entities/currency/currency.model';
+import {resetOnSaveFailure} from '../../../../store/entities/store-item/save-failure';
 
 export interface CurrencyAddDialogData {
   currency?: Currency;
@@ -29,6 +30,7 @@ export class CurrencyAddComponent implements OnInit {
   private readonly data: CurrencyAddDialogData = inject(MAT_DIALOG_DATA);
 
   saveLoading = false;
+  private readonly saveFailure = resetOnSaveFailure(this.data.entity, () => (this.saveLoading = false));
   form!: FormGroup;
   fields: FieldConfig[] = this.formFields();
   title = '';

@@ -78,7 +78,7 @@ export const MY_ACTIVITY = gql`query MyActivity($searchDto: SearchDataDto!, $fil
 
 // Notification preferences.
 export const MY_NOTIFICATION_PREFERENCES = gql`query MyNotificationPreferences {
-  getMyNotificationPreferences { status code message dataList { category name description channel mandatory enabled } }
+  getMyNotificationPreferences { status code message dataList { category name description channel enabled } }
 }`;
 export const SET_MY_NOTIFICATION_PREFERENCE = gql`mutation SetMyNotificationPreference($input: NotificationPreferenceInput!) {
   setMyNotificationPreference(input: $input) { status code message }

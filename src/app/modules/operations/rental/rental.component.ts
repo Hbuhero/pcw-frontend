@@ -1,11 +1,10 @@
 import {Component, inject} from '@angular/core';
 import {toObservable} from '@angular/core/rxjs-interop';
-import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {ActivatedRoute, Router} from '@angular/router';
 import {map} from 'rxjs';
 import {SharedModule} from '../../../shared/shared.module';
 import {initializedPageableParameter, SearchDataDtoInput} from '../../../shared/interfaces/global-interfaces';
 import {TableColumn, TableColumnType, TableFilter} from '../../../shared/interfaces/table.interface';
-import {AccessService} from '../../../services/access.service';
 import {DialogService} from '../../../services/dialog.service';
 import {RentalService} from '../../../services/rental.service';
 import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
@@ -18,12 +17,11 @@ import {RentalFormComponent} from './form/rental-form.component';
 @Component({
   selector: 'pcw-rental-register',
   standalone: true,
-  imports: [SharedModule, RouterLink],
+  imports: [SharedModule],
   templateUrl: './rental.component.html',
   styleUrl: './rental.component.scss',
 })
 export class RentalComponent {
-  protected readonly access = inject(AccessService);
   protected readonly repository = inject(RentalService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -55,7 +53,6 @@ export class RentalComponent {
     {keyword: 'startDate', title: 'Start', type: TableColumnType.date, sortableColumn: 'startDate'},
     {keyword: 'modEnd', title: 'Planned end'},
     {keyword: 'modStatus', title: 'Status', sortableColumn: 'status'},
-    {keyword: 'modWorkLog', title: 'Work log'},
   ];
 
   constructor() {

@@ -1,4 +1,4 @@
-<button mat-button type="button" class="back" (click)="back()">← Back to operators</button>
+<app-back-button class="back" fallback="/operators"/>
 @if (access.loading()) { <p class="notice" role="status">Checking your access…</p> }
 @else if (!canView()) { <p class="notice" role="alert">You do not have permission to view this record.</p> }
 @else if (operator; as record) {
@@ -13,12 +13,23 @@
     </div>
     <dl class="facts">
       @for (field of fields; track field.key) {
-        <div><dt>{{ field.label }}</dt><dd>{{ display(record[field.key]) }}</dd></div>
+        <div><dt>{{ field.label }}</dt><dd>{{ field.format ? field.format(record[field.key]) : display(record[field.key]) }}</dd></div>
       }
     </dl>
     @if (record.active !== false) {
       <button *ngxPermissionsOnly="managePermission" mat-stroked-button type="button" (click)="deactivate()">Deactivate</button>
     }
+  </section>
+  <section class="surface">
+    <div class="section-head"><div><h3>Equipment they can operate</h3><p>Machines this operator is qualified to run.</p></div></div>
+    @if (record.equipments?.length) {
+      <ul class="equipment">
+        @for (equipment of record.equipments; track equipment.uid) {
+          <li><a [routerLink]="['/equipment', equipment.uid]"><strong>{{ equipment.code }}</strong> {{ equipment.name }}</a>
+            @if (!equipment.active) { <span class="status off">Inactive</span> }</li>
+        }
+      </ul>
+    } @else { <p class="empty">No equipment recorded.</p> }
   </section>
   <section class="surface muted"><h3>Related history</h3>
     <p>Rental, work and invoice history will appear here after those linked contracts are available. This record remains identifiable by its ID.</p>

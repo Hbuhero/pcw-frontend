@@ -1,5 +1,4 @@
 import {Component, EventEmitter, Input, Output} from '@angular/core';
-import {Location} from '@angular/common';
 import {fadeIn} from '../../../../animations/basic-animation';
 import {ROUTE_ANIMATIONS_ELEMENTS} from '../../../../animations/router-animation';
 
@@ -20,7 +19,8 @@ export class TopBannerComponent {
   @Input() otherButtonIcon = 'add';
   @Input() topBannerClasses = '';
   @Input() useBackButton = true;
-  @Input() useRefreshButton = true;
+  /** Where Back goes when the page was opened directly (no in-app history to step back through). */
+  @Input() backFallback = '/';
   @Input() useDropdownOnCreate = false;
   @Input() hideAdd = true;
   @Input() hideOtherAdd = true;
@@ -38,9 +38,6 @@ export class TopBannerComponent {
 
   routeAnimationsElements = ROUTE_ANIMATIONS_ELEMENTS;
 
-  constructor(private location: Location) {
-  }
-
   add() {
     this.addClicked.emit();
   }
@@ -55,14 +52,6 @@ export class TopBannerComponent {
 
   buttonMenuAction(event: any) {
     this.onButtonMenuAction.emit(event);
-  }
-
-  goBack() {
-    this.location.back();
-  }
-
-  refresh() {
-    location.reload();
   }
 
   onClickClose() {

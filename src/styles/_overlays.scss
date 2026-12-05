@@ -20,14 +20,22 @@
 }
 
 // Every icon is a registered SVG (IconService); size follows the text unless a class says otherwise.
-.mat-icon[svgIcon] { width: 18px; height: 18px; font-size: 18px; vertical-align: middle; }
-.mat-icon[svgIcon].icon-xs { width: 14px; height: 14px; }
-.mat-icon[svgIcon].icon-sm { width: 16px; height: 16px; }
-.mat-icon[svgIcon].icon-lg { width: 22px; height: 22px; }
-.mat-icon[svgIcon].icon-xl { width: 28px; height: 28px; }
-.mat-mdc-button .mat-icon[svgIcon], .mat-mdc-unelevated-button .mat-icon[svgIcon],
-.mat-mdc-outlined-button .mat-icon[svgIcon] { width: 18px; height: 18px; }
-.mat-mdc-icon-button .mat-icon[svgIcon] { width: 20px; height: 20px; }
+// Select on `data-mat-icon-name`, which MatIcon sets for every named icon: `[svgIcon]` matches only the literal
+// `svgIcon="plus"` form, so a bound `[svgIcon]="icon"` (banner buttons, table actions, menus) silently missed these rules.
+// The SVG is a block so the icon never holds a line box: inside buttons Material sets `min-height: fit-content`,
+// and an inline SVG's line (font-size × line-height = 27px) used to stretch the icon and pin the glyph to its top.
+.mat-icon[data-mat-icon-name] { width: 18px; height: 18px; font-size: 18px; line-height: 1; vertical-align: middle; }
+// …and fills the icon box exactly: Material sizes `.mat-mdc-icon-button svg` at 24px, which the 18px box would clip.
+.mat-icon[data-mat-icon-name] > svg { display: block; width: 100%; height: 100%; }
+.mat-icon[data-mat-icon-name].icon-xs { width: 14px; height: 14px; }
+.mat-icon[data-mat-icon-name].icon-sm { width: 16px; height: 16px; }
+.mat-icon[data-mat-icon-name].icon-lg { width: 22px; height: 22px; }
+.mat-icon[data-mat-icon-name].icon-xl { width: 28px; height: 28px; }
+.mat-mdc-button .mat-icon[data-mat-icon-name], .mat-mdc-unelevated-button .mat-icon[data-mat-icon-name],
+.mat-mdc-outlined-button .mat-icon[data-mat-icon-name] { width: 16px; height: 16px; }
+.mat-mdc-icon-button .mat-icon[data-mat-icon-name] { width: 18px; height: 18px; }
+// Material lays an icon button out as a text line sized for a 24px glyph; an 18px icon then sits 5px low. Centre it.
+.mat-mdc-icon-button:has(> .mat-icon[data-mat-icon-name]) { display: inline-flex; align-items: center; justify-content: center; }
 
 // Form fields stretch to their column by default.
 .mat-mdc-form-field.full, form .mat-mdc-form-field { width: 100%; }
@@ -40,7 +48,7 @@
 .account-menu .who span { font-size: 12px; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-menu .menu-note { margin: 8px 16px; font-size: 12px; color: var(--color-text-secondary); }
 .mat-mdc-menu-item.danger, .mat-mdc-menu-item.danger .mat-icon { color: var(--color-danger); }
-.mat-mdc-menu-item .mat-icon[svgIcon] { width: 18px; height: 18px; }
+.mat-mdc-menu-item .mat-icon[data-mat-icon-name] { width: 18px; height: 18px; }
 
 // A dialog's <form> wraps content and save area; it must pass the flex column down.
 .pcw-dialog form { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
@@ -57,5 +65,5 @@
 // Button helpers: `compact` for toolbars and table rows; `block` = full width.
 .mat-mdc-button-base.compact:not(.mat-mdc-icon-button) { height: 32px; padding: 0 12px; font-size: 12px; }
 .mat-mdc-icon-button.compact { --mat-icon-button-state-layer-size: 32px; width: 32px; height: 32px; padding: 4px; }
-.mat-mdc-button-base.compact .mat-icon[svgIcon] { width: 16px; height: 16px; }
+.mat-mdc-button-base.compact .mat-icon[data-mat-icon-name] { width: 16px; height: 16px; }
 .mat-mdc-button-base.block { width: 100%; }

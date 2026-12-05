@@ -2,13 +2,13 @@
   <div class="table-filter-row flex items-baseline gap-2">
     <div class="table-search" [class.with-filters]="filters?.length" *ngIf="!hideSearch">
     <mat-form-field>
-      <mat-icon matPrefix svgIcon="search"></mat-icon>
+      <mat-icon *ngIf="searchIcon" matPrefix [svgIcon]="searchIcon"></mat-icon>
       <input
         (keyup)="delayedFilter($event)"
         [(ngModel)]="searchKey"
         autocomplete="off"
         matInput
-        placeholder="{{'Search' | concat | translate}}"
+        [placeholder]="searchPlaceholder | concat | translate"
         class="px-2 !rounded-none"
       />
       <button
@@ -86,12 +86,11 @@
               </th>
             </ng-template>
           </ng-container>
-          <th class="text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Details</th>
         </tr>
         </thead>
         <tbody class="bg-white divide-y divide-gray-200" *ngIf="!cacheTableData?.length">
         <tr>
-          <td [colSpan]="tableColumns.length + 1" class="!py-10 whitespace-nowrap !text-center">
+          <td [colSpan]="tableColumns.length" class="!py-10 whitespace-nowrap !text-center">
             <app-no-data [noDataIcon]="noDataIcon"></app-no-data>
           </td>
         </tr>
@@ -235,11 +234,6 @@
               </ng-container>
             </td>
           </ng-container>
-          <td class="px-6 py-4 whitespace-nowrap">
-            <button type="button" mat-button (click)="openRowDetails(tableData); $event.stopPropagation()">
-              View details
-            </button>
-          </td>
         </tr>
         </tbody>
       </table>

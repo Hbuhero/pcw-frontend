@@ -17,7 +17,6 @@ import {CURRENCY_CHOICES} from '../store/entities/currency/currency.graphql';
 import {GraphqlService} from './graphql.service';
 import {mutateRecord, queryData, queryPage, queryRecord} from './graphql-envelope';
 import {AccessService} from './access.service';
-import {WorkLogService} from './work-log.service';
 import {darDate} from '../shared/helpers/operational-date.helper';
 import {hireChain} from '../shared/helpers/hire-chain.helper';
 
@@ -26,21 +25,20 @@ interface EquipmentResponse {uid:string;code:string;name:string;dailyRate:string
 @Injectable({providedIn:'root'})
 export class RentalService {
   private readonly graphql=inject(GraphqlService);private readonly store=inject(Store<AppState>);
-  private readonly work=inject(WorkLogService);private readonly access=inject(AccessService);
+  private readonly access=inject(AccessService);
   private readonly source=toSignal(this.store.select(selectStoreItems(StoreItemEntity.rental)),{initialValue:[]});
   readonly rows=computed(()=>(this.source() || []) as RentalPreview[]);
   readonly currencies=signal<Array<{uid:string;code:string;name:string}>>([]);
   readonly customers=signal<RentalCustomerChoice[]>([]);readonly equipment=signal<RentalEquipmentChoice[]>([]);
   readonly loading=signal(false);readonly error=signal<string|null>(null);
-  readonly summary=signal({active:0,equipment:0,ending:0,due:0});
-  readonly logTotal=signal(0);readonly today=darDate();
-  readonly breakdownTotal=signal(0);
+  readonly summary=signal({active:0,equipment:0,ending:0});
+  readonly today=darDate();
   private readonly closureBlockers=signal<Record<string,string[]>>({});
   private readonly details=signal<Record<string,RentalDetailPreview>>({});
   private initialized:Promise<void>|null=null;private request=0;
   private availabilityStart='';private availabilityEnd:string|null=null;private equipmentSearch='';
 
-  constructor(){inject(Actions).pipe(ofType(sessionEnded),takeUntilDestroyed()).subscribe(()=>{this.initialized=null;this.request++;this.logTotal.set(0);this.breakdownTotal.set(0);this.loading.set(false);this.summary.set({active:0,equipment:0,ending:0,due:0});this.availabilityStart='';this.availabilityEnd=null;this.equipmentSearch='';this.customers.set([]);this.equipment.set([]);this.currencies.set([]);this.details.set({});this.closureBlockers.set({});this.error.set(null);});}
+  constructor(){inject(Actions).pipe(ofType(sessionEnded),takeUntilDestroyed()).subscribe(()=>{this.initialized=null;this.request++;this.loading.set(false);this.summary.set({active:0,equipment:0,ending:0});this.availabilityStart='';this.availabilityEnd=null;this.equipmentSearch='';this.customers.set([]);this.equipment.set([]);this.currencies.set([]);this.details.set({});this.closureBlockers.set({});this.error.set(null);});}
 
   ensureLoaded():Promise<void>{
     if(!this.initialized)this.initialized=this.loadChoices().catch(error=>{this.error.set((error as Error).message);this.initialized=null;});
@@ -51,7 +49,6 @@ export class RentalService {
       this.access.can('can_view_customers')?queryPage<RentalCustomerChoice>(this.graphql,CUSTOMER_CHOICES,{size:100,sortBy:'name'}):Promise.resolve({items:[] as RentalCustomerChoice[]}),
       this.access.can('can_view_equipments')?queryPage<EquipmentResponse>(this.graphql,EQUIPMENT_CHOICE_PAGE,{size:100,sortBy:'code'}):Promise.resolve({items:[] as EquipmentResponse[]}),
       this.access.can('can_view_currencies')?queryPage<{uid:string;code:string;name:string}>(this.graphql,CURRENCY_CHOICES,{size:100,sortBy:'code'}):Promise.resolve({items:[] as Array<{uid:string;code:string;name:string}>}),
-      this.access.can('can_view_workdays')?this.work.ensureLoaded():Promise.resolve(),
     ]);
     this.customers.set(customers.items);this.currencies.set(currencies.items);
     this.equipment.set(equipment.items.map(row=>({uid:row.uid,code:row.code,name:row.name,referenceDailyRate:row.dailyRate===null?null:Number(row.dailyRate),
@@ -86,45 +83,27 @@ export class RentalService {
   detail(uid:string):RentalDetailPreview|null{return this.details()[uid] || null;}
   /** The register's headline counts, across every rental the person can see. */
   async loadSummary():Promise<void>{
-    try{const summary=await queryData<{active:number;activeItems:number;endingSoon:number;missingLogs:number}>(this.graphql,RENTAL_SUMMARY,{filtering:{}});
-      this.summary.set({active:summary.active,equipment:summary.activeItems,ending:summary.endingSoon,due:summary.missingLogs});}
+    try{const summary=await queryData<{active:number;activeItems:number;endingSoon:number}>(this.graphql,RENTAL_SUMMARY,{filtering:{}});
+      this.summary.set({active:summary.active,equipment:summary.activeItems,ending:summary.endingSoon});}
     catch(error){this.error.set((error as Error).message);}
   }
-  /** Just the agreement and its hires, without the logs and incidents the detail page loads. */
+  /** Just the agreement and its hires (no detail view model). */
   async fetch(uid:string):Promise<RentalPreview>{const row=this.row(await queryRecord<RentalResponse>(this.graphql,RENTAL_DETAIL,{uid:uid}));this.save(row);return row;}
-  async loadOne(uid:string,logPage=1,logFilters:Record<string,unknown>={},breakdownPage=1):Promise<RentalPreview>{
+  /** The agreement for the detail page, plus the replacement history read from its items' hire periods. */
+  async loadOne(uid:string):Promise<RentalPreview>{
     const request=++this.request;
     this.loading.set(true);this.error.set(null);
     try{
-      const raw=await queryRecord<RentalResponse>(this.graphql,RENTAL_DETAIL,{uid:uid}),row=this.row(raw);
+      const row=this.row(await queryRecord<RentalResponse>(this.graphql,RENTAL_DETAIL,{uid:uid}));
       if(request!==this.request)return row;
       this.save(row);
-      const logs=this.access.can('can_view_workdays')?await this.work.loadRentalWork(uid,logPage,5,logFilters):{items:[],total:0};
-      if(request!==this.request)return row;
-      const incidentPage=this.access.can('can_view_breakdowns')?await this.work.loadIncidents({rentalUid:uid},breakdownPage):{items:[],total:0};
-      if(request!==this.request)return row;
-      if(incidentPage===null)throw new Error(this.work.error() || 'Could not load rental incidents.');
-      this.logTotal.set(logs.total);this.breakdownTotal.set(incidentPage.total);
-      await Promise.all(row.items.map(item=>this.work.loadAssignments(item.uid)));
-      if(request!==this.request)return row;
-      const incidents=incidentPage.items;
       const detail:RentalDetailPreview={
-        logs:logs.items.map(log=>({uid:log.uid,itemUid:log.itemUid,workDate:log.workDate,plannedDate:log.plannedDate || log.workDate,
-          originalEquipmentCode:log.originalEquipmentCode,actualEquipmentCode:log.actualEquipmentCode,originalEquipmentName:log.originalEquipmentName,actualEquipmentName:log.actualEquipmentName,operatorName:log.operatorName,
-          category:log.categoryName || this.work.categoryLabel(log.category),actualMinutes:log.dayMinutes ?? log.actualMinutes,nightMinutes:log.nightMinutes || 0,expectedMinutes:0,extensionMinutes:log.extensionMinutes,
-          mode:log.mode==='BREAKDOWN'?'INTERRUPTED':log.mode==='RESUME'?'CONTINUATION':'NORMAL',continuationOfUid:log.rootUid,
-          correctedAt:log.correctedAt,correctionActor:log.correctionActor,correctionReason:log.correctionReason})),
-        breakdowns:incidents.map(incident=>({uid:incident.uid,title:incident.title || incident.uid,itemUid:incident.itemUid,equipmentCode:incident.equipmentCode,
-          equipmentName:incident.equipmentName || incident.equipmentCode,replacementName:incident.replacementEquipmentName || null,occurredAt:incident.occurredAt,
-          description:incident.description,repairStatus:incident.repairStatus,expectedMinutes:null,remainingMinutes:null,
-          replacementCode:incident.replacementEquipmentCode,replacementUid:incident.replacementEquipmentUid,replacementActive:incident.assignments.some(assignment=>!assignment.effectiveUntil)})),
         // Each machine that took over an item, paired with the one it replaced, so a chain
         // EX-01 → EX-02 → EX-03 reads in order instead of every row pointing at EX-01.
         replacements:row.items.flatMap(item=>hireChain(item,this.today).filter(link=>link.previous).map(link=>({
           uid:link.uid,itemUid:item.uid,originalCode:item.equipmentCode,currentCode:link.equipmentCode,currentName:link.equipmentName,
-          previousName:link.previous!.equipmentName,startedAt:link.startDate,endedAt:link.endDate,breakdownUid:link.breakdownUid || '',
-          breakdownTitle:link.breakdownTitle,current:link.current}))),
-        billingRevision:0,invoiceCount:0,billingReady:null,futureEntryCount:0,
+          previousName:link.previous!.equipmentName,startedAt:link.startDate,endedAt:link.endDate,breakdownTitle:link.breakdownTitle,current:link.current}))),
+        billingRevision:0,invoiceCount:0,
       };
       this.details.update(all=>({...all,[uid]:detail}));
       return row;

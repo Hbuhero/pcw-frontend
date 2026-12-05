@@ -23,6 +23,7 @@ export class SharedLayoutComponent {
   @Input() subtitle = '';
   @Input() loading = false;
   @Input() useBackButton = true;
+  @Input() backFallback = '/';
   @Input() topBannerClasses: string;
   @Input() formTitle = '';
   @Input() addPermission: string[] = [];
@@ -33,7 +34,6 @@ export class SharedLayoutComponent {
   @Input() menus = [];
   @Input() dropMenuOnCreate: any[] = [];
   @Input() useDropdownOnCreate?: any;
-  @Input() useRefreshButton = true;
   @Input() secondaryWithStyle?: boolean = true;
 
   @Input() viewDetails = false;

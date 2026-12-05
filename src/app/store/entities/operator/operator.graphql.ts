@@ -1,7 +1,8 @@
 import gql from 'graphql-tag';
 import {basePageableGraphqlField, responseField} from '../../base.graphql';
 
-export const OPERATOR_FIELDS = `uid name phone active deactivatedAt createdAt updatedAt createdByName updatedByName`;
+export const OPERATOR_FIELDS = `uid name phone dateOfBirth licenceNumber nextOfKinName nextOfKinPhone
+  equipments { uid code name active } active deactivatedAt createdAt updatedAt createdByName updatedByName`;
 
 export const OPERATOR_PAGE = gql`query OperatorPage($searchDto:SearchDataDto!,$filtering:OperatorFilterInput) {
   getOperatorPageable(searchDto:$searchDto,filters:$filtering) { ${responseField} content { ${OPERATOR_FIELDS} } page { ${basePageableGraphqlField} } }

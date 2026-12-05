@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject, input, output, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal} from '@angular/core';
 import {MatButton} from '@angular/material/button';
 import {MatDialogRef} from '@angular/material/dialog';
 import {requestClose} from '../../helpers/dialog-close';
@@ -49,6 +49,7 @@ export class SaveAreaComponent {
   protected readonly showConfirm = signal(false);
   protected readonly showCancelConfirm = signal(false);
   private readonly ref = inject(MatDialogRef, {optional: true});
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
   protected justify(): string {
     return {left: 'flex-start', center: 'center', right: 'flex-end'}[this.buttonPosition()];
@@ -60,6 +61,9 @@ export class SaveAreaComponent {
       this.showConfirm.set(true);
       return;
     }
+    // "Yes, continue" submits the form itself rather than being a submit button: hiding the
+    // confirm row removes that button during the click, and a removed button submits nothing.
+    if (this.isSubmit()) this.host.nativeElement.closest('form')?.requestSubmit();
     this.showConfirm.set(false);
     this.save.emit();
   }

@@ -91,7 +91,7 @@ export class SettingsService {
     }
     dialogConfig.panelClass = classes;
     dialogConfig.disableClose = true;
-    dialogConfig.autoFocus = true;
+    dialogConfig.autoFocus = 'dialog';
     dialogConfig.width = dialog?.width ? dialog?.width : '50%';
     dialogConfig.data = dialog?.data;
     if (dialog?.position != null) {

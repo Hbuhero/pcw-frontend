@@ -6,7 +6,7 @@ import {anyChildPermission, formatRoutesToMenu, MenuOption} from './menu-option.
 
 export {MenuOption, formatRoutesToMenu} from './menu-option.model';
 
-const workspace = () => formatRoutesToMenu(OPERATIONS_ROUTES).filter((menu) => menu.route.join('/') !== '/dashboard');
+const operation = () => formatRoutesToMenu(OPERATIONS_ROUTES).filter((menu) => menu.route.join('/') !== '/dashboard');
 const management = () => formatRoutesToMenu(MANAGEMENT_ROUTES);
 const administration = () => [
   ...formatRoutesToMenu(USER_MANAGEMENT_ROUTES, 'admin'),
@@ -36,17 +36,17 @@ export function staffMenus(): MenuOption[] {
       permission: ['NO_PERMISSION'],
     },
     group({
-      name: 'Workspace',
-      route: ['', 'workspace'],
-      description: 'Rentals, work logs, breakdowns and maintenance',
+      name: 'Operation',
+      route: ['', 'operation'],
+      description: 'Rentals and work logs',
       icon: 'home',
       iconType: 'SVG',
       visible: true,
-    }, workspace()),
+    }, operation()),
     group({
       name: 'Management',
       route: ['', 'management'],
-      description: 'Invoices, customers, equipment and operators',
+      description: 'Customers, equipment and operators',
       icon: 'list',
       iconType: 'SVG',
       visible: true,

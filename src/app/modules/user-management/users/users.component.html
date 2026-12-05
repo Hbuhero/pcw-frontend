@@ -8,9 +8,9 @@
   animationSize="full"
   (addItem)="onAdd()">
   <div ngProjectAs="moreActions">
-    <button *ngxPermissionsOnly="importPermission" mat-stroked-button type="button" (click)="onImport()">
+    <!-- <button *ngxPermissionsOnly="importPermission" mat-stroked-button type="button" (click)="onImport()">
       <mat-icon svgIcon="users"></mat-icon> Import from directory
-    </button>
+    </button> -->
     <button *ngxPermissionsOnly="exportPermission" mat-stroked-button type="button" [disabled]="exporting" [matMenuTriggerFor]="exportMenu">
       <mat-icon svgIcon="download"></mat-icon> {{ exporting ? 'Exporting…' : 'Export' }}
     </button>

@@ -11,6 +11,7 @@ import {StoreItemEntity} from '../../../../../store/entities/store-item/store-it
 import {UPDATE_WORKFLOW} from '../../../../../store/entities/workflow/workflow.graphql';
 import {Workflow} from '../../../../../store/entities/workflow/workflow.model';
 import {workflowKeyValidations} from '../../new-workflow/new-workflow.component';
+import {resetOnSaveFailure} from '../../../../../store/entities/store-item/save-failure';
 
 export interface EditWorkflowDetailsDialogData {
   workflow: Workflow;
@@ -31,6 +32,7 @@ export class EditWorkflowDetailsComponent implements OnInit {
   private readonly data: EditWorkflowDetailsDialogData = inject(MAT_DIALOG_DATA);
 
   saveLoading = false;
+  private readonly saveFailure = resetOnSaveFailure(this.data.entity, () => (this.saveLoading = false));
   form!: FormGroup;
   title = 'Edit Workflow Details';
   fields: FieldConfig[] = [

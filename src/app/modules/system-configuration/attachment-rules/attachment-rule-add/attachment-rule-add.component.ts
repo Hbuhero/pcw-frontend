@@ -10,6 +10,7 @@ import {StoreItemActions} from '../../../../store/entities/store-item/store-item
 import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
 import {SAVE_ATTACHMENT_DEFINITION} from '../../../../store/entities/attachment-rule/attachment-rule.graphql';
 import {AttachmentRule, FILE_KIND_OPTIONS, FileExtension, FileKind} from '../../../../store/entities/attachment-rule/attachment-rule.model';
+import {resetOnSaveFailure} from '../../../../store/entities/store-item/save-failure';
 
 export interface AttachmentRuleAddDialogData {
   rule?: AttachmentRule;
@@ -36,6 +37,7 @@ export class AttachmentRuleAddComponent implements OnInit {
   private readonly data: AttachmentRuleAddDialogData = inject(MAT_DIALOG_DATA);
 
   saveLoading = false;
+  private readonly saveFailure = resetOnSaveFailure(this.data.entity, () => (this.saveLoading = false));
   form!: FormGroup;
   fields: FieldConfig[] = this.formFields();
   title = '';

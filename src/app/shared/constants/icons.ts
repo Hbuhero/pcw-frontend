@@ -5,7 +5,7 @@
  */
 import {
   Play,
-  Archive, BellOff, ChevronUp, Bell, Building2, CalendarDays, Camera, Copy, Download, Eye, EyeOff, Filter, Fingerprint, Globe, Home, Image as ImageIcon, Info, KeyRound, List, Wallet,
+  ArrowLeft, Archive, BellOff, ChevronUp, Bell, Building2, CalendarDays, Camera, Copy, Download, Eye, EyeOff, Filter, Fingerprint, Globe, Home, Image as ImageIcon, Info, KeyRound, List, Wallet,
   Languages, LogOut, LucideIconData, Mail, Map as MapIcon, Menu, MoreHorizontal, Pencil, Phone,
   Printer, RefreshCw, RotateCcw, Settings, Trash2, Type as TypeIcon, Upload, ZoomIn, ZoomOut,
 } from 'lucide-angular';
@@ -49,7 +49,7 @@ export const LUCIDE: Record<string, LucideIconData> = {
   phone: Phone, print: Printer, refresh: RefreshCw, undo: RotateCcw, settings: Settings, trash: Trash2,
   text: TypeIcon, upload: Upload, zoomIn: ZoomIn, zoomOut: ZoomOut,
   home: Home, calendar: CalendarDays, wallet: Wallet, list: List,
-  archive: Archive, bellOff: BellOff, chevronUp: ChevronUp, play: Play,
+  arrowLeft: ArrowLeft, archive: Archive, bellOff: BellOff, chevronUp: ChevronUp, play: Play,
 };
 
 /**
