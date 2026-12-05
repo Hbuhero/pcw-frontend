@@ -6,14 +6,19 @@
   width: 272px;
   border-right: 0 !important;
   background: #080804;
-  transition: width var(--duration-standard) var(--ease-standard);
 }
 .app-sidenav.is-collapsed { width: 84px; }
 
-mat-sidenav-content {
-  min-width: 0;
-  transition: margin-left var(--duration-standard) var(--ease-standard);
-}
+mat-sidenav-content { min-width: 0; }
+
+// One motion for the rail and the page beside it, so they move together. Material's own drawer rules
+// (.mat-drawer-transition .mat-drawer { transition: transform 400ms }) are as specific as a plain
+// .app-sidenav rule and load later, so they won and the rail's width snapped while the page slid; naming
+// the container's class here outranks them. Material adds that class once the first render is done, so
+// the page does not animate in on load.
+.layout-shell { --rail-motion: 240ms var(--ease-standard); }
+.layout-shell.mat-drawer-transition .app-sidenav { transition: width var(--rail-motion), transform var(--rail-motion); }
+.layout-shell.mat-drawer-transition mat-sidenav-content { transition: margin-left var(--rail-motion), transform var(--rail-motion); }
 
 /* ---- top bar ---- */
 .top-bar {

@@ -11,7 +11,7 @@
       matTooltipPosition="right">
       <img src="/assets/brand/pcw-icon.svg" width="32" height="32" alt="" />
     </button>
-    <span *ngIf="!collapsed" class="side__title">
+    <span class="side__title" [attr.aria-hidden]="collapsed">
       <strong>{{ title || 'Portico' }}</strong>
       <small>{{ subtitle }}</small>
     </span>
@@ -38,17 +38,17 @@
           <span class="side__icon">
             <mat-icon *ngIf="menu.icon" [svgIcon]="menu.icon"></mat-icon>
           </span>
-          <span *ngIf="!collapsed" class="side__label">
+          <span class="side__label">
             {{ menu?.name | concat | translate }}
           </span>
-          <mat-icon *ngIf="!collapsed && menu?.children?.length" class="side__chevron" svgIcon="expand_more"></mat-icon>
+          <mat-icon *ngIf="menu?.children?.length" class="side__chevron" svgIcon="expand_more"></mat-icon>
         </button>
 
         <div
-          *ngIf="!collapsed && menu?.children?.length"
+          *ngIf="menu?.children?.length"
           class="side__sub"
-          [class.is-open]="isExpanded(menu)"
-          [attr.aria-hidden]="!isExpanded(menu)">
+          [class.is-open]="isExpanded(menu) && !collapsed"
+          [attr.aria-hidden]="!isExpanded(menu) || collapsed">
           <div class="side__sub-inner">
             <div class="side__sub-content">
               @for (child of menu.children; track menuKey(child)) {
@@ -59,7 +59,7 @@
                   routerLinkActive="is-active"
                   #rla="routerLinkActive"
                   [attr.aria-current]="rla.isActive ? 'page' : null"
-                  [tabindex]="isExpanded(menu) ? 0 : -1"
+                  [tabindex]="isExpanded(menu) && !collapsed ? 0 : -1"
                   (click)="navigated.emit()">
                   <mat-icon *ngIf="child.icon" [svgIcon]="child.icon"></mat-icon>
                   <span>{{ child.name | concat | translate }}</span>
