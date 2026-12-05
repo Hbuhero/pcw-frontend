@@ -93,6 +93,10 @@ export class SettingsService {
     dialogConfig.disableClose = true;
     dialogConfig.autoFocus = 'dialog';
     dialogConfig.width = dialog?.width ? dialog?.width : '50%';
+    // As DialogService: a wide dialog may use the window less a margin (Material's default caps it at 80vw),
+    // and a tall one stays on screen and scrolls its surface instead of running off the bottom.
+    dialogConfig.maxWidth = 'calc(100vw - 32px)';
+    dialogConfig.maxHeight = 'calc(100dvh - 32px)';
     dialogConfig.data = dialog?.data;
     if (dialog?.position != null) {
       dialogConfig.position = dialog?.position;
