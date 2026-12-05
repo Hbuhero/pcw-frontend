@@ -4,6 +4,8 @@ import {Option} from '../../../shared/components/dynamic-forms-components/field.
 export type RentalPeriodType = 'OPEN_ENDED' | 'FIXED';
 export type RentalPreviewStatus = 'ACTIVE' | 'ENDED' | 'COMPLETED' | 'CANCELLED';
 export type RentalPaymentMode = 'THROUGH_COMPANY' | 'PAID_ON_SITE';
+/** What can be done to an active rental; each opens the rental action dialog. */
+export type RentalAction = 'EXTEND' | 'CANCEL' | 'END' | 'RELEASE' | 'RETURN';
 
 export interface RentalPreviewItem {
   uid: string;

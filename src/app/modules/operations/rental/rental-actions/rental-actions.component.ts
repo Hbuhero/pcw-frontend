@@ -1,14 +1,14 @@
 import {ChangeDetectionStrategy, Component, computed, inject, input, output} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
-import {hireChain} from '../../../../shared/helpers/hire-chain.helper';
 import {darDate} from '../../../../shared/helpers/operational-date.helper';
+import {RentalActionItem, rentalActionItems} from '../../../../shared/helpers/rental-actions.helper';
 import {AccessService} from '../../../../services/access.service';
 import {DialogService} from '../../../../services/dialog.service';
-import {RentalPreview} from '../../../../store/entities/rental/rental.model';
-import {RentalAction, RentalActionData, RentalActionComponent} from '../rental-action/rental-action.component';
+import {RentalAction, RentalPreview} from '../../../../store/entities/rental/rental.model';
+import {RentalActionComponent, RentalActionData} from '../rental-action/rental-action.component';
 
-export type {RentalAction} from '../rental-action/rental-action.component';
-export interface RentalActionItem {action: RentalAction; label: string; tone?: 'danger';}
+export type {RentalAction} from '../../../../store/entities/rental/rental.model';
+export type {RentalActionItem} from '../../../../shared/helpers/rental-actions.helper';
 
 /** The actions on an active rental, as buttons; each opens its dialog. `open()` lets a host with its own menu reuse the dialogs. */
 @Component({
@@ -29,23 +29,12 @@ export class RentalActionsComponent {
   private readonly dialog = inject(DialogService);
 
   /** The actions the current user can take on this rental now, in display order. */
-  readonly available = computed<RentalActionItem[]>(() => {
-    const record = this.rental();
-    if (!record || record.status !== 'ACTIVE' || !this.access.can('can_manage_rentals')) return [];
-    const today = darDate();
-    const canRelease = record.items.some(item => hireChain(item, today).some(link => !link.endDate || link.endDate >= today));
-    const canReturn = record.items.some(item => !(item.hirePeriods || []).some(row => !row.endDate || row.endDate >= today));
-    return [
-      {action: 'EXTEND', label: record.endDate ? 'Change planned end date' : 'Set planned end date'},
-      ...(canRelease ? [{action: 'RELEASE' as const, label: 'Release a machine'}] : []),
-      ...(canReturn ? [{action: 'RETURN' as const, label: 'Return a machine'}] : []),
-      {action: 'END', label: 'End rental'},
-      {action: 'CANCEL', label: 'Cancel rental', tone: 'danger'},
-    ];
-  });
+  readonly available = computed<RentalActionItem[]>(() =>
+    this.access.can('can_manage_rentals') ? rentalActionItems(this.rental(), darDate()) : []);
 
   async open(action: RentalAction): Promise<void> {
-    const rental = this.rental(); if (!rental) return;
+    const rental = this.rental();
+    if (!rental) return;
     const saved = await this.dialog.open<boolean, RentalActionData>({component: RentalActionComponent, data: {action, rental}, width: '560px'});
     if (saved) this.changed.emit();
   }

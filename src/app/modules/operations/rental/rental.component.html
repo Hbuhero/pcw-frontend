@@ -15,6 +15,7 @@
     </div>
 
     <app-data-table-pageable
+      (btnClicked)="btnClicked($event)"
       (rowClicked)="onView($event)"
       [deleteAction]="deleteAction"
       [filters]="filters"
@@ -23,6 +24,7 @@
       [searchDto]="searchDto"
       searchFilterKey="search"
       [storeEntity]="storeEntity"
+      [tableActions]="tableActions"
       [tableColumns]="tableColumns"
       [upsertAction]="upsertAction">
       <ng-template #actions let-data="data"></ng-template>

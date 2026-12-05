@@ -9,9 +9,9 @@ import {hireChain} from '../../../../shared/helpers/hire-chain.helper';
 import {darDate, pickerDate} from '../../../../shared/helpers/operational-date.helper';
 import {DialogCloseGuard} from '../../../../services/dialog.service';
 import {RentalService} from '../../../../services/rental.service';
-import {RentalPreview} from '../../../../store/entities/rental/rental.model';
+import {RentalAction, RentalPreview} from '../../../../store/entities/rental/rental.model';
 
-export type RentalAction = 'EXTEND' | 'CANCEL' | 'END' | 'RELEASE' | 'RETURN';
+export type {RentalAction} from '../../../../store/entities/rental/rental.model';
 
 export interface RentalActionData {
   action: RentalAction;

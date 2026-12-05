@@ -66,9 +66,13 @@ export class RentalService {
     const request=++this.request;
     this.loading.set(true);this.error.set(null);
     try{
-      const row=this.row(await queryRecord<RentalResponse>(this.graphql,RENTAL_DETAIL,{uid:uid}));
+      const raw=await queryRecord<RentalResponse>(this.graphql,RENTAL_DETAIL,{uid:uid});
+      const row=this.row(raw);
       if(request!==this.request)return row;
       this.save(row);
+      // The register keeps the API's shape (its mapFunction builds the columns), so an action taken from
+      // the register's row menu shows there as soon as the rental is reloaded.
+      this.store.dispatch(StoreItemActions.upsertStoreItem({entity:StoreItemEntity.rentalRegister,storeItem:{...raw,id:raw.uid}}));
       const detail:RentalDetailPreview={
         // Each machine that took over an item, paired with the one it replaced, so a chain
         // EX-01 → EX-02 → EX-03 reads in order instead of every row pointing at EX-01.
