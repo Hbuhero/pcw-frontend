@@ -17,7 +17,7 @@ export const SAVE_CUSTOMER = gql`mutation SaveCustomer($input:CustomerInput!) {
 
 /** Picker for rental and work-log forms. */
 export const CUSTOMER_CHOICES = gql`query CustomerChoices($searchDto:SearchDataDto!,$filtering:CustomerFilterInput) {
-  getCustomerPageable(searchDto:$searchDto,filters:$filtering) { status code message content { uid name phone email } page { number totalElements } }
+  getCustomerPageable(searchDto:$searchDto,filters:$filtering) { status code message content { uid name phone email } page { number numberOfPages totalElements } }
 }`;
 
 export const QUICK_CUSTOMER = gql`mutation QuickCustomer($input:CustomerInput!) {
