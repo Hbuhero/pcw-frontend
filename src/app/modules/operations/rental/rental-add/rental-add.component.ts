@@ -44,7 +44,7 @@ const money = (amount: number, currency: string) =>
 
 /**
  * Create a rental: customer and site, start (and optional planned end), the machines, operator payment
- * and notes. The machines are one paged multiselect; the panel on the right previews each one with its
+ * and notes. The machines are one paged multiselect; the summary previews each one with its
  * full-day rate and whether it is free from the start date, and the save is held back while any is not.
  * Saves through the store, so the new rental lands on top of the register.
  */
@@ -83,6 +83,10 @@ export class RentalAddComponent implements DialogCloseGuard {
   protected readonly siteName = signal('');
   private readonly paymentMode = signal<string>('THROUGH_COMPANY');
   protected readonly paymentLabel = computed(() => RENTAL_PAYMENT_OPTIONS.find((option) => option.value === this.paymentMode())?.name || '—');
+
+  /** Nothing picked or typed yet: the summary shows one line instead of a column of placeholders. */
+  protected readonly blank = computed(() =>
+    !this.customerName() && !this.siteName() && !this.startDate() && !this.plannedEndDate() && !this.equipment().length);
 
   protected readonly machines = computed<PreviewMachine[]>(() =>
     this.equipment().map((machine) => ({...machine, problem: this.problem(machine)})));
@@ -197,7 +201,7 @@ export class RentalAddComponent implements DialogCloseGuard {
         type: FieldType.date,
         label: 'Planned End Date',
         key: 'plannedEndDate',
-        hint: 'Optional and for reference only; work can still be logged after it.',
+        hint: 'Optional; for reference only.',
         validations: [NOT_BEFORE_START],
         rowClass: half,
       },
@@ -213,7 +217,7 @@ export class RentalAddComponent implements DialogCloseGuard {
         optionValue: 'uid',
         mapFunction: (machine: RentalEquipmentOption) => ({...machine, machineName: machine.name, name: `${machine.code} — ${machine.name}`}),
         dynamicPipes: [],
-        hint: 'Pick one or more machines; each shows on the right with its rate and availability.',
+        hint: 'Each machine shows in the summary with its rate and availability.',
         validations: [REQUIRED_VALIDATOR],
         rowClass: 'col-span-12',
       },

@@ -1,7 +1,10 @@
-:host { display: block; }
-.layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, .8fr); min-height: 0; }
+// Sized by the dialog, not the window: the summary sits beside the form only when the dialog has room for both.
+:host { display: block; container: rental-add / inline-size; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); min-height: 0; }
 .form-column { padding: 20px 24px 24px; min-width: 0; }
 .preview { padding: 22px; background: #f8f8f6; border-left: 1px solid var(--color-border); min-width: 0; }
+// The dialog surface scrolls; the summary stays in view beside the form while it does.
+.preview-body { position: sticky; top: 22px; }
 
 .kicker { margin: 0 0 6px; color: var(--color-text-secondary); font-size: 10px; font-weight: 700; letter-spacing: .11em; }
 .preview h3 { margin: 0 0 16px; font-size: 17px; }
@@ -23,6 +26,7 @@
 .machine-identity strong { font-size: 12px; }
 .machine-identity small { margin-top: 3px; color: var(--color-text-secondary); font-size: 11px; }
 .machine-identity em { margin-top: 4px; color: #865e0a; font-size: 11px; font-style: normal; }
+.waiting { margin: 0; color: var(--color-text-secondary); font-size: 12px; line-height: 1.5; }
 .empty { margin: 0; padding: 16px; border: 1px dashed var(--color-border); border-radius: 8px; color: var(--color-text-secondary); font-size: 12px; text-align: center; }
 
 .reference-rate { margin-top: 18px; padding: 15px; border-radius: 10px; background: #f7fcd2; }
@@ -31,10 +35,13 @@
 .reference-rate strong { margin-top: 6px; font-size: 18px; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .reference-rate p { margin: 10px 0 0; color: #525a33; font-size: 11px; line-height: 1.5; }
 
-@media (max-width: 860px) {
+// Side by side while the form keeps ~340px beside a 240px summary (its fields stack on their own below
+// 460px); only a phone-width dialog puts the summary under the form.
+@container rental-add (max-width: 599px) {
   .layout { grid-template-columns: 1fr; }
   .preview { border-left: 0; border-top: 1px solid var(--color-border); }
+  .preview-body { position: static; }
 }
-@media (max-width: 620px) {
+@container rental-add (max-width: 560px) {
   .form-column, .preview { padding: 16px; }
 }

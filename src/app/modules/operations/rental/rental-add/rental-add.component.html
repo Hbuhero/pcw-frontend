@@ -17,44 +17,52 @@
   </div>
 
   <aside class="preview" aria-labelledby="preview-title">
-    <p class="kicker">AGREEMENT AT A GLANCE</p>
-    <h3 id="preview-title">Rental summary</h3>
-    <dl class="facts">
-      <div><dt>Customer</dt><dd>{{ customerName() || 'Choose a customer' }}</dd></div>
-      <div><dt>Site</dt><dd>{{ siteName() || 'Add a site name' }}</dd></div>
-      <div><dt>Start</dt><dd>{{ date(startDate()) }}</dd></div>
-      <div><dt>Planned end</dt><dd>{{ plannedEndDate() ? date(plannedEndDate()) : 'Open-ended' }}</dd></div>
-      <div><dt>Operator payment</dt><dd>{{ paymentLabel() }}</dd></div>
-    </dl>
+    <div class="preview-body">
+      <p class="kicker">AGREEMENT AT A GLANCE</p>
+      <h3 id="preview-title">Rental summary</h3>
+      @if (blank()) {
+        <p class="waiting">Pick a customer, a start date and equipment, and the agreement builds up here with each machine's rate and availability.</p>
+      } @else {
+        <dl class="facts">
+          <div><dt>Customer</dt><dd>{{ customerName() || 'Choose a customer' }}</dd></div>
+          <div><dt>Site</dt><dd>{{ siteName() || 'Add a site name' }}</dd></div>
+          <div><dt>Start</dt><dd>{{ date(startDate()) }}</dd></div>
+          <div><dt>Planned end</dt><dd>{{ plannedEndDate() ? date(plannedEndDate()) : 'Open-ended' }}</dd></div>
+          <div><dt>Operator payment</dt><dd>{{ paymentLabel() }}</dd></div>
+        </dl>
 
-    <div class="equipment-head">
-      <h4>Equipment</h4>
-      <span>{{ checking() ? 'Checking availability…' : machines().length + (machines().length === 1 ? ' machine' : ' machines') }}</span>
-    </div>
-    @if (machines().length) {
-      <ul class="machines">
-        @for (machine of machines(); track machine.uid) {
-          <li [class.invalid]="machine.problem">
-            <span class="machine-icon" aria-hidden="true">{{ machine.code.slice(0, 2) }}</span>
-            <div class="machine-identity">
-              <strong>{{ machine.code }} · {{ machine.name }}</strong>
-              <small>Full-day rate · {{ rate(machine) }}</small>
-              @if (machine.problem) { <em>{{ machine.problem }}</em> }
-            </div>
-            <button mat-icon-button type="button" class="compact" [attr.aria-label]="'Remove ' + machine.code" matTooltip="Remove" (click)="remove(machine.uid)">
-              <mat-icon svgIcon="close"/>
-            </button>
-          </li>
+        <div class="equipment-head">
+          <h4>Equipment</h4>
+          <span>{{ checking() ? 'Checking availability…' : machines().length + (machines().length === 1 ? ' machine' : ' machines') }}</span>
+        </div>
+        @if (machines().length) {
+          <ul class="machines">
+            @for (machine of machines(); track machine.uid) {
+              <li [class.invalid]="machine.problem">
+                <span class="machine-icon" aria-hidden="true">{{ machine.code.slice(0, 2) }}</span>
+                <div class="machine-identity">
+                  <strong>{{ machine.code }} · {{ machine.name }}</strong>
+                  <small>Full-day rate · {{ rate(machine) }}</small>
+                  @if (machine.problem) { <em>{{ machine.problem }}</em> }
+                </div>
+                <button mat-icon-button type="button" class="compact" [attr.aria-label]="'Remove ' + machine.code" matTooltip="Remove" (click)="remove(machine.uid)">
+                  <mat-icon svgIcon="close"/>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">No machines picked yet.</p>
         }
-      </ul>
-    } @else {
-      <p class="empty">No machines yet. Pick them in Equipment and they appear here.</p>
-    }
 
-    <div class="reference-rate">
-      <span>Reference full-day equipment total</span>
-      <strong>{{ referenceTotal() || (machines().length ? 'Mixed or missing rates' : '—') }}</strong>
-      <p>A daily rate reference, not the rental or invoice total. Charges follow the recorded work.</p>
+        @if (machines().length) {
+          <div class="reference-rate">
+            <span>Reference full-day equipment total</span>
+            <strong>{{ referenceTotal() || 'Mixed or missing rates' }}</strong>
+            <p>A daily rate reference, not the rental or invoice total. Charges follow the recorded work.</p>
+          </div>
+        }
+      }
     </div>
   </aside>
 </div>
