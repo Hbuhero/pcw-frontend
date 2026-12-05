@@ -24,16 +24,16 @@ const notBeforeStart: ValidatorFn = control => {
  * payment and notes. Opened as a dialog; closes with the new rental's uid. Closing with a draft asks first.
  */
 @Component({
-  selector: 'pcw-rental-form',
+  selector: 'rental-add',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [...DIALOG_FORM_IMPORTS, SelectSearchComponent],
-  templateUrl: './rental-form.component.html',
-  styleUrl: './rental-form.component.scss',
+  templateUrl: './rental-add.component.html',
+  styleUrl: './rental-add.component.scss',
 })
-export class RentalFormComponent implements DialogCloseGuard {
+export class RentalAddComponent implements DialogCloseGuard {
   protected readonly repository = inject(RentalService);
-  private readonly ref = inject(MatDialogRef<RentalFormComponent, string>);
+  private readonly ref = inject(MatDialogRef<RentalAddComponent, string>);
   private readonly dialog = inject(DialogService);
   private readonly fb = inject(FormBuilder).nonNullable;
 

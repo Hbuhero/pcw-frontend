@@ -14,7 +14,7 @@ import {DialogService} from '../../../services/dialog.service';
 import {OperationError} from '../../../services/graphql-envelope';
 import {RentalService} from '../../../services/rental.service';
 import {RentalPreview} from '../../../store/entities/rental/rental.model';
-import {RentalActionsComponent} from '../rental/actions/rental-actions.component';
+import {RentalActionsComponent} from '../rental/rental-actions/rental-actions.component';
 import {darDate} from '../../../shared/helpers/operational-date.helper';
 import {
   BILLABLE, MARK_CYCLE, MONTHS, RentalChoice, SheetDraft, SheetLine, SheetUnit, Worksheet,

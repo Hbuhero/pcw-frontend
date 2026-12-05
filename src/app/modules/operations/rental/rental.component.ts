@@ -11,11 +11,11 @@ import {StoreItemActions} from '../../../store/entities/store-item/store-item.ac
 import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
 import {RENTAL_PAGE} from '../../../store/entities/rental/rental.graphql';
 import {RENTAL_STATUS_OPTIONS, RentalMapFunc, RentalPreview} from '../../../store/entities/rental/rental.model';
-import {RentalFormComponent} from './form/rental-form.component';
+import {RentalAddComponent} from './rental-add/rental-add.component';
 
 /** The rental register: headline counts over the NCC table of agreements. */
 @Component({
-  selector: 'pcw-rental-register',
+  selector: 'rental',
   standalone: true,
   imports: [SharedModule],
   templateUrl: './rental.component.html',
@@ -67,7 +67,7 @@ export class RentalComponent {
   }
 
   async onAdd(): Promise<void> {
-    const uid = await this.dialog.open<string>({component: RentalFormComponent, width: '1050px'});
+    const uid = await this.dialog.open<string>({component: RentalAddComponent, width: '1050px'});
     if (uid) void this.router.navigate([this.prefix + '/rentals', uid]);
   }
 }

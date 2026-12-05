@@ -1,14 +1,14 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
 import {FormBuilder, Validators} from '@angular/forms';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
-import {DIALOG_FORM_IMPORTS} from '../../../../../shared/material-module/form-imports';
-import {readyToSubmit} from '../../../../../shared/helpers/forms';
-import {AppValidators} from '../../../../../shared/validators/input-validators';
-import {hireChain} from '../../../../../shared/helpers/hire-chain.helper';
-import {darDate} from '../../../../../shared/helpers/operational-date.helper';
-import {DialogCloseGuard} from '../../../../../services/dialog.service';
-import {RentalPreview} from '../../../../../store/entities/rental/rental.model';
-import {RentalService} from '../../../../../services/rental.service';
+import {DIALOG_FORM_IMPORTS} from '../../../../shared/material-module/form-imports';
+import {readyToSubmit} from '../../../../shared/helpers/forms';
+import {AppValidators} from '../../../../shared/validators/input-validators';
+import {hireChain} from '../../../../shared/helpers/hire-chain.helper';
+import {darDate} from '../../../../shared/helpers/operational-date.helper';
+import {DialogCloseGuard} from '../../../../services/dialog.service';
+import {RentalPreview} from '../../../../store/entities/rental/rental.model';
+import {RentalService} from '../../../../services/rental.service';
 
 export type RentalAction = 'EXTEND' | 'CANCEL' | 'END' | 'RELEASE' | 'RETURN';
 export interface RentalActionData { action: RentalAction; rental: RentalPreview; }
@@ -19,15 +19,15 @@ const TITLES: Record<RentalAction, string> = {
 
 /** One rental action: planned end, release or return a machine, end or cancel. Closes with true once saved. */
 @Component({
-  selector: 'pcw-rental-action-dialog',
+  selector: 'rental-action',
   standalone: true,
   imports: [...DIALOG_FORM_IMPORTS],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './rental-action-dialog.component.html',
+  templateUrl: './rental-action.component.html',
 })
-export class RentalActionDialogComponent implements DialogCloseGuard {
+export class RentalActionComponent implements DialogCloseGuard {
   private readonly data = inject<RentalActionData>(MAT_DIALOG_DATA);
-  private readonly ref = inject(MatDialogRef<RentalActionDialogComponent, boolean>);
+  private readonly ref = inject(MatDialogRef<RentalActionComponent, boolean>);
   private readonly service = inject(RentalService);
 
   protected readonly action = this.data.action;

@@ -1,6 +1,6 @@
 @if(repository.loading()){<p role="status">Loading rental…</p>}
 @if(repository.error()){<p role="alert">{{repository.error()}} <button type="button" (click)="reload()">Retry</button></p>}
-<pcw-rental-actions [rental]="row() || null" (changed)="reload()"/>
+<rental-actions [rental]="row() || null" (changed)="reload()"/>
 <div class="detail-top">
   <app-back-button [link]="prefix+'/rentals'" [queryParams]="backParams"/>
   <span class="preview-pill"><span aria-hidden="true"></span>Rental agreement and operational history</span>

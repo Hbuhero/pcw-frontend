@@ -5,14 +5,14 @@ import {darDate} from '../../../../shared/helpers/operational-date.helper';
 import {AccessService} from '../../../../services/access.service';
 import {DialogService} from '../../../../services/dialog.service';
 import {RentalPreview} from '../../../../store/entities/rental/rental.model';
-import {RentalAction, RentalActionData, RentalActionDialogComponent} from './rental-action-dialog/rental-action-dialog.component';
+import {RentalAction, RentalActionData, RentalActionComponent} from '../rental-action/rental-action.component';
 
-export type {RentalAction} from './rental-action-dialog/rental-action-dialog.component';
+export type {RentalAction} from '../rental-action/rental-action.component';
 export interface RentalActionItem {action: RentalAction; label: string; tone?: 'danger';}
 
 /** The actions on an active rental, as buttons; each opens its dialog. `open()` lets a host with its own menu reuse the dialogs. */
 @Component({
-  selector: 'pcw-rental-actions',
+  selector: 'rental-actions',
   host: {'[class.dialogs-only]': '!showButtons()'},
   standalone: true,
   imports: [MatButtonModule],
@@ -46,7 +46,7 @@ export class RentalActionsComponent {
 
   async open(action: RentalAction): Promise<void> {
     const rental = this.rental(); if (!rental) return;
-    const saved = await this.dialog.open<boolean, RentalActionData>({component: RentalActionDialogComponent, data: {action, rental}, width: '560px'});
+    const saved = await this.dialog.open<boolean, RentalActionData>({component: RentalActionComponent, data: {action, rental}, width: '560px'});
     if (saved) this.changed.emit();
   }
 }
