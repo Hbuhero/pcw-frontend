@@ -1,43 +1,13 @@
-<app-modal-header [title]="title" [sub]="rental.reference" [tone]="action === 'CANCEL' ? 'rose' : 'accent'"/>
-<form #nativeForm [formGroup]="form" (ngSubmit)="submit(nativeForm)" novalidate>
-  <mat-dialog-content>
-    @if (action === 'RELEASE' || action === 'RETURN') {
-      <mat-form-field appearance="outline">
-        <mat-label>{{ action === 'RELEASE' ? 'Machine' : 'Rental item' }}</mat-label>
-        <mat-select formControlName="assignmentUid" required>
-          @for (o of action === 'RELEASE' ? releaseChoices() : returnChoices(); track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
-        </mat-select>
-        <mat-error>{{ form.controls.assignmentUid | fieldError }}</mat-error>
-      </mat-form-field>
-      <p class="field-note">
-        @if (action === 'RELEASE') {
-          The machine works its last day here and is free from the next day, e.g. to lend it to another rental. Log every day up to the last day first; a day with no work can be logged with no hours.
-        } @else {
-          The item's own machine goes back on hire from this date until the rental ends, at the same agreed rate.
-        }
-      </p>
-    }
-    @if (action === 'EXTEND') {
-      <mat-form-field appearance="outline">
-        <mat-label>Planned end date (optional)</mat-label>
-        <input matInput type="date" formControlName="date" [min]="rental.startDate || null"/>
-        <mat-hint>For reference only. The rental stays open and work can still be logged after this date. Leave empty to clear it.</mat-hint>
-      </mat-form-field>
-    } @else if (action !== 'CANCEL') {
-      <mat-form-field appearance="outline">
-        <mat-label>{{ action === 'RETURN' ? 'Back on hire from' : 'Last day on hire' }}</mat-label>
-        <input matInput type="date" formControlName="date" required/>
-        <mat-error>{{ form.controls.date | fieldError }}</mat-error>
-      </mat-form-field>
-    }
-    @if (action === 'END') { <p class="field-note">Every machine on this rental is free from the next day. Work after this date must be voided first.</p> }
-    <mat-form-field appearance="outline">
-      <mat-label>Reason</mat-label>
-      <textarea matInput formControlName="reason" rows="3" [required]="action !== 'END'"></textarea>
-      <mat-error>{{ form.controls.reason | fieldError }}</mat-error>
-    </mat-form-field>
-    @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
-  </mat-dialog-content>
-  <app-save-area [isSubmit]="true" saveText="Save" cancelText="Close" [saveColor]="action === 'CANCEL' ? 'warn' : 'primary'"
-                 [savingData]="saving()" loadingMessage=""/>
-</form>
+<app-modal-header [title]="title" [sub]="rental.reference" [tone]="action === 'CANCEL' ? 'rose' : 'accent'"></app-modal-header>
+<div class="p-4">
+  <main-dynamic-form
+    (submit)="submitForm($event)"
+    [fields]="fields"
+    [form]="form"
+    [generalErrorMessage]="serverError || ''"
+    [loading]="saveLoading"
+    [showGeneralErrorMessage]="!!serverError"
+    [showRequiredTitle]="false"
+    loadingMessage="Saving, please wait..."
+  ></main-dynamic-form>
+</div>
