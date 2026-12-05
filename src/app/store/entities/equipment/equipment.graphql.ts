@@ -15,10 +15,10 @@ export const SAVE_EQUIPMENT = gql`mutation SaveEquipment($input:EquipmentInput!)
   createUpdateEquipment(input:$input) { ${responseField} data { ${EQUIPMENT_FIELDS} } }
 }`;
 
-/** Picker for rental and work-log forms. */
+/** Picker for rental, work-log and operator forms. */
 export const EQUIPMENT_CHOICE_FIELDS = `uid code name dailyRate currency active`;
 export const EQUIPMENT_CHOICE_PAGE = gql`query EquipmentChoicePage($searchDto:SearchDataDto!,$filtering:EquipmentFilterInput) {
-  getEquipmentPageable(searchDto:$searchDto,filters:$filtering) { status code message content { ${EQUIPMENT_CHOICE_FIELDS} } page { number totalElements } }
+  getEquipmentPageable(searchDto:$searchDto,filters:$filtering) { status code message content { ${EQUIPMENT_CHOICE_FIELDS} } page { number numberOfPages totalElements } }
 }`;
 export const EQUIPMENT_CHOICE = gql`query EquipmentChoice($uid:UUID!) {
   getEquipment(uid:$uid) { status code message data { ${EQUIPMENT_CHOICE_FIELDS} } }

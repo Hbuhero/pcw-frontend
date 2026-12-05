@@ -263,6 +263,10 @@ export interface BaseConfig {
   dropSpecialCharacters?: boolean;
   /** Show and hand the form the value in capitals, whatever case was typed. */
   uppercase?: boolean;
+  /** paginatedselect: the query's filter that receives the search box (default 'search'). */
+  searchFilterKey?: string;
+  /** paginatedselect: options for the values already selected (e.g. an operator's equipment), pinned without a lookup. */
+  initialOptions?: any[];
   inputPrefix?: string;
   rows?: number;
 
@@ -330,10 +334,13 @@ interface QuestionGroupDropDown extends BaseConfig {
 interface QuestionPaginatedDropdown extends BaseConfig {
   type: FieldType.paginatedselect;
   key: string;
-  searchFields: string[];
+  /** Only for the "choose from a table" dialog; the select searches through `searchFilterKey`. */
+  searchFields?: string[];
   sortField: string;
+  /** A pageable query taking `$searchDto: SearchDataDto!` and `$filtering`. */
   query: any;
-  optionName: string;
+  /** Comma-separated paths joined into the label; or leave it out and set `name` in `mapFunction`. */
+  optionName?: string;
   optionValue: string;
 }
 

@@ -1,14 +1,4 @@
-@if (loading) {
-  <div class="ea-field" @fadeIn>
-    @if (field?.label) { <span class="ea-field-label">{{ field.label }}</span> }
-    <span class="ea-field-box disabled">
-      <span class="ea-field-text loading">Loading options…</span>
-      <span class="spin" aria-label="Loading"></span>
-    </span>
-  </div>
-}
-@if (!loading) {
-  <div class="ea-field" @fadeIn [formGroup]="group">
+<div class="ea-field" @fadeIn [formGroup]="group">
     @if (field?.label) {
       <span class="ea-field-label">{{ field.label }}@if (required && !field?.hideRequiredMarker) {<span class="req"> *</span>}</span>
     }
@@ -16,6 +6,7 @@
       @if (field?.icon) { <mat-icon [svgIcon]="field.icon" style="width:14px;height:14px;color:var(--text-4)"/> }
       <mat-select #paginatedSelector (openedChange)="openedChange($event)"
                   gInfiniteScroll
+                  [complete]="!hasMore"
                   (infiniteScroll)="getNextPage()"
                   [required]="required"
                   [placeholder]="field?.placeholder || 'Select'"
@@ -25,30 +16,17 @@
                   panelClass="ea-select-panel">
         @if (!showTable) {
           <mat-option class="search-option">
-            @if (!field.multiple) {
-              <app-select-search [formControl]="searchCtrl"
-                                 [disableScrollToActiveOnOptionsChanged]="true"
-                                 [noEntriesFoundLabel]="noEntriesFoundLabel"
-                                 [searching]="searching"
-                                 [hideClearSearchButton]="true"></app-select-search>
-            }
-            @if (field.multiple) {
-              <app-select-search [formControl]="searchCtrl"
-                                 [noEntriesFoundLabel]="noEntriesFoundLabel"
-                                 [showToggleAllCheckbox]="true"
-                                 [disableScrollToActiveOnOptionsChanged]="true"
-                                 [toggleAllCheckboxIndeterminate]="field.key!=null && (group.controls[field.key]?.value || selected || []).length > 0 && (group.controls[field.key]?.value || selected || []).length < options.length"
-                                 [toggleAllCheckboxChecked]="field.key!=null && (group.controls[field.key]?.value || selected || []).length === (options || []).length"
-                                 (toggleAll)="toggleSelectAll($event)"
-                                 [searching]="searching"
-                                 [hideClearSearchButton]="true"></app-select-search>
-            }
+            <app-select-search [formControl]="searchCtrl"
+                               [disableScrollToActiveOnOptionsChanged]="true"
+                               [noEntriesFoundLabel]="noEntriesFoundLabel"
+                               [searching]="searching"
+                               [hideClearSearchButton]="true"></app-select-search>
           </mat-option>
           @if (!field?.multiple) {
             <mat-option class="clear-option">Clear selection</mat-option>
           }
           @if (!field.removeUnderscore) {
-            @for (item of options | disableDuplicate:field.duplicateCheckKey | search: (field.filterKey || ''): filterVal; track item) {
+            @for (item of options; track item.optionValue) {
               <mat-option [value]="item.optionValue" [disabled]="item.disabled" [class.danger]="item.danger">
                 {{ item.name | dynamicPipes: (field.dynamicPipes || []) }}
               </mat-option>
@@ -57,11 +35,6 @@
               <mat-option [value]="'Other'">Other</mat-option>
             }
           }
-        }
-        @if (field.multiple) {
-          <div class="done">
-            <button mat-flat-button type="button" class="compact" (click)="paginatedSelector.close()">Done</button>
-          </div>
         }
       </mat-select>
       @if (searching) { <span class="spin" aria-label="Searching"></span> }
@@ -73,4 +46,3 @@
       <span class="ea-field-note" [class.error]="!!(field | fieldError: group)">{{ (field | fieldError: group) || field.hint }}</span>
     }
   </div>
-}

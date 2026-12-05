@@ -25,13 +25,3 @@
 .hideOption {
   display: none !important;
 }
-
-.done {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  justify-content: flex-end;
-  padding: 8px;
-  background: var(--drawer);
-  border-top: 1px solid var(--rule);
-}

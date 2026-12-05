@@ -1,15 +1,11 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { FormGroup, Validators } from '@angular/forms';
+import { FormGroup } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { Store } from '@ngrx/store';
-import { from, Observable, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
 import { SharedModule } from '../../../../shared/shared.module';
 import { DynamicFormService } from '../../../../shared/components/dynamic-forms-components/dynamic-form.service';
-import { FieldConfig, FieldType, Option } from '../../../../shared/components/dynamic-forms-components/field.interface';
+import { FieldConfig, FieldType } from '../../../../shared/components/dynamic-forms-components/field.interface';
 import { AccessService } from '../../../../services/access.service';
-import { GraphqlService } from '../../../../services/graphql.service';
-import { queryPage } from '../../../../services/graphql-envelope';
 import { AppState } from '../../../../store';
 import { StoreItemActions } from '../../../../store/entities/store-item/store-item.actions';
 import { StoreItemEntity } from '../../../../store/entities/store-item/store-item.model';
@@ -26,6 +22,10 @@ export interface OperatorAddDialogData {
 
 type OperatorFormValue = Omit<OperatorInput, 'uid' | 'active'>;
 
+/** "EX-01 — Excavator", marked when the machine has since been deactivated. */
+const equipmentLabel = (equipment: Pick<OperatorEquipment, 'code' | 'name' | 'active'>) =>
+  `${equipment.code} — ${equipment.name}${equipment.active === false ? ' (inactive)' : ''}`;
+
 @Component({
   selector: 'operator-add',
   standalone: true,
@@ -35,7 +35,6 @@ type OperatorFormValue = Omit<OperatorInput, 'uid' | 'active'>;
 export class OperatorAddComponent implements OnInit {
   private readonly dialogRef = inject(MatDialogRef<OperatorAddComponent>);
   private readonly dynamicFormService = inject(DynamicFormService);
-  private readonly graphql = inject(GraphqlService);
   private readonly access = inject(AccessService);
   private readonly store: Store<AppState> = inject(Store<AppState>);
   private readonly data: OperatorAddDialogData = inject(MAT_DIALOG_DATA);
@@ -85,21 +84,6 @@ export class OperatorAddComponent implements OnInit {
     this.dialogRef.close();
   }
 
-  /** Active equipment, plus any the operator already has that has since been deactivated (so it isn't dropped). */
-  private equipmentOptions(): Observable<Option[]> {
-    const label = (equipment: Pick<OperatorEquipment, 'code' | 'name' | 'active'>) =>
-      `${equipment.code} — ${equipment.name}${equipment.active ? '' : ' (inactive)'}`;
-    const current = this.data.operator?.equipments ?? [];
-    return from(queryPage<OperatorEquipment>(this.graphql, EQUIPMENT_CHOICE_PAGE, { size: 100, sortBy: 'code' })).pipe(
-      map(({ items }) => {
-        const rows = new Map(items.map((equipment) => [equipment.uid, equipment]));
-        current.forEach((equipment) => rows.set(equipment.uid, rows.get(equipment.uid) ?? equipment));
-        return [...rows.values()].map((equipment) => ({ value: equipment.uid, name: label(equipment) }));
-      }),
-      catchError(() => of(current.map((equipment) => ({ value: equipment.uid, name: label(equipment) })))),
-    );
-  }
-
   private formFields(): FieldConfig[] {
     const half = 'col-span-12 md:col-span-6';
     return [
@@ -111,11 +95,19 @@ export class OperatorAddComponent implements OnInit {
       { type: FieldType.input, inputType: 'tel', inputPrefix: '+255', mask: '000000000', label: 'Next of Kin Phone', key: 'nextOfKinPhone', validations: [REQUIRED_VALIDATOR], rowClass: half },
       ...(this.canPickEquipment
         ? [{
-          type: FieldType.select,
+          // Pages active equipment from the server and searches it; the operator's current machines
+          // (deactivated ones too, which the list no longer returns) are pinned so an edit keeps them.
+          type: FieldType.paginatedselect,
           label: 'Equipment They Can Operate',
           key: 'equipmentUids',
           multiple: true,
-          options: this.equipmentOptions(),
+          query: EQUIPMENT_CHOICE_PAGE,
+          pageSize: 10,
+          sortField: 'code',
+          optionValue: 'uid',
+          mapFunction: (equipment: OperatorEquipment) => ({ ...equipment, name: equipmentLabel(equipment) }),
+          initialOptions: this.data.operator?.equipments ?? [],
+          dynamicPipes: [],
           rowClass: 'col-span-12',
         } as FieldConfig]
         : []),

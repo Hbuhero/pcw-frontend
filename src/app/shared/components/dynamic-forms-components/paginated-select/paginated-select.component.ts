@@ -1,81 +1,80 @@
 import {LoggingService} from '../../../../services/logging.service';
-import {
-  AfterViewInit,
-  Component,
-  EventEmitter,
-  forwardRef,
-  Input,
-  OnChanges,
-  OnDestroy,
-  OnInit,
-  Output
-} from '@angular/core';
+import {Component, EventEmitter, forwardRef, Input, OnChanges, OnDestroy, OnInit, Output} from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR, UntypedFormControl, UntypedFormGroup} from '@angular/forms';
-import {lastValueFrom, merge, of, Subject} from 'rxjs';
-import {
-  catchError,
-  debounceTime,
-  distinctUntilChanged,
-  filter,
-  first,
-  map,
-  mapTo,
-  mergeMap,
-  startWith,
-  takeUntil,
-  tap
-} from 'rxjs/operators';
+import {Observable, of, Subject} from 'rxjs';
+import {catchError, debounceTime, distinctUntilChanged, map, switchMap, takeUntil, tap} from 'rxjs/operators';
 import {FieldConfig} from '../field.interface';
 import {MatDialog} from '@angular/material/dialog';
 import {PaginatedSelectTableComponent} from './paginated-select-table/paginated-select-table.component';
-import {NotificationService} from "../../../../services/notification.service";
-import {FieldRequestInput} from "../../paginated-table/paginated-data-table/field-request-input.model";
-import {GraphqlService} from "../../../../services/graphql.service";
-import {SettingsService} from "../../../../services/settings.service";
-import {fadeIn} from "../../../animations/router-animation";
-import {BaseResponse} from "../../../interfaces/global-interfaces";
+import {NotificationService} from '../../../../services/notification.service';
+import {FieldRequestInput} from '../../paginated-table/paginated-data-table/field-request-input.model';
+import {GraphqlService} from '../../../../services/graphql.service';
+import {SettingsService} from '../../../../services/settings.service';
+import {fadeIn} from '../../../animations/router-animation';
 
+/** One page request: the search term ('' for the normal list) and the 1-based page. */
+interface PageLoad {
+  term: string;
+  page: number;
+}
+
+/** The PCW page envelope (`Page.build_response`): `{status, code, message, content, page}`. */
+interface PageEnvelope {
+  status?: boolean;
+  content?: any[];
+  page?: {number?: number; numberOfPages?: number};
+}
+
+/**
+ * A select that pages its options from the server, for registers too large to load whole.
+ *
+ * - Opening shows the query's first page (`pageSize`, sorted by `sortField`); scrolling loads the next.
+ * - Typing re-runs the same query with `filtering[searchFilterKey]` (default `search`); the results
+ *   replace the list, they are not mixed into it. Clearing the search loads the normal list again.
+ * - Selected options are pinned at the top whatever the list shows, so a choice made from one search is
+ *   never dropped by the next. Seed them with `initialOptions` when editing (e.g. an operator's equipment).
+ */
 @Component({
-    selector: 'app-paginated-select',
-    templateUrl: './paginated-select.component.html',
-    styleUrls: ['./paginated-select.component.scss'],
-    providers: [
-        {
-            provide: NG_VALUE_ACCESSOR,
-            useExisting: forwardRef(() => PaginatedSelectComponent),
-            multi: true
-        }
-    ],
-    animations: [fadeIn],
-    standalone: false
+  selector: 'app-paginated-select',
+  templateUrl: './paginated-select.component.html',
+  styleUrls: ['./paginated-select.component.scss'],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => PaginatedSelectComponent),
+      multi: true
+    }
+  ],
+  animations: [fadeIn],
+  standalone: false
 })
-export class PaginatedSelectComponent implements OnInit, OnDestroy, AfterViewInit, OnChanges, ControlValueAccessor {
+export class PaginatedSelectComponent implements OnInit, OnDestroy, OnChanges, ControlValueAccessor {
 
   @Input() field: FieldConfig;
   @Input() group: UntypedFormGroup = new UntypedFormGroup({});
   @Input() disabled = false;
   @Output() fieldValue = new EventEmitter();
-  @Output() allField = new EventEmitter();
   required = false;
-  filterVal: any;
   noEntriesFoundLabel = 'No entry matches';
+  /** Selected options first, then the current list without them. */
   options: any[] = [];
-  page = 1;
-  /* indicate search operation is in progress */
-  public searching = false;
+  /* indicate a page request is in progress */
+  searching = false;
   /* control for the search input value */
-  searchCtrl: UntypedFormControl = new UntypedFormControl();
-  totalPages = 0;
-  loading = false;
+  searchCtrl: UntypedFormControl = new UntypedFormControl('');
+  /** True while more pages of the current list remain; drives infinite scroll. */
+  hasMore = false;
   selected: any;
   showTable = false;
-  allOptions: any[] = [];
-  searchOptions: any[] = [];
-  scrolling = false;
-  fieldKey: string;
-  private incrementPageSize$: Subject<void> = new Subject<void>();
-  private resetPageSize$: Subject<void> = new Subject<void>();
-  private destroy$: Subject<void> = new Subject<void>();
+
+  /** The current list: the normal list or the search results, page by page. */
+  private results: any[] = [];
+  /** Options for the selected values, by value: what keeps them listed when the results change. */
+  private readonly selectedOptions = new Map<string, any>();
+  private term = '';
+  private page = 1;
+  private readonly load$ = new Subject<PageLoad>();
+  private readonly destroy$ = new Subject<void>();
 
   constructor(
     public dialog: MatDialog,
@@ -90,302 +89,76 @@ export class PaginatedSelectComponent implements OnInit, OnDestroy, AfterViewIni
   onTouched: any = () => {
   }
 
-
   ngOnInit() {
     try {
       this.setDefault();
       this.checkRequiredFields(this.field, 'field');
-      this.checkFormData();
       if (this.field?.key) {
-        this.group.addControl(this.field?.key, new UntypedFormControl('', []));
-        this.required = (this.group?.get(this.field?.key)?.errors !== null && this.group?.get(this.field?.key)?.errors?.['required']) || false;
-        this.filterVal = (this.group?.get(this.field?.filterValueKey || '')?.value) || this.selected;
+        if (!this.group.contains(this.field.key)) this.group.addControl(this.field.key, new UntypedFormControl('', []));
+        this.required = !!this.group.get(this.field.key)?.errors?.['required'];
       }
+      (this.field?.initialOptions || []).map(item => this.toOption(item))
+        .forEach(option => this.selectedOptions.set(option.optionValue, option));
+      this.rebuild(); // show the current selection before the first page arrives
+
+      // switchMap: a newer search (or the cleared one) cancels a response still on its way.
+      this.load$.pipe(
+        tap(() => this.searching = true),
+        switchMap(load => this.fetch(load).pipe(map(envelope => ({load, envelope})))),
+        takeUntil(this.destroy$),
+      ).subscribe(({load, envelope}) => {
+        this.searching = false;
+        this.applyPage(load, envelope);
+      });
+
+      this.searchCtrl.valueChanges.pipe(
+        map(value => String(value ?? '').trim()),
+        debounceTime(300),
+        distinctUntilChanged(),
+        takeUntil(this.destroy$),
+      ).subscribe(term => this.load$.next({term, page: 1}));
+
+      this.load$.next({term: '', page: 1});
     } catch (error) {
       LoggingService.error(error);
     }
   }
 
-
   ngOnChanges(): void {
     this.setDefault();
     if (this.field.key) {
       this.checkRequiredFields(this.field, 'field');
-      this.allOptions = this.field?.preventConcat ? [] : this.allOptions;
-      this.options = this.field?.preventConcat ? [] : this.options;
-      if (this.field.fetchPolicy === 'cache-first') {
-        this.resetPageSize$.next();
-      }
       if (this.disabled) {
         this.group.controls[this.field.key]?.disable();
       } else {
         this.group.controls[this.field.key]?.enable();
       }
     }
-
   }
 
-  ngAfterViewInit(): void {
-    this.searchCtrl.valueChanges.pipe(
-      filter(search => !!search),
-      tap(() => this.searching = true),
-      takeUntil(this.destroy$),
-      debounceTime(300),
-      distinctUntilChanged(),
-      mergeMap(() => this.getDataFromServer()),
-      tap(() => this.searching = false),
-      takeUntil(this.destroy$)
-    ).subscribe(res => {
-      this.generateOptions(res);
-    });
-    setTimeout(() => {
-      merge(this.incrementPageSize$.pipe(mapTo(true)),
-        this.resetPageSize$.pipe(mapTo(false))).pipe(
-        startWith(false),
-        tap(scrolling => {
-          if (scrolling) {
-            this.searching = true;
-          } else {
-            this.loading = true;
-            // this.cdr.detectChanges();
-          }
-        }),
-        mergeMap((doIncrement) => this.getDataFromServer(doIncrement)),
-        tap(() => {
-          this.loading = false;
-          this.searching = false;
-        }),
-        takeUntil(this.destroy$),
-      ).subscribe((res: any) => {
-        this.generateOptions(res);
-      });
-    }, 0);
-
-  }
-
-  /** Get filtered options by the initial value */
-  checkFormData() {
-    this.getInitialData();
-    lastValueFrom(this.group.valueChanges.pipe(first(i => !!i[this.field.key]), map((g) => {
-      if (g[this.field.key]) {
-        this.getInitialData(g[this.field.key]);
-      }
-    }))).then();
-  }
-
-  getInitialData(initVal?: any) {
-    const control = this.group?.controls[this.field?.key as string];
-    const initValue = control?.value || this.selected || initVal;
-    if (initValue) {
-      if (this.settings.isArray(initValue)) {
-        const customFields: any[] = [];
-        const initialElement: any[] = [];
-        initValue.forEach(value => {
-          // customFields.push(value + '');
-          customFields.push({
-            fieldName: this.field?.optionValue,
-            isSearchable: true,
-            isSortable: false,
-            operation: 'EQ',
-            searchValue: value + ''
-          });
-          initialElement.push(value + '');
-
-          this.getInitialDataFromServer([
-            {
-              fieldName: this.field?.optionValue,
-              isSearchable: true,
-              isSortable: false,
-              operation: 'EQ',
-              searchValue: value + ''
-            }
-          ]);
-        });
-        control?.setValue(initialElement);
-      } else {
-
-
-        control?.setValue(initValue + '');
-        this.getInitialDataFromServer([{
-          fieldName: this.field?.optionValue,
-          isSearchable: true,
-          isSortable: false,
-          operation: 'EQ',
-          searchValue: initValue + ''
-        }]);
-      }
-
-
-    }
-  }
-
-  toObject(arr, item) {
-    const arrLength = arr.length;
-    if (arrLength == 1) {
-      return item[arr[0]];
-    }
-    if (arrLength == 2) {
-      return item[arr[0]][arr[1]];
-    }
-    if (arrLength == 3) {
-      return item[arr[0]][arr[1]][arr[2]];
-    }
-  }
-
-  /** Modifying response to match matselect options */
-  getData(res: BaseResponse<any[]>) {
-    const data = this.field.mapFunction ? (res?.data || []).map(this.field.mapFunction) : (res?.data || []);
-    return (data || []).filter(item => item).map(item => ({
-      ...item,
-      name: this.field?.optionName?.split(',')?.map(name => name.includes('.') ? this.toObject(name.split('.'), item) : (!!item ? item[name] : ''))?.join(' - ') || item['name'],
-      optionValue: item?.value ?? item[this.field?.optionValue || ''] + ''
-    }));
-
-  }
-
-  /** Generating Options while scrolling and searching */
-  generateOptions(res: BaseResponse<any[]>) {
-    if (res?.response?.status) {
-      const optionValue = this.field?.optionValue || '';
-      this.totalPages = res?.page?.numberOfPages + 1;
-      const modifiedOptions = this.getData(res);
-      const arr: any[] = this.allOptions.map(opt => opt[optionValue]);
-      this.allOptions = this.allOptions.concat(modifiedOptions.filter((item: any) => arr.indexOf(item[optionValue]) === -1));
-      if (this.searchCtrl?.value) {
-        if (this.scrolling) {
-          const arrSearch: any[] = this.searchOptions.map(opt => opt[optionValue]);
-          this.searchOptions = this.searchOptions.concat(modifiedOptions.filter((item: any) => arrSearch.indexOf(item[optionValue]) === -1));
-          this.options = this.searchOptions;
-        } else {
-          this.searchOptions = modifiedOptions;
-          this.options = modifiedOptions;
-        }
-      } else {
-        this.options = this.allOptions;
-      }
-
-      this.options = this.settings.sortArray(this.options, 'optionValue', 'ASC');
-    } else {
-      // this.notificationService.errorMessage(res?.response?.message)
-    }
-  }
-
-  /** Getting data from server with specified filters */
-  getDataFromServer(doIncrement = false) {
-    this.scrolling = doIncrement;
-    this.page = doIncrement ? this.page + 1 : 1;
-    if (this.page === 1 || this.totalPages > this.page) {
-      let filtering: { [key: string]: any } = {
-        pageNumber: this.page ?? 0,
-        itemsPerPage: this.field?.pageSize ?? 0,
-        searchTerm: this.searchCtrl?.value || null,
-        ...this.field?.additionalVariables
-      };
-      return this.graphService.queryObservable(
-        {
-          query: this.field?.query,
-          variables: {filtering},
-        },
-        this.field?.fetchPolicy
-      ).pipe(map(({data, errors}: any) => {
-        if (errors) {
-          LoggingService.error(errors);
-          this.notificationService.errorMessage(errors[0]?.message);
-        }
-        return data ? Object.values(data)[0] : errors
-      }), catchError(error => {
-        this.loading = false;
-        this.searching = false;
-        LoggingService.error(error);
-        this.notificationService.errorMessage(error.message || error[0].message);
-        return of([]);
-      }));
-      /* if (this.field.customVariables && Object.keys(this.field.customVariables).length > 0) {
-         const newParam = this.field.customVariables;
-         return this.graphService.queryObservable(
-           {
-             query: this.field?.query,
-             variables: {inputFilter, ...newParam}
-           },
-           this.field?.fetchPolicy)
-           .pipe(map(({data, errors}: any) => {
-             if (errors) {
-               LoggingService.error(errors);
-               // this.notificationService.errorMessage(errors[0]?.message);
-             }
-             return data ? Object.values(data)[0] : errors
-           }), catchError(error => {
-             LoggingService.error(error);
-             this.notificationService.errorMessage(error.message || error[0].message);
-             return of([]);
-           }));
-       } else {
-         return this.graphService.queryObservable(
-           {
-             query: this.field?.query,
-             variables: {input: inputFilter}
-           },
-           this.field?.fetchPolicy
-         ).pipe(map(({data, errors}: any) => {
-           if (errors) {
-             LoggingService.error(errors);
-             this.notificationService.errorMessage(errors[0]?.message);
-           }
-           return data ? Object.values(data)[0] : errors
-         }), catchError(error => {
-           this.loading = false;
-           this.searching = false;
-           LoggingService.error(error);
-           this.notificationService.errorMessage(error.message || error[0].message);
-           return of([]);
-         }));
-       }*/
-
-    }
-
-    return of([]);
-  }
-
-  /**
-   * Load the next page
-   */
+  /** Load the next page of the current list (normal or search). */
   getNextPage(): void {
-    if (!this.searching) {
-      this.incrementPageSize$.next();
+    if (!this.searching && this.hasMore) {
+      this.load$.next({term: this.term, page: this.page + 1});
     }
   }
 
-  /** Generating and emitting modified value */
+  /** Remember the options behind the selection, then emit the change. */
   fieldChange(event: any) {
-    let object: any;
     this.settingValue(event.value);
-    if (this.field.multiple) {
-      object = this.allOptions?.filter(element => event.value.indexOf(element.optionValue) > -1) || null;
-    } else {
-      object = this.allOptions?.find(element => element.optionValue + '' === event.value + '') || null;
-    }
-    this.fieldValue.emit({value: event.value, field: this.field, object});
+    const values = this.selectedValues();
+    const known = new Map([...this.selectedOptions, ...this.options.map(option => [option.optionValue, option] as [string, any])]);
+    this.selectedOptions.clear();
+    values.forEach(value => known.has(value) && this.selectedOptions.set(value, known.get(value)));
+    const objects = values.map(value => this.selectedOptions.get(value)).filter(Boolean);
+    this.fieldValue.emit({value: event.value, field: this.field, object: this.field.multiple ? objects : objects[0] ?? null});
   }
 
-  toggleSelectAll(selectAllValue: boolean) {
-    const key = this.field?.key as string;
-    if (selectAllValue) {
-      const values = this.options.map(option => option.optionValue);
-      if (this.group) {
-        this.group?.controls[key]?.setValue(values);
-      }
-      this.selected = values;
-      this.allField.emit({values: values, field: this.field, objects: this.options});
-
-    } else {
-      this.selected = [];
-      if (this.group) {
-        this.group?.controls[key]?.patchValue(null);
-      }
-      this.allField.emit({values: null, field: this.field, objects: []});
-
+  openedChange(opened: boolean) {
+    // Pin what was just picked once the panel closes; doing it per click would make options jump.
+    if (!opened) {
+      this.rebuild();
     }
-
   }
 
   queryFields(): FieldRequestInput[] {
@@ -417,14 +190,6 @@ export class PaginatedSelectComponent implements OnInit, OnDestroy, AfterViewIni
     return fields;
   }
 
-  openedChange(opened) {
-    if (opened) {
-      this.resetPageSize$.next();
-    } else {
-      this.options = this.allOptions;
-    }
-  }
-
   setDefault() {
     /** Defining Default Values */
     this.field = {
@@ -434,7 +199,6 @@ export class PaginatedSelectComponent implements OnInit, OnDestroy, AfterViewIni
       key: this.field?.key || 'id',
       placeholder: this.field?.placeholder || this.field?.label || '',
       multiple: this.field?.multiple || false,
-      filterKey: this.field?.filterKey || '',
       dynamicPipes: this.field?.dynamicPipes || [{pipe: 'defaultCase'}, {
         pipe: 'replace',
         firstArgs: '_',
@@ -442,14 +206,14 @@ export class PaginatedSelectComponent implements OnInit, OnDestroy, AfterViewIni
       }],
       hint: this.field?.hint || '',
       validations: this.field?.validations || [],
-      preventConcat: this.field?.preventConcat || false,
       pageSize: this.field?.pageSize || 10,
       value: this.settings.isNullOrUndefined(this.field?.value) ? null : this.field?.value,
       mustHaveFilters: this.field.mustHaveFilters || [],
       optionValue: this.field.optionValue || 'id',
       optionName: this.field.optionName || '',
-      fetchPolicy: this.field.fetchPolicy || 'cache-first',
-      searchFields: this.field.searchFields || []
+      fetchPolicy: this.field.fetchPolicy || 'network-only',
+      searchFields: this.field.searchFields || [],
+      searchFilterKey: this.field.searchFilterKey || 'search',
     };
   }
 
@@ -460,8 +224,7 @@ export class PaginatedSelectComponent implements OnInit, OnDestroy, AfterViewIni
 
   writeValue(value: any): void {
     this.selected = value;
-    this.checkFormData();
-    this.fieldChange({value});
+    this.rebuild();
   }
 
   registerOnChange(onChange: any): void {
@@ -512,37 +275,102 @@ export class PaginatedSelectComponent implements OnInit, OnDestroy, AfterViewIni
         }
       });
 
-      // const sub = dialogRef.componentInstance.onSelectData.subscribe((data: any) => {
-      //   // do something
-      //
-      // });
       dialogRef.afterClosed().pipe(takeUntil(this.destroy$)).subscribe((result: any) => {
         this.showTable = false;
         if (result) {
-          const numberOfPages = this.totalPages - 1;
-          this.generateOptions({
-            data: this.field.multiple ? result : [result],
-            page: {numberOfPages}
-          });
-          this.selected = this.field.multiple ? result?.map((item: any) => item[this.field.optionValue || ''] + '') : result[this.field.optionValue || ''] + '';
+          const picked = (this.field.multiple ? result : [result]).map((item: any) => this.toOption(item));
+          picked.forEach((option: any) => this.selectedOptions.set(option.optionValue, option));
+          this.selected = this.field.multiple ? picked.map((option: any) => option.optionValue) : picked[0]?.optionValue;
           this.group.controls[this.field.key as string].patchValue(this.selected);
           this.fieldChange({value: this.selected});
+          this.rebuild();
         }
       });
     }
-
-
   }
 
-  /** Get initial options from server using specified fields and generate options */
-  private getInitialDataFromServer(customFields: any) {
-    this.loading = true;
-    this.getDataFromServer(false)
-      .pipe(takeUntil(this.destroy$),
-        tap(() => this.loading = false))
-      .subscribe((res: any) => {
-        this.generateOptions(res);
-      });
+  /** One page of the field's query: `searchDto` for paging and order, `filtering` for the search. */
+  private fetch({term, page}: PageLoad): Observable<PageEnvelope | null> {
+    const filtering = {
+      ...(this.field.additionalVariables || {}),
+      ...(term ? {[this.field.searchFilterKey as string]: term} : {}),
+    };
+    const pageableParam = {
+      pageNumber: page,
+      itemsPerPage: this.field.pageSize,
+      sortBy: this.field.sortField || 'id',
+      sortDirection: this.field.sortField ? 'ASC' : 'DESC',
+    };
+    return this.graphService.queryObservable(
+      {query: this.field.query, variables: {searchDto: {pageableParam}, filtering}},
+      this.field.fetchPolicy,
+    ).pipe(
+      map(({data, errors}: any) => {
+        if (errors) {
+          LoggingService.error(errors);
+          this.notificationService.errorMessage(errors[0]?.message);
+        }
+        return data ? Object.values(data)[0] as PageEnvelope : null;
+      }),
+      catchError(error => {
+        LoggingService.error(error);
+        this.notificationService.errorMessage(error?.message || error?.[0]?.message);
+        return of(null);
+      }),
+    );
   }
 
+  /** Page 1 replaces the list (a new search, or the normal list again); later pages extend it. */
+  private applyPage(load: PageLoad, envelope: PageEnvelope | null) {
+    if (!envelope?.status) {
+      return;
+    }
+    const rows = (envelope.content || []).filter(Boolean).map(item => this.toOption(item));
+    if (load.page === 1) {
+      this.results = rows;
+    } else {
+      const seen = new Set(this.results.map(option => option.optionValue));
+      this.results = this.results.concat(rows.filter(option => !seen.has(option.optionValue)));
+    }
+    this.term = load.term;
+    this.page = load.page;
+    this.hasMore = (envelope.page?.number ?? load.page) < (envelope.page?.numberOfPages ?? 0);
+    // A selected option met again in the results takes its fresh label.
+    rows.filter(option => this.selectedOptions.has(option.optionValue))
+      .forEach(option => this.selectedOptions.set(option.optionValue, option));
+    this.rebuild();
+  }
+
+  /** Selected options pinned on top, then the current list without them. */
+  private rebuild() {
+    const values = this.selectedValues();
+    const chosen = new Set(values);
+    // A value with no known option still needs a mat-option, or mat-select drops it on the next change.
+    const pinned = values.map(value => this.selectedOptions.get(value) ?? {optionValue: value, name: value});
+    this.options = [...pinned, ...this.results.filter(option => !chosen.has(option.optionValue))];
+  }
+
+  private selectedValues(): string[] {
+    const value = this.field?.key ? this.group?.get(this.field.key)?.value : this.selected;
+    const values = Array.isArray(value) ? value : value === null || value === undefined || value === '' ? [] : [value];
+    return values.map(item => item + '');
+  }
+
+  private toObject(arr: string[], item: any) {
+    return arr.reduce((value, key) => value?.[key], item);
+  }
+
+  /** A server row as a mat-option: `mapFunction` first, then `optionName` (comma-joined paths) and `optionValue`. */
+  private toOption(row: any) {
+    const item = this.field.mapFunction ? this.field.mapFunction(row) : row;
+    const name = this.field?.optionName
+      ?.split(',')
+      ?.map(path => path.includes('.') ? this.toObject(path.split('.'), item) : item?.[path])
+      ?.join(' - ');
+    return {
+      ...item,
+      name: name || item?.name,
+      optionValue: (item?.value ?? item?.[this.field?.optionValue || '']) + '',
+    };
+  }
 }
