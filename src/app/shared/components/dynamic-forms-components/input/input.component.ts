@@ -42,6 +42,9 @@ import { FieldConfig, FieldType } from '../field.interface';
               (input)="fieldChange($event)"
               [formControlName]="field.key || null"
               [mask]="field?.mask"
+              [dropSpecialCharacters]="field?.dropSpecialCharacters ?? true"
+              [outputTransformFn]="field?.uppercase ? toUpperCase : unchanged"
+              [style.text-transform]="field?.uppercase ? 'uppercase' : null"
               [maxLength]="field.maxLength || 10000"
               [placeholder]="field.placeholder || ''"
               [readonly]="field.readonly"
@@ -72,6 +75,9 @@ export class InputComponent implements OnInit, ControlValueAccessor, OnChanges {
   disabled = false;
   onChange: any = () => { };
   onTouched: any = () => { };
+  // ngx-mask calls its output transform on every change, so it is always a function, never null.
+  protected readonly toUpperCase = (value: unknown) => (typeof value === 'string' ? value.toUpperCase() : value);
+  protected readonly unchanged = (value: unknown) => value;
 
   settingValue($event: any): void {
     this.value = $event;

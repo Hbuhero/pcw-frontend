@@ -259,6 +259,10 @@ export interface BaseConfig {
   useMatNameAsIcon?: boolean;
   showInputMask?: boolean;
   mask?: string;
+  /** Keep the mask's own characters (e.g. the hyphens of 000-000-000) in the value; ngx-mask drops them by default. */
+  dropSpecialCharacters?: boolean;
+  /** Show and hand the form the value in capitals, whatever case was typed. */
+  uppercase?: boolean;
   inputPrefix?: string;
   rows?: number;
 
