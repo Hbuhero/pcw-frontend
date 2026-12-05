@@ -49,6 +49,8 @@
 .account-menu .menu-note { margin: 8px 16px; font-size: 12px; color: var(--color-text-secondary); }
 .mat-mdc-menu-item.danger, .mat-mdc-menu-item.danger .mat-icon { color: var(--color-danger); }
 .mat-mdc-menu-item .mat-icon[data-mat-icon-name] { width: 18px; height: 18px; }
+// A table row's menu: a line between the items that render, so hidden ones leave no gap.
+.row-actions-menu .mat-mdc-menu-item + .mat-mdc-menu-item { border-top: 1px solid var(--color-border); }
 
 // A dialog's <form> wraps content and save area; it must pass the flex column down.
 .pcw-dialog form { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }

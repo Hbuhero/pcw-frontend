@@ -165,10 +165,10 @@
                           </ng-container>
                         </button>
                       }
-                      <mat-menu #menu="matMenu">
-                        <ng-container *ngFor="let child of button?.children; let m = index">
+                      <!-- Items are separated in CSS (.row-actions-menu), so items hidden by permission or showFunction leave no stray lines. -->
+                      <mat-menu #menu="matMenu" class="row-actions-menu">
+                        <ng-container *ngFor="let child of button?.children">
                           <ng-container *ngxPermissionsOnly="child?.permissions">
-                            <mat-divider *ngIf="m > 0"></mat-divider>
                             @if (child?.showFunction ? child.showFunction(tableData) : true) {
                               <button (click)="btnClick(child?.id, tableData)" mat-menu-item>
                                 <ng-container class="flex flex-col items-start justify-start h-full"  *ngIf="child?.icon">
