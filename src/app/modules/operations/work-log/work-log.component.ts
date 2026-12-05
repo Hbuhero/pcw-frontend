@@ -14,7 +14,7 @@ import {DialogService} from '../../../services/dialog.service';
 import {OperationError} from '../../../services/graphql-envelope';
 import {RentalService} from '../../../services/rental.service';
 import {RentalPreview} from '../../../store/entities/rental/rental.model';
-import {RentalActionsComponent} from '../rental/rental-actions/rental-actions.component';
+import {RentalActionButtonsComponent} from '../rental/rental-action-buttons/rental-action-buttons.component';
 import {darDate} from '../../../shared/helpers/operational-date.helper';
 import {
   BILLABLE, MARK_CYCLE, MONTHS, RentalChoice, SheetDraft, SheetLine, SheetUnit, Worksheet,
@@ -54,7 +54,7 @@ type OwnData<D extends WorksheetDialogData> = Omit<D, 'sheet' | 'minDate'>;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, SelectSearchComponent,
-    WorksheetExportComponent, RentalActionsComponent],
+    WorksheetExportComponent, RentalActionButtonsComponent],
   templateUrl: './work-log.component.html',
   styleUrl: './work-log.component.scss',
 })
@@ -65,7 +65,7 @@ export class WorkLogComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly rentalApi = inject(RentalService);
-  private readonly rentalActions = viewChild(RentalActionsComponent);
+  private readonly rentalActions = viewChild(RentalActionButtonsComponent);
   private readonly monthFromUrl: boolean;
 
   protected readonly money = money;

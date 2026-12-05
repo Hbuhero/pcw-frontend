@@ -17,7 +17,7 @@ import {StoreItemEntity} from '../../../store/entities/store-item/store-item.mod
 import {RENTAL_PAGE} from '../../../store/entities/rental/rental.graphql';
 import {RENTAL_STATUS_OPTIONS, RentalAction, RentalMapFunc, RentalPreview} from '../../../store/entities/rental/rental.model';
 import {RentalAddComponent, RentalAddDialogData} from './rental-add/rental-add.component';
-import {RentalActionComponent, RentalActionData} from './rental-action/rental-action.component';
+import {RentalActionDialogComponent, RentalActionDialogData} from './rental-action-dialog/rental-action-dialog.component';
 
 const ACTIONS: RentalAction[] = ['EXTEND', 'RELEASE', 'RETURN', 'END', 'CANCEL'];
 const active = (rental: RentalPreview) => rental?.status === 'ACTIVE';
@@ -128,7 +128,7 @@ export class RentalComponent {
 
   /** The dialog reloads the rental when it saves, which refreshes this row and the counts. */
   private async runAction(action: RentalAction, rental: RentalPreview): Promise<void> {
-    await this.dialog.open<boolean, RentalActionData>({component: RentalActionComponent, data: {action, rental}, width: '560px'});
+    await this.dialog.open<boolean, RentalActionDialogData>({component: RentalActionDialogComponent, data: {action, rental}, width: '560px'});
   }
 
   onAdd(): void {

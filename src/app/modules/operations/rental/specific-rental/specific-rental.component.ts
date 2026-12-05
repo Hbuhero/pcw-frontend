@@ -9,7 +9,7 @@ import {currentHire, hireChain, HireLink} from '../../../../shared/helpers/hire-
 import {AccessService} from '../../../../services/access.service';
 import {RentalService} from '../../../../services/rental.service';
 import {RentalPreviewItem} from '../../../../store/entities/rental/rental.model';
-import {RentalActionsComponent} from '../rental-actions/rental-actions.component';
+import {RentalActionButtonsComponent} from '../rental-action-buttons/rental-action-buttons.component';
 
 type DetailTab = 'equipment' | 'billing';
 const TABS: DetailTab[] = ['equipment', 'billing'];
@@ -20,7 +20,7 @@ const TAB_LABELS: Record<DetailTab, string> = {equipment: 'Equipment', billing: 
   selector: 'specific-rental',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatTabsModule, RentalActionsComponent, BackButtonComponent],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatTabsModule, RentalActionButtonsComponent, BackButtonComponent],
   templateUrl: './specific-rental.component.html',
   styleUrl: './specific-rental.component.scss',
 })

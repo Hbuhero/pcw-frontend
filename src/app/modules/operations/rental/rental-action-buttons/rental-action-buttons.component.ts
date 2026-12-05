@@ -5,22 +5,22 @@ import {RentalActionItem, rentalActionItems} from '../../../../shared/helpers/re
 import {AccessService} from '../../../../services/access.service';
 import {DialogService} from '../../../../services/dialog.service';
 import {RentalAction, RentalPreview} from '../../../../store/entities/rental/rental.model';
-import {RentalActionComponent, RentalActionData} from '../rental-action/rental-action.component';
+import {RentalActionDialogComponent, RentalActionDialogData} from '../rental-action-dialog/rental-action-dialog.component';
 
 export type {RentalAction} from '../../../../store/entities/rental/rental.model';
 export type {RentalActionItem} from '../../../../shared/helpers/rental-actions.helper';
 
 /** The actions on an active rental, as buttons; each opens its dialog. `open()` lets a host with its own menu reuse the dialogs. */
 @Component({
-  selector: 'rental-actions',
+  selector: 'rental-action-buttons',
   host: {'[class.dialogs-only]': '!showButtons()'},
   standalone: true,
   imports: [MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './rental-actions.component.html',
-  styleUrl: './rental-actions.component.scss',
+  templateUrl: './rental-action-buttons.component.html',
+  styleUrl: './rental-action-buttons.component.scss',
 })
-export class RentalActionsComponent {
+export class RentalActionButtonsComponent {
   readonly rental = input<RentalPreview | null>(null);
   /** False when a host (e.g. the work log's menu) lists the actions itself and only needs the dialogs. */
   readonly showButtons = input(true);
@@ -35,7 +35,7 @@ export class RentalActionsComponent {
   async open(action: RentalAction): Promise<void> {
     const rental = this.rental();
     if (!rental) return;
-    const saved = await this.dialog.open<boolean, RentalActionData>({component: RentalActionComponent, data: {action, rental}, width: '560px'});
+    const saved = await this.dialog.open<boolean, RentalActionDialogData>({component: RentalActionDialogComponent, data: {action, rental}, width: '560px'});
     if (saved) this.changed.emit();
   }
 }

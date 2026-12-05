@@ -13,7 +13,7 @@ import {RentalAction, RentalPreview} from '../../../../store/entities/rental/ren
 
 export type {RentalAction} from '../../../../store/entities/rental/rental.model';
 
-export interface RentalActionData {
+export interface RentalActionDialogData {
   action: RentalAction;
   rental: RentalPreview;
 }
@@ -34,14 +34,14 @@ const REQUIRED_TEXT = {name: 'required', message: 'This field is required', vali
 
 /** One rental action: planned end, release or return a machine, end or cancel. Closes with true once saved. */
 @Component({
-  selector: 'rental-action',
+  selector: 'rental-action-dialog',
   standalone: true,
   imports: [MatDialogModule, SharedModule],
-  templateUrl: './rental-action.component.html',
+  templateUrl: './rental-action-dialog.component.html',
 })
-export class RentalActionComponent implements DialogCloseGuard {
-  private readonly data = inject<RentalActionData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject(MatDialogRef<RentalActionComponent, boolean>);
+export class RentalActionDialogComponent implements DialogCloseGuard {
+  private readonly data = inject<RentalActionDialogData>(MAT_DIALOG_DATA);
+  private readonly dialogRef = inject(MatDialogRef<RentalActionDialogComponent, boolean>);
   private readonly dynamicFormService = inject(DynamicFormService);
   private readonly service = inject(RentalService);
 
