@@ -31,13 +31,22 @@ export class FieldErrorPipe implements PipeTransform {
   }
 }
 
-/** True when the field's control carries a required validator. */
+/**
+ * True when the field is declared required: by `required`, a required validator on the control, or one in
+ * its validations. Read from the declaration, not from the control's errors, so a filled-in or not yet
+ * validated field still shows its marker.
+ */
+export function isFieldRequired(field: FieldConfig | undefined, group: {get(k: string): AbstractControl | null} | undefined): boolean {
+  const c = field?.key ? group?.get(field.key) : null;
+  // The form composes a field's validators into one function, so hasValidator() alone misses them.
+  return !!field?.required || !!c?.hasValidator?.(requiredRef)
+    || !!field?.validations?.some((x) => (x.validator as unknown) === requiredRef);
+}
+
+/** `field | fieldRequired: group` (impure: follows the field's validators). */
 @Pipe({name: 'fieldRequired', standalone: true, pure: false})
 export class FieldRequiredPipe implements PipeTransform {
   transform(field: FieldConfig | undefined, group: {get(k: string): AbstractControl | null} | undefined): boolean {
-    const c = field?.key ? group?.get(field.key) : null;
-    // The form composes a field's validators into one function, so hasValidator() alone misses them.
-    return !!field?.required || !!c?.hasValidator?.(requiredRef)
-      || !!field?.validations?.some((x) => (x.validator as unknown) === requiredRef);
+    return isFieldRequired(field, group);
   }
 }

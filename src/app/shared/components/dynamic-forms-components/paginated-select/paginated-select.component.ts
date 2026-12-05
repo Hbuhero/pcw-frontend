@@ -4,6 +4,7 @@ import {ControlValueAccessor, NG_VALUE_ACCESSOR, UntypedFormControl, UntypedForm
 import {Observable, of, Subject} from 'rxjs';
 import {catchError, debounceTime, distinctUntilChanged, map, switchMap, takeUntil, tap} from 'rxjs/operators';
 import {FieldConfig} from '../field.interface';
+import {isFieldRequired} from '../pipes/field-error.pipe';
 import {MatDialog} from '@angular/material/dialog';
 import {PaginatedSelectTableComponent} from './paginated-select-table/paginated-select-table.component';
 import {NotificationService} from '../../../../services/notification.service';
@@ -54,7 +55,8 @@ export class PaginatedSelectComponent implements OnInit, OnDestroy, OnChanges, C
   @Input() group: UntypedFormGroup = new UntypedFormGroup({});
   @Input() disabled = false;
   @Output() fieldValue = new EventEmitter();
-  required = false;
+  /** Read each time: the marker must not depend on whether the control was empty when the field started. */
+  get required(): boolean { return isFieldRequired(this.field, this.group); }
   noEntriesFoundLabel = 'No entry matches';
   /** Selected options first, then the current list without them. */
   options: any[] = [];
@@ -95,7 +97,6 @@ export class PaginatedSelectComponent implements OnInit, OnDestroy, OnChanges, C
       this.checkRequiredFields(this.field, 'field');
       if (this.field?.key) {
         if (!this.group.contains(this.field.key)) this.group.addControl(this.field.key, new UntypedFormControl('', []));
-        this.required = !!this.group.get(this.field.key)?.errors?.['required'];
       }
       (this.field?.initialOptions || []).map(item => this.toOption(item))
         .forEach(option => this.selectedOptions.set(option.optionValue, option));

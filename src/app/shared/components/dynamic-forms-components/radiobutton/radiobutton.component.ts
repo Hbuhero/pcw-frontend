@@ -6,8 +6,9 @@ import {isObservable, Observable, Subscription} from "rxjs";
 @Component({
     selector: 'app-radiobutton',
     styles: [`
-      .ea-choice-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); }
-      .ea-radio-card { justify-content:flex-start; min-height:68px; padding:14px 16px; border-radius:var(--radius-control); text-align:left; font-size:14px; font-weight:600; }
+      /* Control height, side by side while each option gets 140px: a choice, not a card. */
+      .ea-choice-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); }
+      .ea-radio-card { justify-content:flex-start; min-height:44px; padding:10px 14px; border-radius:var(--radius-control); text-align:left; font-size:14px; font-weight:600; }
       .ea-radio-card.on { background:var(--color-accent-soft); border-color:var(--color-focus); color:var(--color-text); }
       .ea-radio-card:focus-visible { outline:2px solid var(--color-focus); outline-offset:2px; }
       .dot { width: 14px; height: 14px; border-radius: var(--r-pill); border: 1.5px solid var(--text-4); display: inline-flex; align-items: center; justify-content: center; }

@@ -4,6 +4,7 @@ import { UntypedFormControl, UntypedFormGroup, NG_VALUE_ACCESSOR, ControlValueAc
 import { combineLatest, merge, Observable, of, Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, map, mapTo, scan, startWith, take, takeUntil, tap, filter } from 'rxjs/operators';
 import { FieldConfig } from '../field.interface';
+import {isFieldRequired} from '../pipes/field-error.pipe';
 import { PaginatedSelectTableComponent } from '../paginated-select/paginated-select-table/paginated-select-table.component';
 import { MatDialog } from '@angular/material/dialog';
 import {fadeIn, fadeOut} from "../../../animations/router-animation";
@@ -108,7 +109,8 @@ export class SelectComponent implements OnInit, OnDestroy, OnChanges, AfterViewI
   ) || of([]);
 
   private destroy$: Subject<void> = new Subject<void>();
-  required = false;
+  /** Read each time: the marker must not depend on whether the control was empty when the field started. */
+  get required(): boolean { return isFieldRequired(this.field, this.group); }
   showTable = false;
   selected: any;
   disabled = false;
@@ -134,7 +136,6 @@ export class SelectComponent implements OnInit, OnDestroy, OnChanges, AfterViewI
     const key = this.field?.key;
     if (key) {
       if (!this.group.contains(key)) this.group.addControl(key, new UntypedFormControl('', []));
-      this.required = (this.group?.get(key)?.errors !== null && this.group?.get(key)?.errors?.['required']) || false;
     }
 
     this.filterVal = this.field?.filterValueKey ? this.group?.get(this.field?.filterValueKey)?.value : '';

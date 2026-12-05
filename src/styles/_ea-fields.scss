@@ -118,21 +118,30 @@ textarea.ea-field-text {
   &.error { color:var(--color-danger); font-size:14px; }
 }
 
-// Grid used by the dynamic form engine and filter panels.
+// Grid used by the dynamic form engine. Columns follow the form's own width (the `ea-form` container on
+// main-dynamic-form), not the window's: a form in a narrow dialog or beside a side panel stacks its fields
+// even on a wide screen, and the md: names keep meaning "when there is room".
 .ea-form-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 16px 14px;
 
   > * { grid-column: span 12; }
-  > .col-span-6 { grid-column: span 12; }
+  // Named, not left to `> *`: Tailwind also emits .md:col-span-* behind a 768px screen query, later in the
+  // sheet, and at equal specificity it would put a narrow form back into columns.
+  > .col-span-6, > .md\:col-span-6, > .col-md-6, > .md\:col-span-4, > .col-md-4, > .md\:col-span-3, > .md\:col-span-8 {
+    grid-column: span 12;
+  }
 
-  @media (min-width: 768px) {
-    > .md\:col-span-6, > .col-md-6 { grid-column: span 6; }
+  // Halves once each field gets ~220px.
+  @container ea-form (min-width: 460px) {
+    > .md\:col-span-6, > .col-md-6, > .col-span-6 { grid-column: span 6; }
+  }
+  // Thirds and quarters need more room.
+  @container ea-form (min-width: 600px) {
     > .md\:col-span-4, > .col-md-4 { grid-column: span 4; }
     > .md\:col-span-3 { grid-column: span 3; }
     > .md\:col-span-8 { grid-column: span 8; }
-    > .col-span-6 { grid-column: span 6; }
   }
 }
 

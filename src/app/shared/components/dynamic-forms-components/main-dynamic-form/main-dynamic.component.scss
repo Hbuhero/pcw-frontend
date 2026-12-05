@@ -1,4 +1,5 @@
-:host { display: flex; flex-direction: column; gap: 14px; }
+// The grid's columns query this container (see .ea-form-grid), so they follow the form's width.
+:host { display: flex; flex-direction: column; gap: 14px; container: ea-form / inline-size; }
 .required-note .req { color: var(--rose); }
 .general-error {
   padding: 11px 15px; border-radius: var(--r-nav); font-size: var(--fs-sm); font-weight: var(--fw-ui); color: var(--rose);
