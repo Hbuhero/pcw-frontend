@@ -1,9 +1,12 @@
-import {Component, inject} from '@angular/core';
-import {takeUntilDestroyed, toObservable} from '@angular/core/rxjs-interop';
+import {Component, computed, inject} from '@angular/core';
+import {takeUntilDestroyed, toObservable, toSignal} from '@angular/core/rxjs-interop';
+import {MatTabsModule} from '@angular/material/tabs';
 import {ActivatedRoute, Router} from '@angular/router';
 import {map} from 'rxjs';
 import {SharedModule} from '../../../shared/shared.module';
 import {Actions, ofType} from '@ngrx/effects';
+import {Store} from '@ngrx/store';
+import {AppState} from '../../../store';
 import {filter} from 'rxjs/operators';
 import {BtnActions, IconTypeEnum, initializedPageableParameter, SearchDataDtoInput} from '../../../shared/interfaces/global-interfaces';
 import {TableColumn, TableColumnType, TableFilter} from '../../../shared/interfaces/table.interface';
@@ -22,11 +25,16 @@ import {RentalActionDialogComponent, RentalActionDialogData} from './rental-acti
 const ACTIONS: RentalAction[] = ['EXTEND', 'RELEASE', 'RETURN', 'END', 'CANCEL'];
 const active = (rental: RentalPreview) => rental?.status === 'ACTIVE';
 
+/** The register's two tabs; `?view=closed` keeps the second one across a visit to a rental and back. */
+type RegisterTab = 'active' | 'closed';
+const TAB_STATUSES: Record<RegisterTab, string[]> = {active: ['ACTIVE'], closed: ['ENDED', 'CANCELLED']};
+const tabFrom = (view: string | null): RegisterTab => (view === 'closed' ? 'closed' : 'active');
+
 /** The rental register: headline counts over the NCC table of agreements. */
 @Component({
   selector: 'rental',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, MatTabsModule],
   templateUrl: './rental.component.html',
   styleUrl: './rental.component.scss',
 })
@@ -36,6 +44,7 @@ export class RentalComponent {
   private readonly router = inject(Router);
   private readonly settingsService = inject(SettingsService);
   private readonly dialog = inject(DialogService);
+  private readonly store = inject(Store<AppState>);
 
   protected readonly prefix = this.router.url.startsWith('/development/') ? '/development' : '';
   protected readonly metrics = this.repository.summary;
@@ -48,12 +57,27 @@ export class RentalComponent {
   deleteAction = StoreItemActions.deleteStoreItem;
   storeEntity: StoreItemEntity = StoreItemEntity.rentalRegister;
 
+  protected readonly tab = toSignal(this.route.queryParamMap.pipe(map((params) => tabFrom(params.get('view')))),
+    {initialValue: tabFrom(this.route.snapshot.queryParamMap.get('view'))});
+  protected readonly tabs = computed(() => [
+    {key: 'active' as RegisterTab, label: 'Active', count: this.metrics().active},
+    {key: 'closed' as RegisterTab, label: 'Ended & cancelled', count: this.metrics().closed},
+  ]);
+  /** One table for both tabs: the tab is a fixed filter sent with every page (`statuses`). */
+  protected readonly tabFiltering = computed(() => ({statuses: TAB_STATUSES[this.tab()]}));
+
   // keys match the backend `RentalFilterInput`
-  filters: TableFilter[] = [
-    {key: 'status', label: 'Status', allLabel: 'Any', options: RENTAL_STATUS_OPTIONS},
-    {key: 'customerUid', label: 'Customer', allLabel: 'All customers',
-      options: toObservable(this.repository.customers).pipe(map(rows => rows.map(row => ({value: row.uid, name: row.name}))))},
-  ];
+  private readonly customerFilter: TableFilter = {key: 'customerUid', label: 'Customer', allLabel: 'All customers',
+    options: toObservable(this.repository.customers).pipe(map(rows => rows.map(row => ({value: row.uid, name: row.name}))))};
+  private readonly tabFilters: Record<RegisterTab, TableFilter[]> = {
+    // Status would add nothing on the Active tab; on the other it tells ended from cancelled.
+    active: [this.customerFilter],
+    closed: [
+      {key: 'status', label: 'Status', allLabel: 'Ended or cancelled', options: RENTAL_STATUS_OPTIONS.filter((option) => option.value !== 'ACTIVE')},
+      this.customerFilter,
+    ],
+  };
+  protected readonly filters = computed(() => this.tabFilters[this.tab()]);
 
   tableColumns: TableColumn[] = [
     {keyword: '', title: 'SN', type: TableColumnType.index},
@@ -103,12 +127,34 @@ export class RentalComponent {
     void this.repository.loadSummary();
     const open = this.route.snapshot.queryParamMap.get('open');
     if (open) queueMicrotask(() => void this.router.navigate([this.prefix + '/rentals', open]));
-    // A rental created or changed here moves the headline counts.
+    // A rental created or changed here moves the headline counts, and may belong to the other tab now.
     inject(Actions).pipe(
       ofType(StoreItemActions.upsertStoreItem),
       filter((action) => action.entity === this.storeEntity),
       takeUntilDestroyed(),
-    ).subscribe(() => void this.repository.loadSummary());
+    ).subscribe((action) => {
+      void this.repository.loadSummary();
+      this.keepToTab(action.storeItem);
+    });
+  }
+
+  protected setTab(key: RegisterTab): void {
+    if (key === this.tab()) return;
+    void this.router.navigate([], {relativeTo: this.route, queryParams: {view: key === 'active' ? null : key}, queryParamsHandling: 'merge'});
+  }
+
+  /**
+   * The table upserts every saved row into what it shows. A rental ended or cancelled from the Active tab
+   * leaves it; one created while Ended & cancelled is open switches to Active, where it now lives.
+   */
+  private keepToTab(saved: unknown): void {
+    const rows = (Array.isArray(saved) ? saved : [saved]) as Array<{id?: string; uid?: string; status?: string}>;
+    const tab = this.tab();
+    if (tab === 'closed' && rows.some((row) => row?.status === 'ACTIVE')) return this.setTab('active');
+    const leaving = rows.filter((row) => row?.status && !TAB_STATUSES[tab].includes(row.status));
+    // After the table's own handler of this same upsert has added the row, not before.
+    if (leaving.length) queueMicrotask(() => leaving.forEach((row) =>
+      this.store.dispatch(StoreItemActions.deleteStoreItem({id: String(row.id ?? row.uid), entity: this.storeEntity}))));
   }
 
   btnClicked(ev: {id: string; data: RentalPreview}): void {

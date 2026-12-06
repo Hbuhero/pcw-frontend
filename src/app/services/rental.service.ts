@@ -26,13 +26,13 @@ export class RentalService {
   readonly rows=computed(()=>(this.source() || []) as RentalPreview[]);
   readonly customers=signal<RentalCustomerChoice[]>([]);
   readonly loading=signal(false);readonly error=signal<string|null>(null);
-  readonly summary=signal({active:0,equipment:0,ending:0});
+  readonly summary=signal({active:0,closed:0,equipment:0,ending:0});
   readonly today=darDate();
   private readonly closureBlockers=signal<Record<string,string[]>>({});
   private readonly details=signal<Record<string,RentalDetailPreview>>({});
   private initialized:Promise<void>|null=null;private request=0;
 
-  constructor(){inject(Actions).pipe(ofType(sessionEnded),takeUntilDestroyed()).subscribe(()=>{this.initialized=null;this.request++;this.loading.set(false);this.summary.set({active:0,equipment:0,ending:0});this.customers.set([]);this.details.set({});this.closureBlockers.set({});this.error.set(null);});}
+  constructor(){inject(Actions).pipe(ofType(sessionEnded),takeUntilDestroyed()).subscribe(()=>{this.initialized=null;this.request++;this.loading.set(false);this.summary.set({active:0,closed:0,equipment:0,ending:0});this.customers.set([]);this.details.set({});this.closureBlockers.set({});this.error.set(null);});}
 
   ensureLoaded():Promise<void>{
     if(!this.initialized)this.initialized=this.loadChoices().catch(error=>{this.error.set((error as Error).message);this.initialized=null;});
@@ -57,8 +57,8 @@ export class RentalService {
   detail(uid:string):RentalDetailPreview|null{return this.details()[uid] || null;}
   /** The register's headline counts, across every rental the person can see. */
   async loadSummary():Promise<void>{
-    try{const summary=await queryData<{active:number;activeItems:number;endingSoon:number}>(this.graphql,RENTAL_SUMMARY,{filtering:{}});
-      this.summary.set({active:summary.active,equipment:summary.activeItems,ending:summary.endingSoon});}
+    try{const summary=await queryData<{active:number;ended:number;cancelled:number;activeItems:number;endingSoon:number}>(this.graphql,RENTAL_SUMMARY,{filtering:{}});
+      this.summary.set({active:summary.active,closed:summary.ended+summary.cancelled,equipment:summary.activeItems,ending:summary.endingSoon});}
     catch(error){this.error.set((error as Error).message);}
   }
   /** Just the agreement and its hires (no detail view model). */

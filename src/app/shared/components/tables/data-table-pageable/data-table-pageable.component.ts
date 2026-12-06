@@ -145,6 +145,9 @@ export class DataTablePageableComponent implements OnInit, OnDestroy, OnChanges 
         filter.key,
         isObservable(filter.options) ? filter.options : of(filter.options ?? []),
       ]));
+      // A filter the screen took away (e.g. Status on a register's Active tab) must not keep filtering.
+      const keys = new Set((this.filters ?? []).map((filter) => filter.key));
+      this.filterValues = _.pickBy(this.filterValues, (_value, key) => keys.has(key));
     }
 
     const queryChange = changes?.['query'];
