@@ -38,6 +38,8 @@ export class RentalService {
     if(!this.initialized)this.initialized=this.loadChoices().catch(error=>{this.error.set((error as Error).message);this.initialized=null;});
     return this.initialized;
   }
+  /** Reload the register's customer filter, e.g. after a customer is created from the rental form. */
+  refreshCustomers():Promise<void>{return this.loadChoices().catch(error=>this.error.set((error as Error).message));}
   /** The customers the register's filter offers. */
   private async loadChoices():Promise<void>{
     if(!this.access.can('can_view_customers'))return;

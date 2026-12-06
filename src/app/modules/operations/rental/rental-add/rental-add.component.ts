@@ -10,11 +10,14 @@ import {REQUIRED_VALIDATOR} from '../../../../shared/components/dynamic-forms-co
 import {calendarDay, pickerDate} from '../../../../shared/helpers/operational-date.helper';
 import {DialogCloseGuard, DialogService} from '../../../../services/dialog.service';
 import {RentalService} from '../../../../services/rental.service';
+import {AccessService} from '../../../../services/access.service';
 import {AppState} from '../../../../store';
 import {StoreItemActions} from '../../../../store/entities/store-item/store-item.actions';
 import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
 import {resetOnSaveFailure} from '../../../../store/entities/store-item/save-failure';
 import {CUSTOMER_CHOICES} from '../../../../store/entities/customer/customer.graphql';
+import {Customer} from '../../../../store/entities/customer/customer.model';
+import {CustomerAddComponent, CustomerAddDialogData} from '../../../management/customer/customer-add/customer-add.component';
 import {EQUIPMENT_CHOICE_PAGE} from '../../../../store/entities/equipment/equipment.graphql';
 import {SAVE_RENTAL} from '../../../../store/entities/rental/rental.graphql';
 import {RENTAL_PAYMENT_OPTIONS, RentalEquipmentOption, RentalFormValue, toRentalInput} from '../../../../store/entities/rental/rental.model';
@@ -59,6 +62,7 @@ export class RentalAddComponent implements DialogCloseGuard {
   private readonly dynamicFormService = inject(DynamicFormService);
   private readonly dialog = inject(DialogService);
   private readonly rentals = inject(RentalService);
+  protected readonly canAddCustomer = inject(AccessService).can('can_manage_customers');
   private readonly store: Store<AppState> = inject(Store<AppState>);
   private readonly data: RentalAddDialogData = inject(MAT_DIALOG_DATA);
 
@@ -140,6 +144,26 @@ export class RentalAddComponent implements DialogCloseGuard {
       const minDate = pickerDate(calendarDay(event.value));
       this.fields = this.fields.map((field) => (field.key === 'plannedEndDate' ? {...field, minDate} : field));
     }
+  }
+
+  /**
+   * The customer form opens over this one, which stays open with its draft: a missing customer should not
+   * cost the site, dates and machines already entered. The saved customer comes back selected.
+   */
+  protected async addCustomer(): Promise<void> {
+    const customer = await this.dialog.open<Customer, CustomerAddDialogData>({
+      component: CustomerAddComponent,
+      width: '640px',
+      data: {entity: StoreItemEntity.customer, returnSaved: true},
+    });
+    if (!customer?.uid) return;
+    // A new field object re-creates the picker, which pins `initialOptions` so it can label the new uid.
+    this.fields = this.fields.map((field) => (field.key === 'customerUid' ? {...field, initialOptions: [customer]} : field));
+    const control = this.form.controls['customerUid'];
+    control.setValue(customer.uid);
+    control.markAsDirty();
+    this.customerName.set(customer.name ?? null);
+    void this.rentals.refreshCustomers();
   }
 
   protected remove(uid: string): void {

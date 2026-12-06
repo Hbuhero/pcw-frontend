@@ -14,7 +14,8 @@ import {AppState} from '../../index';
 /**
  * NCC's store effects. Screens dispatch `createUpdateStoreItem`, `removeStoreItem` or `getStoreItems`;
  * the operation runs through GraphqlService, the envelope is read here, and the rows go into the store.
- * A successful write calls `successMessage()`, which also closes the open dialog; a failed one dispatches
+ * A successful write calls `successMessage()`, which also closes the open dialogs (unless the action sets
+ * `closeDialogs: false`, for a dialog stacked over another form); a failed one dispatches
  * `createUpdateStoreItemFailed` / `removeStoreItemFailed` so the dialog can stop its busy state
  * (see `resetOnSaveFailure`). Writes run with mergeMap: one slow request must not swallow the next save
  * (exhaustMap dropped every write while one was in flight, for every entity). Double submits are
@@ -39,7 +40,7 @@ export class StoreItemEffects {
             map(({data}: any) => {
               const result: BaseResponse<any> | undefined = firstResult(data);
               if (result?.status) {
-                this.notificationService.successMessage(result?.message);
+                this.notificationService.successMessage(result?.message, undefined, undefined, action?.closeDialogs ?? true);
                 if (result?.data || result?.dataList) {
                   this.store.dispatch(StoreItemActions.upsertStoreItem({
                     storeItem: withId(result?.data ?? result?.dataList),

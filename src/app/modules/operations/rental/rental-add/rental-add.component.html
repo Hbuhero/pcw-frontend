@@ -1,6 +1,14 @@
 <app-modal-header kicker="NEW AGREEMENT" [title]="title" sub="Set the site, start date and equipment for one rental agreement."></app-modal-header>
 <div class="layout">
   <div class="form-column">
+    @if (canAddCustomer) {
+      <p class="customer-missing">
+        Customer not on the list?
+        <button mat-button type="button" class="compact" [disabled]="saveLoading" (click)="addCustomer()">
+          <mat-icon svgIcon="plus"/> New customer
+        </button>
+      </p>
+    }
     <main-dynamic-form
       (fieldData)="onFieldData($event)"
       (submit)="submitForm($event)"
