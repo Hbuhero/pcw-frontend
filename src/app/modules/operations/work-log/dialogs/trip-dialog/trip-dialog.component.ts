@@ -5,8 +5,8 @@ import {DIALOG_FORM_IMPORTS} from '../../../../../shared/material-module/form-im
 import {readyToSubmit} from '../../../../../shared/helpers/forms';
 import {AppValidators} from '../../../../../shared/validators/input-validators';
 import {numberValidator} from '../../../../../shared/validators/number.validator';
-import {money, unitLabel} from '../../../../../shared/helpers/worksheet-calc.helper';
-import {WorksheetDialog, WorksheetDialogData, notBefore} from '../worksheet-dialog';
+import {money} from '../../../../../shared/helpers/worksheet-calc.helper';
+import {WorksheetDialog, WorksheetDialogData, fromIso, notBefore, toIso} from '../worksheet-dialog';
 
 export interface TripDialogData extends WorksheetDialogData { tripDate: string; }
 
@@ -19,8 +19,9 @@ export interface TripDialogData extends WorksheetDialogData { tripDate: string; 
   templateUrl: './trip-dialog.component.html',
 })
 export class TripDialogComponent extends WorksheetDialog<TripDialogData> {
-  protected readonly form = inject(FormBuilder).nonNullable.group({
-    tripDate: [this.data.tripDate, [Validators.required, notBefore(this.data.minDate)]],
+  protected readonly minDate = fromIso(this.data.minDate);
+  protected readonly form = inject(FormBuilder).group({
+    tripDate: [fromIso(this.data.tripDate) as Date | null, [Validators.required, notBefore(this.data.minDate)]],
     equipmentUid: ['', Validators.required],
     tripCount: ['1', [Validators.required, numberValidator({integer: true, min: 1})]],
     price: ['', [Validators.required, numberValidator({min: 0})]],
@@ -29,7 +30,7 @@ export class TripDialogComponent extends WorksheetDialog<TripDialogData> {
   });
   /** Every machine on the rental, with its state on the line. */
   protected readonly machines = this.data.sheet.lines.flatMap(line => line.units.map(unit => ({
-    value: unit.equipmentUid, label: unitLabel(unit), note: unit.active ? 'Active' : unit.returnedOn ? 'Returned' : 'Inactive',
+    value: unit.equipmentUid, label: unit.code, note: unit.active ? 'Active' : unit.returnedOn ? 'Returned' : 'Inactive',
   })));
   private readonly value = toSignal(this.form.valueChanges, {initialValue: this.form.getRawValue()});
   protected readonly total = computed(() => {
@@ -41,7 +42,7 @@ export class TripDialogComponent extends WorksheetDialog<TripDialogData> {
   protected submit(formEl: HTMLElement): void {
     if (!readyToSubmit(this.form, formEl)) return;
     const v = this.form.getRawValue();
-    void this.send({field: 'logWorksheetTrip', input: {tripDate: v.tripDate, equipmentUid: v.equipmentUid, tripCount: Number(v.tripCount),
-      pricePerTrip: v.price.trim().replace(/,/g, ''), origin: v.origin.trim(), destination: v.destination.trim()}}, 'Lowbed trip saved.');
+    void this.send({field: 'logWorksheetTrip', input: {tripDate: toIso(v.tripDate)!, equipmentUid: v.equipmentUid!, tripCount: Number(v.tripCount),
+      pricePerTrip: v.price!.trim().replace(/,/g, ''), origin: v.origin!.trim(), destination: v.destination!.trim()}}, 'Lowbed trip saved.');
   }
 }

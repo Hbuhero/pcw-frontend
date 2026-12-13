@@ -1,7 +1,7 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal, viewChild} from '@angular/core';
+import {ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal} from '@angular/core';
 import {ComponentType} from '@angular/cdk/portal';
 import {ReactiveFormsModule} from '@angular/forms';
-import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {ActivatedRoute, Router} from '@angular/router';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
@@ -21,7 +21,7 @@ import {
   dayLabel, draftSize, emptyDraft, extraKey, longDate, markKey, monthEnd, monthStart, parseIso, remarkKey, validIso,
 } from '../../../store/entities/worksheet/worksheet.model';
 import {
-  GridCell, SheetColumn, effective, extraHourRate, isOffHire, money, monthModel, offHireLabel, rateText, siteAt, tripDescription, unitLabel,
+  GridCell, SheetColumn, effective, extraHourRate, isOffHire, money, monthModel, rateText, siteAt, tripDescription,
 } from '../../../shared/helpers/worksheet-calc.helper';
 import {WorksheetCommand, WorksheetService} from '../../../services/worksheet.service';
 import {WorksheetExportComponent} from './worksheet-export/worksheet-export.component';
@@ -36,7 +36,6 @@ import {ExportDialogComponent, ExportDialogData, ExportRequest} from './dialogs/
 
 interface MenuState {column: SheetColumn; top: number; left: number;}
 interface MenuAction {label: string; tone?: 'danger'; run: () => void;}
-interface RentalMenuState {top: number; left: number;}
 /** The fields every work-sheet dialog gets from the page; each dialog's own data adds the rest. */
 type OwnData<D extends WorksheetDialogData> = Omit<D, 'sheet' | 'minDate'>;
 
@@ -53,7 +52,7 @@ type OwnData<D extends WorksheetDialogData> = Omit<D, 'sheet' | 'minDate'>;
   selector: 'pcw-work-log-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, SelectSearchComponent,
+  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, SelectSearchComponent,
     WorksheetExportComponent, RentalActionButtonsComponent],
   templateUrl: './work-log.component.html',
   styleUrl: './work-log.component.scss',
@@ -65,13 +64,9 @@ export class WorkLogComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly rentalApi = inject(RentalService);
-  private readonly rentalActions = viewChild(RentalActionButtonsComponent);
-  private readonly monthFromUrl: boolean;
 
   protected readonly money = money;
   protected readonly rateText = rateText;
-  protected readonly unitLabel = unitLabel;
-  protected readonly offHireLabel = offHireLabel;
   protected readonly dayLabel = dayLabel;
   protected readonly tripDescription = tripDescription;
 
@@ -94,26 +89,8 @@ export class WorkLogComponent {
   protected readonly legendOpen = signal(false);
 
   protected readonly menu = signal<MenuState | null>(null);
-  /** The rental behind the sheet, for the hamburger menu's rental actions (managers only). */
+  /** The rental behind the sheet, needed for the `<rental-action-buttons>` host used by rentalChanged(). */
   protected readonly rental = signal<RentalPreview | null>(null);
-  protected readonly canViewRental = computed(() => this.auth.hasPermission('can_view_rentals'));
-  protected readonly rentalMenu = signal<RentalMenuState | null>(null);
-  protected readonly rentalLink = computed(() => ['/rentals', this.rentalUid()]);
-  /** Sheet shortcuts first, then the rental's own lifecycle actions. */
-  protected readonly sheetMenuActions = computed<MenuAction[]>(() => {
-    const sheet = this.sheet();
-    if (!sheet) return [];
-    const active = this.canEdit() && sheet.status === 'ACTIVE';
-    return [
-      ...(active && this.canPrice() ? [{label: 'Add machine', run: () => this.openMachine()}] : []),
-      ...(active ? [{label: 'Log lowbed trip', run: () => this.openTrip()}] : []),
-      {label: 'Export', run: () => this.openExport()},
-      {label: 'Go to rental start', run: () => this.goToStart()},
-      ...(this.canEdit() ? [{label: 'Clear month', tone: 'danger' as const, run: () => void this.clearMonth()}] : []),
-    ];
-  });
-  protected readonly rentalMenuActions = computed<MenuAction[]>(() => (this.rentalActions()?.available() || [])
-    .map(item => ({label: item.label, tone: item.tone, run: () => this.rentalActions()!.open(item.action)})));
 
   protected readonly view = signal<'sheet' | 'report' | 'invoice'>('sheet');
   protected readonly reportPrices = signal(true);
@@ -145,7 +122,8 @@ export class WorkLogComponent {
     return !sheet || monthStart(this.year(), this.month()) > sheet.startDate.slice(0, 8) + '01';
   });
   protected readonly rentalOptions = computed<SelectOption<string>[]>(() => this.rentals().map(row => ({
-    value: row.uid, label: row.title || row.reference, note: row.status === 'ENDED' ? 'Ended' : undefined,
+    value: row.uid, label: row.reference,
+    note: [row.customerName, row.status === 'ENDED' ? 'Ended' : null].filter(Boolean).join(' · ') || undefined,
   })));
   /** The picker lists the first page of rentals; typing asks the server for more. */
   protected readonly rentalSearch = optionSearch(() => this.rentalOptions(), {selected: () => this.rentalUid(), remote: term => this.loadRentals(term)});
@@ -158,8 +136,7 @@ export class WorkLogComponent {
   constructor() {
     const params = this.route.snapshot.queryParamMap;
     const month = params.get('month');
-    this.monthFromUrl = !!month && /^\d{4}-\d{2}$/.test(month);
-    if (month && this.monthFromUrl) { this.year.set(Number(month.slice(0, 4))); this.month.set(Number(month.slice(5)) - 1); }
+    if (month && /^\d{4}-\d{2}$/.test(month)) { this.year.set(Number(month.slice(0, 4))); this.month.set(Number(month.slice(5)) - 1); }
     void this.loadRentals('', params.get('rental'));
     const unload = (event: BeforeUnloadEvent) => { if (this.unsaved()) { event.preventDefault(); event.returnValue = ''; } };
     window.addEventListener('beforeunload', unload);
@@ -184,8 +161,7 @@ export class WorkLogComponent {
         const pick = rows.find(row => row.uid === preferred) || rows.find(row => row.status === 'ACTIVE') || rows[0];
         if (pick) {
           this.rentalUid.set(pick.uid);
-          // A shared link keeps its month; otherwise the calendar opens on the rental's start.
-          if (!this.monthFromUrl) this.showStartMonth(pick.startDate);
+          // A shared link keeps its month; otherwise the calendar stays on the current month.
           await this.reload();
         }
       }
@@ -251,7 +227,8 @@ export class WorkLogComponent {
 
   private async switchRental(uid: string): Promise<void> {
     this.draft.set(emptyDraft()); this.sheet.set(null); this.rental.set(null); this.rentalUid.set(uid); this.view.set('sheet');
-    this.showStartMonth(this.rentals().find(row => row.uid === uid)?.startDate || '');
+    const {y, m} = parseIso(this.today);
+    this.year.set(y); this.month.set(m);
     await this.reload();
   }
 
@@ -397,7 +374,7 @@ export class WorkLogComponent {
   private async openSheetDialog<D extends WorksheetDialogData>(component: ComponentType<unknown>, data: OwnData<D>, width = '560px'): Promise<void> {
     const sheet = this.sheet();
     if (!sheet) return;
-    this.menu.set(null); this.rentalMenu.set(null);
+    this.menu.set(null);
     const result = await this.dialog.open<WorksheetDialogResult, D>({component, width, data: {...data, sheet, minDate: this.minDate} as D});
     if (!result) return;
     if ('stale' in result) { await this.failed(result.stale, 'Then try again.'); return; }
@@ -412,20 +389,30 @@ export class WorkLogComponent {
 
   protected openReplace(line: SheetLine, unit: SheetUnit): void {
     void this.openSheetDialog<MachineDialogData>(MachineDialogComponent, {mode: 'replace', line, startDate: this.dialogStart(),
-      title: `Add a replacement for ${unitLabel(unit)}`,
+      title: `Add a replacement for ${unit.code}`,
       sub: `It joins the same rental line and is billed at ${this.rateFor(line) === null ? 'the agreed' : 'TZS ' + money(this.rateFor(line)!)} a day.`}, '600px');
   }
 
   protected openOffHire(line: SheetLine): void {
     void this.openSheetDialog<OffHireDialogData>(OffHireDialogComponent, {mode: 'return', line, lastDay: this.dialogStart(),
-      title: `Record a return for ${unitLabel(line)}`,
+      title: `Record a return for ${line.code}`,
       sub: 'Days between the two dates are off hire and are not billed. Leave the second date empty if the machine has not come back yet.'});
   }
 
   protected openBackOnHire(line: SheetLine): void {
     const open = this.sheet()!.offHires.find(row => row.itemUid === line.itemUid && !row.endDate);
     void this.openSheetDialog<OffHireDialogData>(OffHireDialogComponent, {mode: 'back', line, backDay: this.today,
-      title: `${unitLabel(line)} back on hire`, sub: `Off hire since ${open ? dayLabel(open.startDate) : '—'}. Choose the day it is back on site.`}, '480px');
+      title: `${line.code} back on hire`, sub: `Off hire since ${open ? dayLabel(open.startDate) : '—'}. Choose the day it is back on site.`}, '480px');
+  }
+
+  /** Click an off-hire day: pick the span to return to on-hire, pre-filled with the clicked day. */
+  protected openClearOffHire(cell: GridCell): void {
+    const line = cell.column.line;
+    if (!line || !this.canEdit()) return;
+    const open = this.sheet()!.offHires.find(row => row.itemUid === line.itemUid && row.startDate <= cell.date && (!row.endDate || cell.date <= row.endDate));
+    const suggestedTo = open?.endDate || cell.date;
+    void this.openSheetDialog<OffHireDialogData>(OffHireDialogComponent, {mode: 'clear', line, clearFrom: cell.date, clearTo: suggestedTo,
+      title: `Clear off hire for ${line.code}`, sub: `From ${dayLabel(cell.date)}. Adjust the range if only some days should be returned to on-hire.`}, '520px');
   }
 
   protected openTrip(date?: string): void {
@@ -438,12 +425,12 @@ export class WorkLogComponent {
     const itemUid = cell.column.line?.itemUid ?? null;
     const text = this.eff()!.remarks.get(remarkKey(itemUid, cell.date)) || '';
     void this.openSheetDialog<RemarkDialogData>(RemarkDialogComponent, {itemUid, date: cell.date, text,
-      title: text ? 'Edit day remark' : 'Add day remark', sub: `${cell.column.line ? cell.column.line.name : 'Lowbed'} · ${longDate(cell.date)}`}, '480px');
+      title: text ? 'Edit day remark' : 'Add day remark', sub: `${cell.column.line ? cell.column.line.code : 'Lowbed'} · ${longDate(cell.date)}`}, '480px');
   }
 
   protected openExtRate(line: SheetLine): void {
     void this.openSheetDialog<ExtraHoursDialogData>(ExtraHoursDialogComponent, {mode: 'rate', line,
-      rate: line.extraHourRate === null ? '' : String(line.extraHourRate), title: `Extra-hour price for ${unitLabel(line)}`,
+      rate: line.extraHourRate === null ? '' : String(line.extraHourRate), title: `Extra-hour price for ${line.code}`,
       sub: `Default: TZS ${rateText((this.rateFor(line) || 0) / 8)} per hour (daily rate ÷ 8). Enter a custom hourly price for this line, or leave it empty to use the default. Day charges still take priority.`}, '480px');
   }
 
@@ -458,7 +445,7 @@ export class WorkLogComponent {
     void this.openSheetDialog<ExtraHoursDialogData>(ExtraHoursDialogComponent, {mode: 'day', line, date: cell.date,
       hours: saved ? String(saved.hours) : '', dayPrice: saved?.dayPrice == null ? '' : String(saved.dayPrice),
       title: `Extra hours on ${dayLabel(cell.date)}`,
-      sub: `${unitLabel(line)} · enter the extra hours and one total charge for them. Leave the charge empty to use TZS ${rateText(extraHourRate(line, this.rateFor(line) || 0))} per hour.`}, '520px');
+      sub: `${line.code} · enter the extra hours and one total charge for them. Leave the charge empty to use TZS ${rateText(extraHourRate(line, this.rateFor(line) || 0))} per hour.`}, '520px');
   }
 
   protected extKey(event: KeyboardEvent, cell: GridCell): void {
@@ -468,11 +455,11 @@ export class WorkLogComponent {
   protected openSite(line: SheetLine, unit: SheetUnit): void {
     const first = monthStart(this.year(), this.month());
     void this.openSheetDialog<SiteMoveDialogData>(SiteMoveDialogComponent, {line, unit, movedOn: first < unit.startDate ? unit.startDate : first,
-      title: `Change site for ${unitLabel(unit)}`, sub: 'Choose the day the equipment moved. Its work mark for that day stays as entered.'});
+      title: `Change site for ${unit.code}`, sub: 'Choose the day the equipment moved. Its work mark for that day stays as entered.'});
   }
 
   protected async openExport(): Promise<void> {
-    this.menu.set(null); this.rentalMenu.set(null);
+    this.menu.set(null);
     const request = await this.dialog.open<ExportRequest, ExportDialogData>({component: ExportDialogComponent, width: '520px',
       data: {monthLabel: this.monthLabel(), withPrices: this.reportPrices(), from: monthStart(this.year(), this.month()), to: monthEnd(this.year(), this.month())}});
     if (!request) return;
@@ -529,15 +516,8 @@ export class WorkLogComponent {
     this.menu.set({column, top, left: Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))});
   }
 
-  protected toggleRentalMenu(event: MouseEvent): void {
-    if (this.rentalMenu()) { this.rentalMenu.set(null); return; }
-    this.menu.set(null);
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect(), width = 240;
-    this.rentalMenu.set({top: rect.bottom + 4, left: Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))});
-  }
-
-  @HostListener('window:keydown.escape') protected closeMenu(): void { this.menu.set(null); this.rentalMenu.set(null); }
-  @HostListener('window:resize') protected onResize(): void { this.menu.set(null); this.rentalMenu.set(null); }
+  @HostListener('window:keydown.escape') protected closeMenu(): void { this.menu.set(null); }
+  @HostListener('window:resize') protected onResize(): void { this.menu.set(null); }
 
   private actionsFor(column: SheetColumn): MenuAction[] {
     if (!this.canEdit() || this.sheet()?.status !== 'ACTIVE') return [];
@@ -551,28 +531,23 @@ export class WorkLogComponent {
       actions.push({label: 'Change site', run: () => this.openSite(line, unit)});
       if (this.canPrice()) actions.push({label: 'Replacement', run: () => this.openReplace(line, unit)});
     } else if (unit.startDate <= this.today && !offToday) {
-      if (this.canPrice()) actions.push({label: 'Make active', run: () => void this.machineCommand('activateWorksheetMachine', line, unit, `${unitLabel(unit)} is working ${line.name} again.`)});
-      if (!unit.returnedOn) actions.push({label: 'Mark returned', run: () => void this.machineCommand('markWorksheetMachineReturned', line, unit, `${unitLabel(unit)} marked returned.`)});
+      if (this.canPrice()) actions.push({label: 'Make active', run: () => void this.machineCommand('activateWorksheetMachine', line, unit, `${unit.code} is working ${line.code} again.`)});
+      if (!unit.returnedOn) actions.push({label: 'Mark returned', run: () => void this.machineCommand('markWorksheetMachineReturned', line, unit, `${unit.code} marked returned.`)});
     }
     if (!unit.own && this.canPrice()) actions.push({label: 'Remove equipment', tone: 'danger', run: () => void this.removeUnit(line, unit)});
     return actions;
   }
 
-  protected runAction(action: MenuAction): void { this.menu.set(null); this.rentalMenu.set(null); action.run(); }
+  protected runAction(action: MenuAction): void { this.menu.set(null); action.run(); }
 
   private async machineCommand(field: 'activateWorksheetMachine' | 'markWorksheetMachineReturned', line: SheetLine, unit: SheetUnit, done: string): Promise<void> {
     await this.direct({field, input: {itemUid: line.itemUid, equipmentUid: unit.equipmentUid}}, done);
   }
 
   private async removeUnit(line: SheetLine, unit: SheetUnit): Promise<void> {
-    const ok = await this.dialog.confirmation({title: `Remove ${unitLabel(unit)}?`, tone: 'rose', confirmLabel: 'Remove equipment',
-      message: `Its marks and site moves on ${line.name} are deleted, and the machine it replaced continues the line.`});
-    if (ok) await this.direct({field: 'removeWorksheetMachine', input: {itemUid: line.itemUid, equipmentUid: unit.equipmentUid}}, `${unitLabel(unit)} removed.`);
-  }
-
-  protected async deleteOffHire(line: SheetLine, uid: string, label: string): Promise<void> {
-    const ok = await this.dialog.confirmation({title: 'Delete this off-hire record?', message: `${label} for ${line.name}. Those days become ordinary days again.`, tone: 'rose', confirmLabel: 'Delete record'});
-    if (ok) await this.direct({field: 'deleteWorksheetOffHire', input: {uid}}, 'Off-hire record deleted.');
+    const ok = await this.dialog.confirmation({title: `Remove ${unit.code}?`, tone: 'rose', confirmLabel: 'Remove equipment',
+      message: `Its marks and site moves on ${line.code} are deleted, and the machine it replaced continues the line.`});
+    if (ok) await this.direct({field: 'removeWorksheetMachine', input: {itemUid: line.itemUid, equipmentUid: unit.equipmentUid}}, `${unit.code} removed.`);
   }
 
   protected async deleteTrip(uid: string, date: string): Promise<void> {
@@ -612,7 +587,6 @@ export class WorkLogComponent {
     const site = siteAt(this.sheet()!, line.itemUid, unit.equipmentUid, monthEnd(this.year(), this.month()));
     return site ? `Site: ${site}` : 'Site: not set';
   }
-  protected offHires(line: SheetLine) { return this.sheet()!.offHires.filter(row => row.itemUid === line.itemUid).sort((a, b) => a.startDate.localeCompare(b.startDate)); }
   protected role(unit: SheetUnit, index: number): string { return unit.own ? 'Original' : `Replacement ${index}`; }
   protected trackCell = (_: number, cell: GridCell) => cell.key;
 }

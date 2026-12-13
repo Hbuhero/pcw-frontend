@@ -10,12 +10,12 @@
   <header class="ws-head">
     <div class="ws-identity">
       <p class="kicker">Monthly work sheet</p>
-      <h2>Client: {{ sheet()?.customerName || '—' }}</h2>
+      <h2>{{ sheet()?.reference || '—' }}</h2>
       @if (sheet(); as s) {
         <div class="ws-meta">
+          <span>{{ s.customerName }}</span>
           <span class="chip" [class.chip-missing]="!s.customerTin">TIN {{ s.customerTin || 'not recorded' }}</span>
           <span>{{ s.siteName }}</span>
-          <span class="ref">{{ s.reference }}</span>
           @if (s.status !== 'ACTIVE') { <span class="chip chip-ended">{{ s.status === 'ENDED' ? 'Ended' : s.status }}</span> }
         </div>
       }
@@ -36,11 +36,6 @@
         <button type="button" class="nav-btn" aria-label="Next month" [disabled]="loading()" (click)="shiftMonth(1)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
       </div>
-      @if (sheet()) {
-        <button type="button" class="rental-menu-btn" aria-haspopup="menu" [attr.aria-expanded]="!!rentalMenu()"
-          aria-label="Rental actions" title="Rental actions" (click)="toggleRentalMenu($event)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-      }
     </div>
   </header>
 
@@ -107,11 +102,11 @@
         @for (summary of m.summaries; track summary.line.itemUid) {
           @let line = summary.line;
           <div class="h1 group" [style.grid-column]="'span ' + summary.span">
-            <span class="group-name">{{ unitLabel(line) }}</span>
+            <span class="group-name">{{ line.code }}</span>
             <div class="rate-row">
               @if (canPrice() && sheet()?.status !== 'CANCELLED') {
                 <input type="number" min="0" step="1000" class="rate-input" [value]="rateFor(line) ?? ''" placeholder="No rate"
-                  [attr.aria-label]="'Daily rate in TZS for ' + line.name" (change)="setRate(line, $any($event.target).value)"/>
+                  [attr.aria-label]="'Daily rate in TZS for ' + line.code" (change)="setRate(line, $any($event.target).value)"/>
               } @else {
                 <span class="rate-text">{{ rateFor(line) === null ? 'No rate' : 'TZS ' + money(rateFor(line)!) }}</span>
               }
@@ -123,17 +118,9 @@
                   <button type="button" class="mini solid" (click)="openBackOnHire(line)">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg>Back on hire</button>
                 } @else {
-                  <button type="button" class="mini" (click)="openOffHire(line)" [attr.aria-label]="'Record that ' + line.name + ' was returned'">Off hire</button>
+                  <button type="button" class="mini" (click)="openOffHire(line)" [attr.aria-label]="'Record that ' + line.code + ' was returned'">Off hire</button>
                 }
               </div>
-            }
-            @for (off of offHires(line); track off.uid) {
-              <span class="off-chip">{{ offHireLabel(off) }}
-                @if (canEdit()) {
-                  <button type="button" [attr.aria-label]="'Delete the record: ' + offHireLabel(off) + ' for ' + line.name" (click)="deleteOffHire(line, off.uid, offHireLabel(off))">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
-                }
-              </span>
             }
           </div>
         }
@@ -153,9 +140,7 @@
             @switch (column.kind) {
               @case ('unit') {
                 <span class="unit-code" [class.active]="column.unit!.active">{{ column.unit!.code }}</span>
-                <span class="unit-sub unit-name">{{ column.unit!.name }}</span>
                 <span class="unit-sub">{{ role(column.unit!, column.index) }} · {{ unitSite(column.line!, column.unit!) }}</span>
-                @if (column.unit!.returnedOn) { <span class="unit-sub">Returned {{ dayLabel(column.unit!.returnedOn) }}</span> }
               }
               @case ('ext') {
                 <span class="unit-code">EH</span>
@@ -167,7 +152,7 @@
             @if (column.kind === 'unit' || column.kind === 'ext') {
               @if (canEdit() && sheet()?.status === 'ACTIVE') {
                 <button type="button" class="col-menu" aria-haspopup="menu" [attr.aria-expanded]="menu()?.column?.key === column.key"
-                  [attr.aria-label]="'Actions for ' + (column.unit ? column.unit.code : 'extra hours of ' + column.line!.name)" (click)="openMenu(column, $event)">
+                  [attr.aria-label]="'Actions for ' + (column.unit ? column.unit.code : 'extra hours of ' + column.line!.code)" (click)="openMenu(column, $event)">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
                 </button>
               }
@@ -184,7 +169,14 @@
               @switch (cell.kind) {
                 @case ('before') { <div class="fill before" role="img" [attr.aria-label]="cell.aria"></div> }
                 @case ('ended') { <div class="fill before" role="img" [attr.aria-label]="cell.aria"></div> }
-                @case ('off') { <div class="fill ws-off" role="img" [attr.aria-label]="cell.aria">{{ cell.offText }}</div> }
+                @case ('off') {
+                  @if (cell.column.groupStart && canEdit()) {
+                    <button type="button" class="fill ws-off off-clear" [attr.aria-label]="'Clear off hire starting ' + cell.aria"
+                      title="Clear off hire from this day…" (click)="openClearOffHire(cell)">{{ cell.offText }}</button>
+                  } @else {
+                    <div class="fill ws-off" role="img" [attr.aria-label]="cell.aria">{{ cell.offText }}</div>
+                  }
+                }
                 @case ('extHourly') { <div class="fill hourly-block" role="img" [attr.aria-label]="cell.aria">Hourly</div> }
                 @case ('ext') {
                   <input type="number" class="ext-input" min="0" max="16" step="0.5" inputmode="decimal" [value]="cell.extHours ?? ''"
@@ -205,9 +197,9 @@
                 @case ('mark') {
                   @if (cell.mark === 'HOURLY') {
                     <div class="hourly">
-                      <button type="button" class="mark h-btn" [disabled]="!canEdit()" title="Change day mark" [attr.aria-label]="'Change hourly day mark. ' + cell.aria" (click)="pick(cell)">h</button>
-                      <input type="number" min="0" max="8" step="0.5" inputmode="decimal" placeholder="hrs" [value]="cell.hours ?? ''" [readOnly]="!canEdit()"
+                      <input type="number" min="0" max="8" step="0.5" inputmode="decimal" [value]="cell.hours ?? ''" [readOnly]="!canEdit()"
                         [attr.aria-label]="'Hours worked (0 to 8). ' + cell.aria" (change)="setHourly(cell, $any($event.target).value)"/>
+                      <button type="button" class="mark h-btn" [disabled]="!canEdit()" title="Change day mark" [attr.aria-label]="'Change hourly day mark. ' + cell.aria" (click)="pick(cell)">h</button>
                     </div>
                   } @else {
                     <button type="button" class="mark" [class.full]="cell.mark === 'FULL'" [class.half]="cell.mark === 'HALF'" [class.broke]="cell.mark === 'BREAKDOWN'"
@@ -255,9 +247,9 @@
       </div>
     </div>
 
-    <p class="ws-rules">Each rental line bills one machine a day at its agreed rate. An hourly day bills the entered hours at one eighth of the daily rate per hour.
+    <!-- <p class="ws-rules">Each rental line bills one machine a day at its agreed rate. An hourly day bills the entered hours at one eighth of the daily rate per hour.
       Extra hours above 8 bill at the daily rate divided by 8 per hour by default; a custom extra-hour price applies to the whole line, and a purple
-      extra-hours cell has a specific total charge for that date. The lowbed bills the sum of its trip prices. Breakdown and off-hire days stay on record and are never billed.</p>
+      extra-hours cell has a specific total charge for that date. The lowbed bills the sum of its trip prices. Breakdown and off-hire days stay on record and are never billed.</p> -->
 
     <!-- Logs -->
     <section class="ws-logs" aria-label="Logs">
@@ -314,19 +306,4 @@
   </div>
 }
 
-<!-- Hamburger: sheet shortcuts and the rental's own actions -->
-@if (rentalMenu(); as open) {
-  <div class="menu-scrim" (click)="rentalMenu.set(null)"></div>
-  <div class="col-menu-panel rental-menu-panel" role="menu" aria-label="Rental actions" [style.top.px]="open.top" [style.left.px]="open.left">
-    <p class="menu-heading">Work sheet</p>
-    @for (action of sheetMenuActions(); track action.label) {
-      <button type="button" role="menuitem" [class.danger]="action.tone === 'danger'" (click)="runAction(action)">{{ action.label }}</button>
-    }
-    @if (canViewRental() || rentalMenuActions().length) { <p class="menu-heading">Rental</p> }
-    @if (canViewRental()) { <a role="menuitem" [routerLink]="rentalLink()" (click)="rentalMenu.set(null)">Open rental details</a> }
-    @for (action of rentalMenuActions(); track action.label) {
-      <button type="button" role="menuitem" [class.danger]="action.tone === 'danger'" (click)="runAction(action)">{{ action.label }}</button>
-    }
-  </div>
-}
 <rental-action-buttons [rental]="rental()" [showButtons]="false" (changed)="rentalChanged()"/>

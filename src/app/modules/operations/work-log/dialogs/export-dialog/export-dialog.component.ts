@@ -3,6 +3,7 @@ import {AbstractControl, FormBuilder, ValidationErrors, Validators} from '@angul
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {DIALOG_FORM_IMPORTS} from '../../../../../shared/material-module/form-imports';
 import {readyToSubmit} from '../../../../../shared/helpers/forms';
+import {fromIso, toIso} from '../worksheet-dialog';
 
 export type ExportRange = 'month' | 'rental' | 'custom';
 export interface ExportRequest { kind: 'report' | 'invoice'; withPrices: boolean; range: ExportRange; from: string; to: string; }
@@ -19,12 +20,12 @@ export interface ExportDialogData { monthLabel: string; withPrices: boolean; fro
 export class ExportDialogComponent {
   protected readonly data = inject<ExportDialogData>(MAT_DIALOG_DATA);
   private readonly ref = inject(MatDialogRef<ExportDialogComponent, ExportRequest>);
-  protected readonly form = inject(FormBuilder).nonNullable.group({
+  protected readonly form = inject(FormBuilder).group({
     kind: ['report' as ExportRequest['kind']],
     withPrices: [this.data.withPrices],
     range: ['month' as ExportRange],
-    from: [this.data.from, Validators.required],
-    to: [this.data.to, [Validators.required, (c: AbstractControl) => this.order(c)]],
+    from: [fromIso(this.data.from) as Date | null, Validators.required],
+    to: [fromIso(this.data.to) as Date | null, [Validators.required, (c: AbstractControl) => this.order(c)]],
   });
 
   constructor() {
@@ -40,12 +41,14 @@ export class ExportDialogComponent {
   }
 
   private order(to: AbstractControl): ValidationErrors | null {
-    const from = to.parent?.get('from')?.value as string | undefined;
-    return from && to.value && from > to.value ? {dateOrder: true} : null;
+    const from = to.parent?.get('from')?.value as Date | null;
+    const value = to.value as Date | null;
+    return from && value && from > value ? {dateOrder: true} : null;
   }
 
   protected submit(formEl: HTMLElement): void {
     if (!readyToSubmit(this.form, formEl)) return;
-    this.ref.close(this.form.getRawValue());
+    const v = this.form.getRawValue();
+    this.ref.close({kind: v.kind!, withPrices: !!v.withPrices, range: v.range!, from: toIso(v.from) ?? '', to: toIso(v.to) ?? ''});
   }
 }

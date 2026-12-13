@@ -46,13 +46,27 @@ export abstract class WorksheetDialog<D extends WorksheetDialogData = WorksheetD
   }
 }
 
+/** Form controls behind MatDatepicker hold `Date` values; the API wants ISO day strings. */
+const pad = (n: number): string => String(n).padStart(2, '0');
+export const toIso = (value: Date | null | undefined): string | null =>
+  value instanceof Date ? `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}` : null;
+export const fromIso = (value: string | null | undefined): Date | null => {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [y, m, d] = value.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+
 /** Cross-field rule for date pairs: `later` must be at least `gapDays` after `earlier`. */
-export function isoAfter(earlier: string, later: string, gapDays: number): boolean {
-  const a = Date.parse(`${earlier}T00:00:00Z`), b = Date.parse(`${later}T00:00:00Z`);
-  return b - a >= gapDays * 86_400_000;
+export function dateAfter(earlier: Date | null, later: Date | null, gapDays: number): boolean {
+  if (!earlier || !later) return true;
+  return later.getTime() - earlier.getTime() >= gapDays * 86_400_000;
 }
 
-/** An ISO date on or after `min` (entries are for the current month onward, as on paper). */
+/** A date on or after `min` (dialog entries are for the current month onward, as on paper). */
 export function notBefore(min: string | null | undefined): ValidatorFn {
-  return AppValidators.rule('notBefore', v => !min || v >= min, min ? `Choose ${longDate(min)} or later` : '');
+  return AppValidators.rule('notBefore', value => {
+    if (!min) return true;
+    const iso = value instanceof Date ? toIso(value) : (value as string | null);
+    return !iso || iso >= min;
+  }, min ? `Choose ${longDate(min)} or later` : '');
 }

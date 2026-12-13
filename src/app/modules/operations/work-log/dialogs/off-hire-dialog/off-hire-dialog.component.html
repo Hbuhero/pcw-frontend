@@ -5,24 +5,48 @@
       <div class="form-grid">
         <mat-form-field appearance="outline">
           <mat-label>Last day on site</mat-label>
-          <input matInput type="date" formControlName="lastDay" required [min]="data.minDate"/>
+          <input matInput [matDatepicker]="lastPicker" formControlName="lastDay" required [min]="minDate" (click)="lastPicker.open()" readonly/>
+          <mat-datepicker-toggle matIconSuffix [for]="lastPicker"/>
+          <mat-datepicker #lastPicker/>
           <mat-error>{{ form.controls.lastDay | fieldError }}</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Back on site (optional)</mat-label>
-          <input matInput type="date" formControlName="backDay" [min]="data.minDate"/>
+          <input matInput [matDatepicker]="backPicker" formControlName="backDay" [min]="minDate" (click)="backPicker.open()" readonly/>
+          <mat-datepicker-toggle matIconSuffix [for]="backPicker"/>
+          <mat-datepicker #backPicker/>
           <mat-error>{{ form.controls.backDay | fieldError }}</mat-error>
         </mat-form-field>
       </div>
       <p class="field-note">Marks, extra hours, remarks and site moves on the off-hire days are cleared.</p>
+    } @else if (clearing) {
+      <div class="form-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>From</mat-label>
+          <input matInput [matDatepicker]="fromPicker" formControlName="clearFrom" required (click)="fromPicker.open()" readonly/>
+          <mat-datepicker-toggle matIconSuffix [for]="fromPicker"/>
+          <mat-datepicker #fromPicker/>
+          <mat-error>{{ form.controls.clearFrom | fieldError }}</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>To</mat-label>
+          <input matInput [matDatepicker]="toPicker" formControlName="clearTo" required (click)="toPicker.open()" readonly/>
+          <mat-datepicker-toggle matIconSuffix [for]="toPicker"/>
+          <mat-datepicker #toPicker/>
+          <mat-error>{{ form.controls.clearTo | fieldError }}</mat-error>
+        </mat-form-field>
+      </div>
+      <p class="field-note">Every day in the range must already be off hire. Overlapping records are shortened or split; records entirely inside the range are deleted.</p>
     } @else {
       <mat-form-field appearance="outline">
         <mat-label>Back on site</mat-label>
-        <input matInput type="date" formControlName="backDay" required [min]="data.minDate"/>
+        <input matInput [matDatepicker]="backPicker" formControlName="backDay" required [min]="minDate" (click)="backPicker.open()" readonly/>
+        <mat-datepicker-toggle matIconSuffix [for]="backPicker"/>
+        <mat-datepicker #backPicker/>
         <mat-error>{{ form.controls.backDay | fieldError }}</mat-error>
       </mat-form-field>
     }
     @if (serverError()) { <p class="server-error" role="alert">{{ serverError() }}</p> }
   </mat-dialog-content>
-  <app-save-area [isSubmit]="true" [saveText]="returning ? 'Record return' : 'Back on hire'" [savingData]="saving()" loadingMessage=""/>
+  <app-save-area [isSubmit]="true" [saveText]="returning ? 'Record return' : clearing ? 'Clear off hire' : 'Back on hire'" [savingData]="saving()" loadingMessage=""/>
 </form>

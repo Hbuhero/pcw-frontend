@@ -60,6 +60,9 @@ export const RECORD_WORKSHEET_BACK_ON_HIRE = gql`mutation RecordWorksheetBackOnH
 export const DELETE_WORKSHEET_OFF_HIRE = gql`mutation DeleteWorksheetOffHire($input: WorksheetRecordInput!) {
   deleteWorksheetOffHire(input: $input) { status code message data { revision } }
 }`;
+export const CLEAR_WORKSHEET_OFF_HIRE_RANGE = gql`mutation ClearWorksheetOffHireRange($input: ClearWorksheetOffHireRangeInput!) {
+  clearWorksheetOffHireRange(input: $input) { status code message data { revision } }
+}`;
 export const DELETE_WORKSHEET_TRIP = gql`mutation DeleteWorksheetTrip($input: WorksheetRecordInput!) {
   deleteWorksheetTrip(input: $input) { status code message data { revision } }
 }`;
@@ -85,6 +88,7 @@ export const WORKSHEET_COMMANDS: Record<string, DocumentNode> = {
   recordWorksheetOffHire: RECORD_WORKSHEET_OFF_HIRE,
   recordWorksheetBackOnHire: RECORD_WORKSHEET_BACK_ON_HIRE,
   deleteWorksheetOffHire: DELETE_WORKSHEET_OFF_HIRE,
+  clearWorksheetOffHireRange: CLEAR_WORKSHEET_OFF_HIRE_RANGE,
   deleteWorksheetTrip: DELETE_WORKSHEET_TRIP,
   moveWorksheetSite: MOVE_WORKSHEET_SITE,
   logWorksheetTrip: LOG_WORKSHEET_TRIP,

@@ -8,7 +8,7 @@ import {numberValidator} from '../../../../../shared/validators/number.validator
 import {EquipmentChoice, SheetLine} from '../../../../../store/entities/worksheet/worksheet.model';
 import {money} from '../../../../../shared/helpers/worksheet-calc.helper';
 import {WorksheetService} from '../../../../../services/worksheet.service';
-import {WorksheetDialog, WorksheetDialogData, notBefore} from '../worksheet-dialog';
+import {WorksheetDialog, WorksheetDialogData, fromIso, notBefore, toIso} from '../worksheet-dialog';
 
 /** `add` gives a machine its own rental line; `replace` puts a substitute on `line`. */
 export interface MachineDialogData extends WorksheetDialogData { mode: 'add' | 'replace'; line?: SheetLine; startDate: string; }
@@ -23,14 +23,15 @@ export interface MachineDialogData extends WorksheetDialogData { mode: 'add' | '
 export class MachineDialogComponent extends WorksheetDialog<MachineDialogData> {
   private readonly worksheets = inject(WorksheetService);
   protected readonly adding = this.data.mode === 'add';
-  protected readonly form = inject(FormBuilder).nonNullable.group({
+  protected readonly minDate = fromIso(this.data.minDate);
+  protected readonly form = inject(FormBuilder).group({
     equipmentUid: ['', Validators.required],
     dailyRate: ['', numberValidator({min: 0})],
-    startDate: [this.data.startDate, [Validators.required, notBefore(this.data.minDate)]],
+    startDate: [fromIso(this.data.startDate) as Date | null, [Validators.required, notBefore(this.data.minDate)]],
   });
   private readonly choices = signal<EquipmentChoice[]>([]);
   protected readonly equipment = optionSearch<string>(() => this.choices().map(row => ({
-    value: row.uid, label: `${row.code} — ${row.name}`,
+    value: row.uid, label: row.code,
     note: row.dailyRate === null ? undefined : `${row.currency || 'TZS'} ${money(row.dailyRate)}/day`,
   })), {selected: () => this.form.controls.equipmentUid.value, remote: term => this.search(term)});
 
@@ -51,7 +52,8 @@ export class MachineDialogComponent extends WorksheetDialog<MachineDialogData> {
   protected submit(formEl: HTMLElement): void {
     if (!readyToSubmit(this.form, formEl)) return;
     const {equipmentUid, dailyRate, startDate} = this.form.getRawValue();
-    if (this.adding) void this.send({field: 'addWorksheetMachine', input: {equipmentUid, dailyRate: dailyRate.trim() || null, startDate}}, 'Machine added to the rental.');
-    else void this.send({field: 'replaceWorksheetMachine', input: {itemUid: this.data.line!.itemUid, equipmentUid, startDate}}, 'Replacement added.');
+    const start = toIso(startDate)!;
+    if (this.adding) void this.send({field: 'addWorksheetMachine', input: {equipmentUid: equipmentUid!, dailyRate: dailyRate?.trim() || null, startDate: start}}, 'Machine added to the rental.');
+    else void this.send({field: 'replaceWorksheetMachine', input: {itemUid: this.data.line!.itemUid, equipmentUid: equipmentUid!, startDate: start}}, 'Replacement added.');
   }
 }

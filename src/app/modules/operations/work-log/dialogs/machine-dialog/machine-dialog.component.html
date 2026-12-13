@@ -23,7 +23,9 @@
       }
       <mat-form-field appearance="outline" [class.span-2]="!adding">
         <mat-label>Start date</mat-label>
-        <input matInput type="date" formControlName="startDate" required [min]="data.minDate"/>
+        <input matInput [matDatepicker]="startPicker" formControlName="startDate" required [min]="minDate" (click)="startPicker.open()" readonly/>
+        <mat-datepicker-toggle matIconSuffix [for]="startPicker"/>
+        <mat-datepicker #startPicker/>
         @if (!adding) { <mat-hint>From this day the replacement is the working machine on the line.</mat-hint> }
         <mat-error>{{ form.controls.startDate | fieldError }}</mat-error>
       </mat-form-field>

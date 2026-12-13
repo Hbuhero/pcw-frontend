@@ -82,6 +82,8 @@
   min-height: 0;
   overflow: auto;
   padding: 0 12px 20px;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { width: 0; height: 0; display: none; }
 }
 
 .side__block+.side__block {

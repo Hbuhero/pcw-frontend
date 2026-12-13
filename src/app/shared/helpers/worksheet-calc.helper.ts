@@ -72,7 +72,7 @@ export function offHireLabel(row: {startDate: string; endDate: string | null}): 
 }
 
 export function tripDescription(trip: SheetTrip, withPrices: boolean): string {
-  const text = `${trip.equipmentName} (${trip.equipmentCode}) moved from ${trip.origin} to ${trip.destination} in ${plural(trip.tripCount, 'trip')}`;
+  const text = `${trip.equipmentCode} moved from ${trip.origin} to ${trip.destination} in ${plural(trip.tripCount, 'trip')}`;
   return withPrices ? `${text} at TZS ${money(trip.pricePerTrip)} per trip (total TZS ${money(trip.total)})` : text;
 }
 
@@ -236,7 +236,7 @@ export function monthModel(sheet: Worksheet, eff: Effective, year: number, month
       const text = eff.remarks.get(remarkKey(line.itemUid, date));
       if (!text) continue;
       const hours = eff.extra.get(extraKey(line.itemUid, date))?.hours || 0;
-      remarkLog.push({date: dayLabel(date), line: unitLabel(line), hours: hours ? `${hoursText(hours)} h` : '–', text});
+      remarkLog.push({date: dayLabel(date), line: line.code, hours: hours ? `${hoursText(hours)} h` : '–', text});
     }
     const transportText = eff.remarks.get(remarkKey(null, date));
     if (transportText) remarkLog.push({date: dayLabel(date), line: 'Lowbed', hours: '–', text: transportText});

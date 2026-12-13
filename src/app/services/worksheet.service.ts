@@ -20,6 +20,7 @@ export type WorksheetCommand =
   | {field: 'recordWorksheetOffHire'; input: {itemUid: string; lastDayOnSite: string; backOnSite: string | null}}
   | {field: 'recordWorksheetBackOnHire'; input: {itemUid: string; backOnSite: string}}
   | {field: 'deleteWorksheetOffHire' | 'deleteWorksheetTrip'; input: {uid: string}}
+  | {field: 'clearWorksheetOffHireRange'; input: {itemUid: string; dateFrom: string; dateTo: string}}
   | {field: 'moveWorksheetSite'; input: {itemUid: string; equipmentUid: string; movedOn: string; siteName: string}}
   | {field: 'logWorksheetTrip'; input: {tripDate: string; equipmentUid: string; tripCount: number; pricePerTrip: string; origin: string; destination: string}}
   | {field: 'clearWorksheetMonth'; input: {year: number; month: number}};

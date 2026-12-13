@@ -4,7 +4,7 @@ import {DIALOG_FORM_IMPORTS} from '../../../../../shared/material-module/form-im
 import {readyToSubmit} from '../../../../../shared/helpers/forms';
 import {AppValidators} from '../../../../../shared/validators/input-validators';
 import {SheetLine, SheetUnit} from '../../../../../store/entities/worksheet/worksheet.model';
-import {WorksheetDialog, WorksheetDialogData, notBefore} from '../worksheet-dialog';
+import {WorksheetDialog, WorksheetDialogData, fromIso, notBefore, toIso} from '../worksheet-dialog';
 
 export interface SiteMoveDialogData extends WorksheetDialogData { line: SheetLine; unit: SheetUnit; movedOn: string; }
 
@@ -21,9 +21,10 @@ export const NEW_SITE = '__new__';
 export class SiteMoveDialogComponent extends WorksheetDialog<SiteMoveDialogData> {
   protected readonly NEW_SITE = NEW_SITE;
   protected readonly sites = this.data.sheet.sites || [];
-  protected readonly form = inject(FormBuilder).nonNullable.group({
-    movedOn: [this.data.movedOn, [Validators.required, notBefore(this.data.unit.startDate)]],
-    site: [NEW_SITE],
+  protected readonly minDate = fromIso(this.data.unit.startDate);
+  protected readonly form = inject(FormBuilder).group({
+    movedOn: [fromIso(this.data.movedOn) as Date | null, [Validators.required, notBefore(this.data.unit.startDate)]],
+    site: [NEW_SITE as string],
     newSite: ['', AppValidators.requiredText],
   });
 
@@ -39,7 +40,7 @@ export class SiteMoveDialogComponent extends WorksheetDialog<SiteMoveDialogData>
   protected submit(formEl: HTMLElement): void {
     if (!readyToSubmit(this.form, formEl)) return;
     const {movedOn, site, newSite} = this.form.getRawValue();
-    void this.send({field: 'moveWorksheetSite', input: {itemUid: this.data.line.itemUid, equipmentUid: this.data.unit.equipmentUid, movedOn,
-      siteName: site === NEW_SITE ? newSite.trim() : site}}, 'Site change saved.');
+    void this.send({field: 'moveWorksheetSite', input: {itemUid: this.data.line.itemUid, equipmentUid: this.data.unit.equipmentUid, movedOn: toIso(movedOn)!,
+      siteName: site === NEW_SITE ? (newSite || '').trim() : site!}}, 'Site change saved.');
   }
 }

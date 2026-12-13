@@ -4,7 +4,9 @@
     <div class="form-grid">
       <mat-form-field appearance="outline">
         <mat-label>Trip date</mat-label>
-        <input matInput type="date" formControlName="tripDate" required [min]="data.minDate"/>
+        <input matInput [matDatepicker]="datePicker" formControlName="tripDate" required [min]="minDate" (click)="datePicker.open()" readonly/>
+        <mat-datepicker-toggle matIconSuffix [for]="datePicker"/>
+        <mat-datepicker #datePicker/>
         <mat-error>{{ form.controls.tripDate | fieldError }}</mat-error>
       </mat-form-field>
       <mat-form-field appearance="outline">
