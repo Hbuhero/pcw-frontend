@@ -1,6 +1,6 @@
-import {ChangeDetectionStrategy, Component, inject, input} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, input} from '@angular/core';
 import {AccountService} from '../../../services/account.service';
-import {AccessService} from '../../../services/access.service';
+import {AuthService} from '../../../services/auth.service';
 
 /** The signed-in person's photo, falling back to their initials until (or unless) there is one. */
 @Component({
@@ -13,6 +13,8 @@ import {AccessService} from '../../../services/access.service';
 })
 export class UserAvatarComponent {
   protected readonly account = inject(AccountService);
-  protected readonly access = inject(AccessService);
+  private readonly auth = inject(AuthService);
   readonly size = input(32);
+  /** Recomputed when the profile changes in storage (via AccountService.profileVersion). */
+  protected readonly initials = computed(() => { this.account.profileVersion(); return this.auth.initials(); });
 }

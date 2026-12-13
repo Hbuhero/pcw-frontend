@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, computed, inject, input, output} fro
 import {MatButtonModule} from '@angular/material/button';
 import {darDate} from '../../../../shared/helpers/operational-date.helper';
 import {RentalActionItem, rentalActionItems} from '../../../../shared/helpers/rental-actions.helper';
-import {AccessService} from '../../../../services/access.service';
+import {AuthService} from '../../../../services/auth.service';
 import {DialogService} from '../../../../services/dialog.service';
 import {RentalAction, RentalPreview} from '../../../../store/entities/rental/rental.model';
 import {RentalActionDialogComponent, RentalActionDialogData} from '../rental-action-dialog/rental-action-dialog.component';
@@ -25,12 +25,12 @@ export class RentalActionButtonsComponent {
   /** False when a host (e.g. the work log's menu) lists the actions itself and only needs the dialogs. */
   readonly showButtons = input(true);
   readonly changed = output<void>();
-  private readonly access = inject(AccessService);
+  private readonly auth = inject(AuthService);
   private readonly dialog = inject(DialogService);
 
   /** The actions the current user can take on this rental now, in display order. */
   readonly available = computed<RentalActionItem[]>(() =>
-    this.access.can('can_manage_rentals') ? rentalActionItems(this.rental(), darDate()) : []);
+    this.auth.hasPermission('can_manage_rentals') ? rentalActionItems(this.rental(), darDate()) : []);
 
   async open(action: RentalAction): Promise<void> {
     const rental = this.rental();

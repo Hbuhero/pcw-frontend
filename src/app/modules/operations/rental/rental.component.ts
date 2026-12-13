@@ -46,7 +46,6 @@ export class RentalComponent {
   private readonly dialog = inject(DialogService);
   private readonly store = inject(Store<AppState>);
 
-  protected readonly prefix = this.router.url.startsWith('/development/') ? '/development' : '';
   protected readonly metrics = this.repository.summary;
 
   title = 'Rentals';
@@ -126,7 +125,7 @@ export class RentalComponent {
     void this.repository.ensureLoaded();
     void this.repository.loadSummary();
     const open = this.route.snapshot.queryParamMap.get('open');
-    if (open) queueMicrotask(() => void this.router.navigate([this.prefix + '/rentals', open]));
+    if (open) queueMicrotask(() => void this.router.navigate(['/rentals', open]));
     // A rental created or changed here moves the headline counts, and may belong to the other tab now.
     inject(Actions).pipe(
       ofType(StoreItemActions.upsertStoreItem),
@@ -162,14 +161,14 @@ export class RentalComponent {
     if (!rental) return;
     if (ev.id === 'view') return this.onView(rental);
     if (ev.id === 'log-work') {
-      void this.router.navigate([this.prefix + '/work-logs'], {queryParams: {rental: rental.uid, log: 1}});
+      void this.router.navigate(['/work-logs'], {queryParams: {rental: rental.uid, log: 1}});
       return;
     }
     if (ACTIONS.includes(ev.id as RentalAction)) void this.runAction(ev.id as RentalAction, rental);
   }
 
   onView(row: RentalPreview): void {
-    void this.router.navigate([this.prefix + '/rentals', row.uid]);
+    void this.router.navigate(['/rentals', row.uid]);
   }
 
   /** The dialog reloads the rental when it saves, which refreshes this row and the counts. */

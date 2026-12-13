@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
-import {AccessService} from '../../services/access.service';
+import {AuthService} from '../../services/auth.service';
 
 /** Workflows: the designs, and the records moving through them. */
 @Component({
@@ -12,5 +12,5 @@ import {AccessService} from '../../services/access.service';
   styleUrl: './workflows.component.scss',
 })
 export class WorkflowsComponent {
-  protected readonly access = inject(AccessService);
+  protected readonly auth = inject(AuthService);
 }

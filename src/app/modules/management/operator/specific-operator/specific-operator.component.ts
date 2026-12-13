@@ -3,7 +3,8 @@ import {toSignal} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {SharedModule} from '../../../../shared/shared.module';
-import {AccessService} from '../../../../services/access.service';
+import {AuthService} from '../../../../services/auth.service';
+import {ProfileService} from '../../../../services/profile.service';
 import {NotificationService} from '../../../../services/notification.service';
 import {SettingsService} from '../../../../services/settings.service';
 import {AppState} from '../../../../store';
@@ -37,7 +38,8 @@ export class SpecificOperatorComponent implements OnInit {
   private readonly settingsService = inject(SettingsService);
   private readonly notificationService = inject(NotificationService);
   private readonly store: Store<AppState> = inject(Store<AppState>);
-  protected readonly access = inject(AccessService);
+  protected readonly auth = inject(AuthService);
+  private readonly profileService = inject(ProfileService);
   protected readonly storeEntity = StoreItemEntity.operator;
   protected readonly record = toSignal(this.store.select(selectFilterStoreItem(this.storeEntity, {uid: this.uid})), {initialValue: undefined});
   protected readonly fields = FIELDS;
@@ -48,12 +50,12 @@ export class SpecificOperatorComponent implements OnInit {
   }
 
   private async init(): Promise<void> {
-    await this.access.ensureLoaded();
+    await this.profileService.ensureLoaded();
     if (this.canView()) this.load();
   }
 
   canView(): boolean {
-    return this.access.can('can_view_operators');
+    return this.auth.hasPermission('can_view_operators');
   }
 
   get operator(): Operator | undefined {

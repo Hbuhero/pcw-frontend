@@ -64,8 +64,7 @@ export function staffMenus(): MenuOption[] {
 
 /**
  * The phone's bottom bar: the day-to-day pages, in this order, picked by their last path segment from the
- * menus the drawer shows (so a preview's /development routes and every permission carry over). Groups and
- * Administration stay in the drawer, which the bar's last button opens.
+ * menus the drawer shows. Groups and Administration stay in the drawer, which the bar's last button opens.
  */
 const BOTTOM_NAV_PAGES = ['rentals', 'work-logs', 'operators', 'equipment', 'customers'];
 

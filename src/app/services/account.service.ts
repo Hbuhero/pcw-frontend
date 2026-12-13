@@ -1,8 +1,10 @@
 import {HttpClient} from '@angular/common/http';
-import {Injectable, effect, inject, signal} from '@angular/core';
+import {Injectable, inject, signal} from '@angular/core';
 import {firstValueFrom} from 'rxjs';
 import {environment} from '../../environments/environment';
-import {AccessService, Profile, toProfile} from './access.service';
+import {AuthService} from './auth.service';
+import {Profile, ProfileService, toProfile} from './profile.service';
+import {StorageService} from './storage.service';
 import {GraphqlService} from './graphql.service';
 import {DocumentNode} from 'graphql';
 import {CHANGE_PASSWORD, UPDATE_PROFILE} from '../store/entities/account/account.graphql';
@@ -13,8 +15,6 @@ export interface ProfileChanges {
   firstName?: string; middleName?: string; lastName?: string; phone?: string;
   gender?: 'MALE' | 'FEMALE' | null; dateOfBirth?: string | null; photo?: string;
 }
-
-
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -31,15 +31,19 @@ export class AccountError extends Error {}
 export class AccountService {
   private readonly graphqlService = inject(GraphqlService);
   private readonly http = inject(HttpClient);
-  private readonly access = inject(AccessService);
+  private readonly auth = inject(AuthService);
+  private readonly profileService = inject(ProfileService);
+  private readonly storage = inject(StorageService);
   private readonly files = `${environment.SERVER_URL}/files`;
   private readonly cache = new Map<string, string>();
 
   /** The signed-in person's photo, ready for <img src>; null while loading or when there is none. */
   readonly photoUrl = signal<string | null>(null);
+  /** Bumped whenever the profile changes in storage; templates read this to refresh their display name. */
+  readonly profileVersion = signal(0);
 
   constructor() {
-    effect(() => { void this.showPhoto(this.access.profile()?.photo ?? ''); });
+    void this.refreshPhoto();
   }
 
   async changePassword(oldPassword: string, newPassword: string, confirmPassword: string): Promise<string> {
@@ -50,7 +54,13 @@ export class AccountService {
   async updateProfile(changes: ProfileChanges): Promise<Profile> {
     const result = await this.mutate<Envelope<Partial<Profile>>>(UPDATE_PROFILE, {input: changes}, 'updateMyProfile');
     const profile = toProfile(result.data);
-    if (profile) this.access.profile.set(profile);
+    if (profile) {
+      this.storage.set('userProfile', profile);
+      this.storage.set('fullName', profile.fullName || '');
+      this.storage.set('username', profile.email || '');
+      this.profileVersion.update(v => v + 1);
+      void this.refreshPhoto();
+    }
     return profile!;
   }
 
@@ -69,19 +79,28 @@ export class AccountService {
     await this.updateProfile({photo: uploaded.uid});
   }
 
+  /** The signed-in profile as stored (same as AuthService.getLoggedUser().profile). */
+  profile(): Profile | null {
+    return this.auth.getLoggedUser().profile;
+  }
+
+  async refreshPhoto(): Promise<void> {
+    await this.profileService.ensureLoaded().catch(() => {});
+    void this.showPhoto(this.profile()?.photo ?? '');
+  }
+
   private async showPhoto(reference: string): Promise<void> {
     if (!reference) { this.photoUrl.set(null); return; }
     const cached = this.cache.get(reference);
     if (cached) { this.photoUrl.set(cached); return; }
     this.photoUrl.set(null);
     try {
-      // Stored as a file id (preferred) or, by older clients, a media path.
       const body = UUID.test(reference) ? {uid: reference} : {file_path: reference};
       const file = await firstValueFrom(this.http.post<{mime?: string; base64_string?: string}>(`${this.files}/download/`, body));
       if (!file?.base64_string) return;
       const url = `data:${file.mime || 'image/jpeg'};base64,${file.base64_string}`;
       this.cache.set(reference, url);
-      if (this.access.profile()?.photo === reference) this.photoUrl.set(url);
+      if (this.profile()?.photo === reference) this.photoUrl.set(url);
     } catch { /* No photo is a valid state: the initials show instead. */ }
   }
 

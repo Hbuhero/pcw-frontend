@@ -21,7 +21,7 @@ import {TranslateHttpLoader} from '@ngx-translate/http-loader';
 import {MissingTranslationHandler, TranslateLoader, TranslateModule} from '@ngx-translate/core';
 import {ReadableKeyHandler} from './services/readable-key.handler';
 import {CONFIGURATION_TOKEN} from './app.tokens';
-import {AccessService} from './services/access.service';
+import {ProfileService} from './services/profile.service';
 import {AuthService} from './services/auth.service';
 import {InactivityTimerService} from './services/inactivity-timer.service';
 import {provideNgxMask} from 'ngx-mask';
@@ -96,11 +96,11 @@ import {LoaderComponent} from './shared/components/loader/loader.component';
     provideAppInitializer(() => inject(IconService).register()),
     {provide: MAT_DIALOG_DEFAULT_OPTIONS, useValue: DIALOG_DEFAULTS},
     provideAppInitializer(() => {
-      const auth = inject(AuthService), access = inject(AccessService), inactivity = inject(InactivityTimerService);
+      const auth = inject(AuthService), profileService = inject(ProfileService), inactivity = inject(InactivityTimerService);
       if (!auth.alreadyLoggedIn()) return;
       inactivity.startTimer();
       // Load who the person is before the first route renders, but never block start-up on a slow server.
-      return Promise.race([access.ensureLoaded(), new Promise<void>(resolve => setTimeout(resolve, 6000))]);
+      return Promise.race([profileService.ensureLoaded(), new Promise<void>(resolve => setTimeout(resolve, 6000))]);
     }),
     provideHttpClient(withInterceptorsFromDi())
   ],

@@ -1,48 +1,50 @@
 @if(repository.loading()){<p role="status">Loading rental…</p>}
 @if(repository.error()){<p role="alert">{{repository.error()}} <button type="button" (click)="reload()">Retry</button></p>}
-<rental-action-buttons [rental]="row() || null" (changed)="reload()"/>
 <div class="detail-top">
-  <app-back-button [link]="prefix+'/rentals'" [queryParams]="backParams"/>
-  <span class="preview-pill"><span aria-hidden="true"></span>Rental agreement and operational history</span>
+  <app-back-button [link]="'/rentals'" [queryParams]="backParams"/>
 </div>
 
-@if (!access.can('can_view_rentals')) {
+@if (!auth.hasPermission('can_view_rentals')) {
   <section class="missing-state" role="alert">
     <p class="kicker">ACCESS RESTRICTED</p><h2>You cannot view this rental</h2>
     <p>Your account does not have permission to view rental agreements. Ask an administrator for access.</p>
-    <a [routerLink]="prefix+'/dashboard'">Return to dashboard →</a>
+    <a [routerLink]="'/dashboard'">Return to dashboard →</a>
   </section>
 } @else if (row(); as rental) {
   <header class="detail-header">
     <div class="heading-block"><p class="kicker">RENTAL AGREEMENT / {{ rental.reference }}</p>
       <div class="title-line"><h2>{{ rental.reference }}</h2><span class="status" [class.completed]="(rental.status==='COMPLETED' || rental.status==='ENDED')">{{ rental.status }}</span></div>
-      <p class="customer-site">{{ rental.customerName }} <span aria-hidden="true">/</span> {{ rental.siteName }}</p>
-      @if (rental.siteAddress) { <p class="location">{{ rental.siteAddress }}</p> }
     </div>
     <div class="header-actions">
-      @if (rental.status==='ACTIVE' && access.can('can_write_workdays')) {
+      @if (rental.status==='ACTIVE' && auth.hasPermission('can_write_workdays')) {
         <button mat-flat-button type="button" (click)="showWork()"><mat-icon svgIcon="plus"/>Log Work</button>
       }
-      <details class="overflow"><summary aria-label="More rental actions">⋯</summary><div class="overflow-menu">
-        <button type="button" (click)="copyReference()">Copy reference</button>
-        @if (rental.status==='ACTIVE' && access.can('can_manage_rentals')) {
-          <button type="button" (click)="setView('billing')">Review completion</button>
-        }
-        <span>Agreement edits are unavailable until revision rules are connected.</span>
-      </div></details>
+      <rental-action-buttons #actions [rental]="rental" [showButtons]="false" (changed)="reload()"/>
+      @if (menuItems(actions).length) {
+        <details class="overflow"><summary aria-label="More rental actions">⋯</summary><div class="overflow-menu">
+          @for (item of menuItems(actions); track item.action) {
+            <button type="button" [class.danger]="item.tone === 'danger'" (click)="actions.open(item.action)">{{ item.label }}</button>
+          }
+        </div></details>
+      }
     </div>
   </header>
 
-  <div class="fact-strip" aria-label="Agreement summary">
-    <div><span>STARTED</span><strong>{{ date(rental.startDate) }}</strong></div>
-    <div><span>RENTAL PERIOD</span><strong>Open-ended</strong><small>{{ rental.endDate?'Planned end '+date(rental.endDate)+' · work can continue':'Until ended' }}</small></div>
-    <div><span>CONTRACTED EQUIPMENT</span><strong>{{ rental.items.length }} {{ rental.items.length===1?'item':'items' }}</strong><small>Replacements do not change this count</small></div>
-    <div><span>OPERATOR PAYMENT</span><strong>{{ rental.paymentMode==='THROUGH_COMPANY'?'Through company':'Paid on site' }}</strong></div>
-  </div>
+  <section class="meta-card" aria-label="Agreement summary">
+    <div class="meta-primary">
+      <p class="meta-kicker">PARTY &amp; LOCATION</p>
+      <h3 class="meta-title">{{ rental.customerName }}</h3>
+      <p class="meta-sub"><span class="meta-dot" aria-hidden="true"></span>{{ rental.siteName }}@if (rental.siteAddress) { <small> · {{ rental.siteAddress }}</small> }</p>
+    </div>
+    <dl class="meta-grid">
+      <div><dt>Started</dt><dd>{{ date(rental.startDate) }}</dd></div>
+      <div><dt>Period</dt><dd>Open-ended<small>{{ rental.endDate?'Planned end '+date(rental.endDate):'Until ended' }}</small></dd></div>
+      <div><dt>Equipment</dt><dd>{{ rental.items.length }} {{ rental.items.length===1?'item':'items' }}<small>Original contracted</small></dd></div>
+      <div><dt>Operator payment</dt><dd>{{ rental.paymentMode==='THROUGH_COMPANY'?'Through company':'Paid on site' }}</dd></div>
+    </dl>
+  </section>
 
-  @if (notice()) { <div class="notice" role="status">{{ notice() }} <button type="button" aria-label="Dismiss notice" (click)="notice.set(null)">×</button></div> }
-
-  <section class="workspace" aria-label="Rental workspace">
+<section class="workspace" aria-label="Rental workspace">
     <nav mat-tab-nav-bar [tabPanel]="detailPanel" aria-label="Rental detail sections">
       @for (t of tabs; track t.key) { <a mat-tab-link [active]="view() === t.key" (click)="setView(t.key)">{{ t.label }}</a> }
     </nav>
@@ -94,7 +96,7 @@
         </div><aside class="billing-side"><section class="billing-card"><p class="kicker">CLOSURE CHECK</p><h4>Before completing</h4>
           @if ((rental.status==='COMPLETED' || rental.status==='ENDED')) { <p class="complete-note">This rental is completed. Repair records and historical invoices remain independent.</p> }
           @else { <ul>@for (issue of completionIssues(); track issue) { <li>{{ issue }}</li> }</ul>
-            @if (access.can('can_manage_rentals')) { <button type="button" class="disabled-action" disabled title="Resolve the listed checks and connect authoritative billing first">Complete rental</button> }
+            @if (auth.hasPermission('can_manage_rentals')) { <button type="button" class="disabled-action" disabled title="Resolve the listed checks and connect authoritative billing first">Complete rental</button> }
             <p class="minor-note">Completion never automatically closes a repair. Rental-bound equipment assignments require explicit server handling.</p> }
         </section><section class="billing-card"><p class="kicker">OPERATOR TREATMENT</p><h4>{{ rental.paymentMode==='THROUGH_COMPANY'?'Through company':'Paid on site' }}</h4>
           <p class="minor-note">Operator amounts are tracked separately from equipment charges and need confirmation against work records.</p></section>
@@ -108,9 +110,9 @@
 } @else if (repository.wasDeleted(uid())) {
   <section class="missing-state"><p class="kicker">RENTAL REMOVED</p><h2>This rental was deleted</h2>
     <p>The agreement is no longer available in the register.</p>
-    <a [routerLink]="prefix+'/rentals'" [queryParams]="backParams">View rental register →</a></section>
+    <a [routerLink]="'/rentals'" [queryParams]="backParams">View rental register →</a></section>
 } @else if (!repository.loading()) {
   <section class="missing-state"><p class="kicker">RENTAL NOT FOUND</p><h2>This rental could not be found</h2>
     <p>Return to the register to choose an available rental, or retry if the request failed.</p>
-    <a [routerLink]="prefix+'/rentals'" [queryParams]="backParams">View rental register →</a></section>
+    <a [routerLink]="'/rentals'" [queryParams]="backParams">View rental register →</a></section>
 }

@@ -1,14 +1,17 @@
 import {inject} from '@angular/core';
 import {CanActivateFn, Router, Routes} from '@angular/router';
 import {permissionGuard} from '../../guards/permission.guard';
-import {AccessService} from '../../services/access.service';
+import {AuthService} from '../../services/auth.service';
+import {ProfileService} from '../../services/profile.service';
 import {CONFIGURATION_PERMISSIONS, CONFIGURATION_SECTIONS, ConfigurationSection, sectionAllowed} from './sections';
 
 /** The bare address opens the first section this person may see. */
 const firstSection: CanActivateFn = async () => {
-  const access = inject(AccessService); await access.ensureLoaded();
-  const first = CONFIGURATION_SECTIONS.find(s => sectionAllowed(s, p => access.canAny(p)));
-  return inject(Router).createUrlTree(first ? ['/admin/system-configuration', first.path] : ['/not-allowed']);
+  const router = inject(Router);
+  const auth = inject(AuthService);
+  await inject(ProfileService).ensureLoaded();
+  const first = CONFIGURATION_SECTIONS.find(s => sectionAllowed(s, p => auth.hasPermission(p)));
+  return router.createUrlTree(first ? ['/admin/system-configuration', first.path] : ['/not-allowed']);
 };
 
 const section = (path: string): ConfigurationSection => CONFIGURATION_SECTIONS.find(s => s.path === path)!;

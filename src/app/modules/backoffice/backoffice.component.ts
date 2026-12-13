@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {DialogService} from '../../services/dialog.service';
 import {AuthService} from '../../services/auth.service';
-import {AccessService} from '../../services/access.service';
+import {ProfileService} from '../../services/profile.service';
 
 /** Sample landing page for the temporary BACKOFFICE role; a placeholder until the back office is designed. */
 @Component({
@@ -12,13 +12,13 @@ import {AccessService} from '../../services/access.service';
   styleUrl: './backoffice.component.scss',
 })
 export class BackofficeComponent {
-  protected readonly access = inject(AccessService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
+  private readonly profileService = inject(ProfileService);
   private readonly dialog = inject(DialogService);
 
   protected async signOut(): Promise<void> {
     if (await this.dialog.confirmation({title: 'Sign out of Portico?', message: 'You will need to sign in again to continue.', confirmLabel: 'Sign out'})) {
-      await this.auth.logout(); this.access.clear();
+      await this.auth.logout(); this.profileService.clear();
     }
   }
 }

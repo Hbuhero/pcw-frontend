@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core'
 import {Router} from '@angular/router';
 import {CounterCardComponent} from '../../../shared/components/counter-card/counter-card.component';
 import {GraphqlService} from '../../../services/graphql.service';
-import {AccessService} from '../../../services/access.service';
+import {AuthService} from '../../../services/auth.service';
 import {AUDIT_STATS} from '../../../store/entities/audit-log/audit-log.graphql';
 import {AuditStats} from '../../../store/entities/audit-log/audit-log.model';
 
@@ -17,12 +17,12 @@ import {AuditStats} from '../../../store/entities/audit-log/audit-log.model';
 export class AuditOverviewComponent {
   private readonly graphqlService = inject(GraphqlService);
   private readonly router = inject(Router);
-  private readonly access = inject(AccessService);
+  private readonly auth = inject(AuthService);
   protected readonly stats = signal<AuditStats | null>(null);
   protected readonly error = signal<string | null>(null);
-  protected readonly canLogs = this.access.can('can_view_audit_logs');
-  protected readonly canSignIns = this.access.canAny(['can_view_login_history', 'can_view_audit_logs']);
-  protected readonly canErrors = this.access.can('can_view_endpoint_logs');
+  protected readonly canLogs = this.auth.hasPermission('can_view_audit_logs');
+  protected readonly canSignIns = this.auth.hasPermission(['can_view_login_history', 'can_view_audit_logs']);
+  protected readonly canErrors = this.auth.hasPermission('can_view_endpoint_logs');
 
   constructor() {
     void this.load();

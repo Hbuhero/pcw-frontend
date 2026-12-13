@@ -7,7 +7,9 @@ import {EQUIPMENT_CHOICES} from '../../../store/entities/rental/rental.graphql';
 import {WORK_PAGE,MISSING_PAGE} from '../../../store/entities/work-log/work-log.graphql';
 import {GraphqlService} from '../../../services/graphql.service';
 import {queryData, queryPage} from '../../../services/graphql-envelope';
-import {AccessService} from '../../../services/access.service';
+import {AuthService} from '../../../services/auth.service';
+import {ProfileService} from '../../../services/profile.service';
+import {HasPermissionDirective} from '../../../shared/directives/has-permission.directive';
 import {AppState} from '../../../store';
 import {StoreItemActions} from '../../../store/entities/store-item/store-item.actions';
 import {StoreItemEntity} from '../../../store/entities/store-item/store-item.model';
@@ -21,18 +23,17 @@ const TZ = 'Africa/Dar_es_Salaam';
 
 @Component({
   selector:'pcw-dashboard', standalone:true, changeDetection:ChangeDetectionStrategy.OnPush,
-  imports:[RouterLink,MatButtonModule],
+  imports:[RouterLink,MatButtonModule,HasPermissionDirective],
   templateUrl:'./dashboard.component.html', styleUrl:'./dashboard.component.scss',
 })
 export class DashboardComponent {
-  protected readonly access=inject(AccessService);
+  protected readonly auth=inject(AuthService);
+  private readonly profileService=inject(ProfileService);
   private readonly graphql = inject(GraphqlService);
   private readonly store=inject(Store<AppState>);
   private readonly router=inject(Router);
   private readonly destroyRef=inject(DestroyRef);
 
-  protected readonly prefix=computed(()=>this.router.url.startsWith('/development/')?'/development':'');
-  protected readonly preview=this.router.url.startsWith('/development/');
   protected readonly today=signal(this.localDate());
   protected readonly dateLabel=signal(this.formatDate(new Date(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
   protected readonly panels=signal<Record<Panel,DashboardPanelState>>({rentals:blank(),availability:blank(),breakdowns:blank(),activity:blank(),work:blank(),missing:blank(),summary:blank()});
@@ -82,18 +83,17 @@ export class DashboardComponent {
   private save<T extends {id:string}>(entity:StoreItemEntity,rows:T[]):void {
     this.store.dispatch(StoreItemActions.loadStoreItems({entity,storeItems:rows}));
   }
-  private async init():Promise<void>{await this.access.ensureLoaded();await this.refresh();}
+  private async init():Promise<void>{await this.profileService.ensureLoaded();await this.refresh();}
 
   protected async refresh():Promise<void>{
     this.today.set(this.localDate());this.dateLabel.set(this.formatDate(new Date(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
     const request=++this.request;
-    if(this.preview){this.loadFixtures();return;}
     const tasks:Promise<void>[]=[];
-    if(this.access.can('can_view_rentals'))tasks.push(this.loadRentals(request));else{this.clear(StoreItemEntity.dashboardRental);this.activeTotal.set(null);}
-    if(this.access.can('can_view_equipments'))tasks.push(this.loadAvailability(request));else{this.clear(StoreItemEntity.dashboardAvailability);this.fleetTotal.set(null);}
-    if(this.access.can('can_view_breakdowns'))tasks.push(this.loadBreakdowns(request));else{this.clear(StoreItemEntity.dashboardBreakdown);this.breakdownTotal.set(null);}
+    if(this.auth.hasPermission('can_view_rentals'))tasks.push(this.loadRentals(request));else{this.clear(StoreItemEntity.dashboardRental);this.activeTotal.set(null);}
+    if(this.auth.hasPermission('can_view_equipments'))tasks.push(this.loadAvailability(request));else{this.clear(StoreItemEntity.dashboardAvailability);this.fleetTotal.set(null);}
+    if(this.auth.hasPermission('can_view_breakdowns'))tasks.push(this.loadBreakdowns(request));else{this.clear(StoreItemEntity.dashboardBreakdown);this.breakdownTotal.set(null);}
     tasks.push(this.loadActivity(request),this.loadSummary(request));
-    if(this.access.can('can_view_workdays'))tasks.push(this.loadWork(request),this.loadMissing(request));
+    if(this.auth.hasPermission('can_view_workdays'))tasks.push(this.loadWork(request),this.loadMissing(request));
     await Promise.allSettled(tasks);
   }
 
@@ -172,11 +172,11 @@ export class DashboardComponent {
   protected activityLink(row:DashboardActivity):string|null {
     if(!row.objectUid)return null;
     const model=(row.modelName || '').toLowerCase();
-    if(model==='customer' && this.access.can('can_view_customers'))return `${this.prefix()}/customers/${row.objectUid}`;
-    if(model==='equipment' && this.access.can('can_view_equipments'))return `${this.prefix()}/equipment/${row.objectUid}`;
-    if(model==='operator' && this.access.can('can_view_operators'))return `${this.prefix()}/operators/${row.objectUid}`;
-    if(model==='rental' && this.access.can('can_view_rentals'))return `${this.prefix()}/rentals`;
-    if(model==='breakdownincident' && this.access.can('can_view_breakdowns'))return `${this.prefix()}/breakdowns`;
+    if(model==='customer' && this.auth.hasPermission('can_view_customers'))return `/customers/${row.objectUid}`;
+    if(model==='equipment' && this.auth.hasPermission('can_view_equipments'))return `/equipment/${row.objectUid}`;
+    if(model==='operator' && this.auth.hasPermission('can_view_operators'))return `/operators/${row.objectUid}`;
+    if(model==='rental' && this.auth.hasPermission('can_view_rentals'))return `/rentals`;
+    if(model==='breakdownincident' && this.auth.hasPermission('can_view_breakdowns'))return `/breakdowns`;
     return null;
   }
   protected activityParams(row:DashboardActivity):{open:string}|null {
@@ -184,23 +184,4 @@ export class DashboardComponent {
     return (model==='rental' || model==='breakdownincident') && row.objectUid?{open:row.objectUid}:null;
   }
 
-  private loadFixtures():void {
-    const now=new Date();
-    this.activeTotal.set(8);this.breakdownTotal.set(2);this.fleetTotal.set(24);this.availabilityComplete.set(false);
-    this.save(StoreItemEntity.dashboardRental,[
-      {id:'sample-1',uid:'sample-1',number:'PCW-2026-048',customerName:'Kilimanjaro Civil Engineering',startDate:this.today(),status:'ACTIVE',items:[{uid:'a'},{uid:'b'}]},
-      {id:'sample-2',uid:'sample-2',number:'PCW-2026-047',customerName:'Mwanza Urban Development Authority',startDate:this.today(),status:'ACTIVE',items:[{uid:'c'}]},
-    ]);
-    this.save(StoreItemEntity.dashboardAvailability,[
-      {id:'eq-1',equipmentUid:'eq-1',code:'EX-014',name:'Excavator',evaluatedAt:now.toISOString(),operationallyReady:true,physicallyHeld:true,availableForAssignment:false,currentUnavailabilityReason:null,currentRentalNumber:'PCW-2026-048'},
-      {id:'eq-2',equipmentUid:'eq-2',code:'BH-003',name:'Backhoe loader',evaluatedAt:now.toISOString(),operationallyReady:true,physicallyHeld:false,availableForAssignment:true,currentUnavailabilityReason:null,currentRentalNumber:null},
-      {id:'eq-3',equipmentUid:'eq-3',code:'EX-009',name:'Excavator',evaluatedAt:now.toISOString(),operationallyReady:false,physicallyHeld:false,availableForAssignment:false,currentUnavailabilityReason:'Breakdown',currentRentalNumber:null},
-    ]);
-    this.save(StoreItemEntity.dashboardBreakdown,[
-      {id:'incident-1',uid:'incident-1',equipmentCode:'EX-009',equipmentName:'Excavator',rentalUid:null,occurredAt:now.toISOString(),description:'Hydraulic pressure loss',repairStatus:'UNDER_REPAIR',readyForWorkAt:null},
-      {id:'incident-2',uid:'incident-2',equipmentCode:'WL-006',equipmentName:'Wheel loader',rentalUid:null,occurredAt:now.toISOString(),description:'Awaiting return to site',repairStatus:'REPAIRED',readyForWorkAt:null},
-    ]);
-    this.save(StoreItemEntity.dashboardActivity,[{id:'event-1',uid:'event-1',actorName:'Asha M.',actorEmail:null,action:'CREATE',objectRepr:'PCW-2026-048',objectUid:null,appLabel:'rentals',modelName:'rental',createdAt:now.toISOString()}]);
-    for(const panel of ['rentals','availability','breakdowns','activity'] as Panel[])this.setPanel(panel,{loading:false,error:null,updatedAt:now});
-  }
 }

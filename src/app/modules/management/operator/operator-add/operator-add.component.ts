@@ -5,7 +5,7 @@ import { Store } from '@ngrx/store';
 import { SharedModule } from '../../../../shared/shared.module';
 import { DynamicFormService } from '../../../../shared/components/dynamic-forms-components/dynamic-form.service';
 import { FieldConfig, FieldType } from '../../../../shared/components/dynamic-forms-components/field.interface';
-import { AccessService } from '../../../../services/access.service';
+import {AuthService} from '../../../../services/auth.service';
 import { AppState } from '../../../../store';
 import { StoreItemActions } from '../../../../store/entities/store-item/store-item.actions';
 import { StoreItemEntity } from '../../../../store/entities/store-item/store-item.model';
@@ -35,13 +35,13 @@ const equipmentLabel = (equipment: Pick<OperatorEquipment, 'code' | 'name' | 'ac
 export class OperatorAddComponent implements OnInit {
   private readonly dialogRef = inject(MatDialogRef<OperatorAddComponent>);
   private readonly dynamicFormService = inject(DynamicFormService);
-  private readonly access = inject(AccessService);
+  private readonly auth = inject(AuthService);
   private readonly store: Store<AppState> = inject(Store<AppState>);
   private readonly data: OperatorAddDialogData = inject(MAT_DIALOG_DATA);
 
   // Without equipment read access the picker would be empty and saving would clear the operator's
   // equipment, so the field is left out and equipmentUids is not sent (the backend keeps the set).
-  private readonly canPickEquipment = this.access.can('can_view_equipments');
+  private readonly canPickEquipment = this.auth.hasPermission('can_view_equipments');
 
   saveLoading = false;
   private readonly saveFailure = resetOnSaveFailure(this.data.entity, () => (this.saveLoading = false));

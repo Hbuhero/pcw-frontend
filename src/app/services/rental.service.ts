@@ -14,14 +14,14 @@ import {
 import {CUSTOMER_CHOICES} from '../store/entities/customer/customer.graphql';
 import {GraphqlService} from './graphql.service';
 import {mutateRecord, queryData, queryPage, queryRecord} from './graphql-envelope';
-import {AccessService} from './access.service';
+import {AuthService} from './auth.service';
 import {darDate} from '../shared/helpers/operational-date.helper';
 import {hireChain} from '../shared/helpers/hire-chain.helper';
 
 @Injectable({providedIn:'root'})
 export class RentalService {
   private readonly graphql=inject(GraphqlService);private readonly store=inject(Store<AppState>);
-  private readonly access=inject(AccessService);
+  private readonly auth=inject(AuthService);
   private readonly source=toSignal(this.store.select(selectStoreItems(StoreItemEntity.rental)),{initialValue:[]});
   readonly rows=computed(()=>(this.source() || []) as RentalPreview[]);
   readonly customers=signal<RentalCustomerChoice[]>([]);
@@ -42,11 +42,11 @@ export class RentalService {
   refreshCustomers():Promise<void>{return this.loadChoices().catch(error=>this.error.set((error as Error).message));}
   /** The customers the register's filter offers. */
   private async loadChoices():Promise<void>{
-    if(!this.access.can('can_view_customers'))return;
+    if(!this.auth.hasPermission('can_view_customers'))return;
     this.customers.set((await queryPage<RentalCustomerChoice>(this.graphql,CUSTOMER_CHOICES,{size:100,sortBy:'name'})).items);
   }
   async loadPickerRentals(search=''):Promise<void>{
-    if(!this.access.can('can_view_rentals'))return;
+    if(!this.auth.hasPermission('can_view_rentals'))return;
     try{const result=await queryPage<RentalResponse>(this.graphql,RENTAL_PAGE,{page:1,size:100,sortBy:'startDate'},{filtering:{status:'ACTIVE',...(search?{search}:{})}});result.items.map(row=>this.row(row)).forEach(row=>this.save(row));}
     catch(error){this.error.set((error as Error).message);}
   }

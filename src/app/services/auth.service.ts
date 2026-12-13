@@ -3,21 +3,34 @@ import {environment} from '../../environments/environment';
 import {Injectable, inject} from '@angular/core';
 import {HttpClient, HttpHeaders, HttpParams} from '@angular/common/http';
 import {firstValueFrom} from 'rxjs';
+import {NgxPermissionsObject, NgxPermissionsService} from 'ngx-permissions';
 import {NotificationService} from './notification.service';
 import {AuthTokenModel} from '../shared/interfaces/global-interfaces';
 import {StorageService} from './storage.service';
 import {Router} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {sessionEnded} from '../store/session.actions';
+import type {Profile} from './profile.service';
+
+export interface LoggedUser {
+  fullName: string;
+  email: string;
+  firstName: string;
+  photo: string;
+  hasPassword: boolean;
+  profile: Profile | null;
+}
 
 /**
- * The OAuth2 token lifecycle: sign in, keep the access token fresh, sign out. Who the person is
- * and what they may do comes from `meQuery` (AccessService), not from here.
+ * The OAuth2 token lifecycle: sign in, keep the access token fresh, sign out. As NCC: this service
+ * also owns the permission check (`hasPermission`) and the display-name helpers that read the
+ * profile keys `ProfileService` writes to `StorageService`.
  */
 @Injectable({providedIn: 'root'})
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly storageService = inject(StorageService);
+  private readonly permissionsService = inject(NgxPermissionsService);
   private readonly notificationService = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly store = inject(Store);
@@ -163,6 +176,51 @@ export class AuthService {
       clearTimeout(this.refreshTokenTimeout);
       this.refreshTokenTimeout = null;
     }
+  }
+
+  /** Any of the codes is granted; the env flag off → always allowed. Same semantics as `*appHasPermission`. */
+  hasPermission(permission: string | string[]): boolean {
+    if (!environment.ALLOW_PERMISSIONS) return true;
+    const required = Array.isArray(permission) ? permission : [permission];
+    if (required.length === 0) return true;
+    const granted: NgxPermissionsObject = this.permissionsService.getPermissions();
+    return required.some(code => !!granted[code]);
+  }
+
+  /** The signed-in person, as the layout and the profile page read them from storage. */
+  getLoggedUser(): LoggedUser {
+    const profile = (this.storageService.get('userProfile') as Profile | null) ?? null;
+    return {
+      fullName: (this.storageService.get('fullName') as string | null) || profile?.fullName || '',
+      email: (this.storageService.get('username') as string | null) || profile?.email || '',
+      firstName: profile?.firstName || '',
+      photo: profile?.photo || '',
+      hasPassword: profile?.hasPassword ?? true,
+      profile,
+    };
+  }
+
+  /** Full name for menus and titles. */
+  displayName(): string {
+    const user = this.getLoggedUser();
+    return user.fullName
+      || [user.profile?.firstName, user.profile?.lastName].filter(Boolean).join(' ')
+      || user.email
+      || 'Staff account';
+  }
+
+  /** What the header button shows: first word of the display name. */
+  shortName(): string {
+    const first = this.getLoggedUser().profile?.firstName?.trim();
+    return first || this.displayName();
+  }
+
+  /** Up to two uppercase initials from first/last name, or the display name as a fallback. */
+  initials(): string {
+    const user = this.getLoggedUser();
+    const parts = [user.profile?.firstName, user.profile?.lastName].filter(Boolean) as string[];
+    const source = parts.length ? parts : this.displayName().split(/\s+/);
+    return source.slice(0, 2).map(part => part[0]?.toUpperCase() ?? '').join('');
   }
 }
 

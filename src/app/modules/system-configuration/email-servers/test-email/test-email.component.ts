@@ -4,7 +4,7 @@ import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from '@angular/material/
 import {SharedModule} from '../../../../shared/shared.module';
 import {DynamicFormService} from '../../../../shared/components/dynamic-forms-components/dynamic-form.service';
 import {FieldConfig, FieldType} from '../../../../shared/components/dynamic-forms-components/field.interface';
-import {AccessService} from '../../../../services/access.service';
+import {AuthService} from '../../../../services/auth.service';
 import {GraphqlService} from '../../../../services/graphql.service';
 import {NotificationService} from '../../../../services/notification.service';
 import {TEST_EMAIL_CONFIGURATION} from '../../../../store/entities/email-server/email-server.graphql';
@@ -22,7 +22,7 @@ export class TestEmailComponent implements OnInit {
   private readonly dynamicFormService = inject(DynamicFormService);
   private readonly graphqlService = inject(GraphqlService);
   private readonly notificationService = inject(NotificationService);
-  private readonly access = inject(AccessService);
+  private readonly auth = inject(AuthService);
   private readonly server: EmailServer = inject(MAT_DIALOG_DATA);
 
   saveLoading = false;
@@ -37,7 +37,7 @@ export class TestEmailComponent implements OnInit {
   title = `Test ${this.server?.name ?? 'Mail Server'}`;
 
   ngOnInit(): void {
-    this.form = this.dynamicFormService.createControl(this.fields, {email: this.access.profile()?.email ?? ''});
+    this.form = this.dynamicFormService.createControl(this.fields, {email: this.auth.getLoggedUser().email ?? ''});
   }
 
   async submitForm(value: {email: string}): Promise<void> {

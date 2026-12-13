@@ -4,14 +4,10 @@ import {basePageableGraphqlField} from '../../base.graphql';
 /** The signed-in person's own profile, as `meQuery` and `updateMyProfile` return it. */
 export const PROFILE_FIELDS = `uid email firstName middleName lastName fullName phone gender dateOfBirth photo hasPassword`;
 
-/** What the session may do and still has to do: gates (8015/8016), consents and two-factor state. */
-export const SESSION_FIELDS = `restrictionCode mfaEnrolmentRequired passwordChangeRequired`;
-export const SECURITY_FIELDS = `mfaEnabled mfaRecoveryCodesRemaining pendingEmail pendingConsents lastLogin`;
-
 export const ME = gql`query PcwMe {
   meQuery { status message data {
-    authorities roles { name } ${SESSION_FIELDS}
-    attributes { ${PROFILE_FIELDS} ${SECURITY_FIELDS} }
+    authorities roles { name }
+    attributes { ${PROFILE_FIELDS} }
   } }
 }`;
 export const CHANGE_PASSWORD = gql`mutation PcwChangeMyPassword($input: ChangePasswordInput!) {
@@ -20,43 +16,6 @@ export const CHANGE_PASSWORD = gql`mutation PcwChangeMyPassword($input: ChangePa
 
 export const UPDATE_PROFILE = gql`mutation PcwUpdateMyProfile($input: UpdateProfileInput!) {
   updateMyProfile(input: $input) { status code message data { ${PROFILE_FIELDS} } }
-}`;
-
-// Security: sessions and two-factor.
-export const MY_SESSIONS = gql`query MySessions {
-  getMySessions { status code message dataList { id created expires ipAddress browser os device provider label isCurrent } }
-}`;
-export const REVOKE_MY_SESSION = gql`mutation RevokeMySession($sessionId: String!) {
-  revokeMySession(sessionId: $sessionId) { status code message }
-}`;
-export const REVOKE_ALL_MY_SESSIONS = gql`mutation RevokeAllMySessions($includeCurrent: Boolean) {
-  revokeAllMySessions(includeCurrent: $includeCurrent) { status code message }
-}`;
-export const BEGIN_MFA_ENROLLMENT = gql`mutation BeginMfaEnrollment {
-  beginMfaEnrollment { status code message data { secret otpauthUri } }
-}`;
-export const CONFIRM_MFA_ENROLLMENT = gql`mutation ConfirmMfaEnrollment($otp: String!) {
-  confirmMfaEnrollment(otp: $otp) { status code message data { recoveryCodes } }
-}`;
-export const REGENERATE_MFA_RECOVERY_CODES = gql`mutation RegenerateMfaRecoveryCodes($otp: String!) {
-  regenerateMfaRecoveryCodes(otp: $otp) { status code message data { recoveryCodes } }
-}`;
-export const DISABLE_MFA = gql`mutation DisableMfa($otp: String!) {
-  disableMfa(otp: $otp) { status code message }
-}`;
-
-// Email change, consents, personal data.
-export const REQUEST_EMAIL_CHANGE = gql`mutation RequestEmailChange($newEmail: String!) {
-  requestEmailChange(newEmail: $newEmail) { status code message }
-}`;
-export const CONFIRM_EMAIL_CHANGE = gql`mutation ConfirmEmailChange($otp: String!) {
-  confirmEmailChange(otp: $otp) { status code message }
-}`;
-export const ACCEPT_CONSENTS = gql`mutation AcceptConsents {
-  acceptConsents { status code message }
-}`;
-export const EXPORT_MY_DATA = gql`query ExportMyData {
-  exportMyData { status code message data { data sections } }
 }`;
 
 // Activity.

@@ -10,7 +10,7 @@ import {REQUIRED_VALIDATOR} from '../../../../shared/components/dynamic-forms-co
 import {calendarDay, pickerDate} from '../../../../shared/helpers/operational-date.helper';
 import {DialogCloseGuard, DialogService} from '../../../../services/dialog.service';
 import {RentalService} from '../../../../services/rental.service';
-import {AccessService} from '../../../../services/access.service';
+import {AuthService} from '../../../../services/auth.service';
 import {AppState} from '../../../../store';
 import {StoreItemActions} from '../../../../store/entities/store-item/store-item.actions';
 import {StoreItemEntity} from '../../../../store/entities/store-item/store-item.model';
@@ -62,7 +62,7 @@ export class RentalAddComponent implements DialogCloseGuard {
   private readonly dynamicFormService = inject(DynamicFormService);
   private readonly dialog = inject(DialogService);
   private readonly rentals = inject(RentalService);
-  protected readonly canAddCustomer = inject(AccessService).can('can_manage_customers');
+  protected readonly canAddCustomer = inject(AuthService).hasPermission('can_manage_customers');
   private readonly store: Store<AppState> = inject(Store<AppState>);
   private readonly data: RentalAddDialogData = inject(MAT_DIALOG_DATA);
 
