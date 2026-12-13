@@ -3,16 +3,15 @@ import {BreakpointObserver, Breakpoints} from '@angular/cdk/layout';
 import {Observable, Subscription} from 'rxjs';
 import {filter, map} from 'rxjs/operators';
 import {NavigationEnd, Router} from '@angular/router';
-import {NgxPermissionsService} from 'ngx-permissions';
 import {bottomNavMenus, MenuOption, menuOptions} from './menu-option';
 import {IconTypeEnum} from '../../../interfaces/global-interfaces';
 import {SettingsService} from '../../../../services/settings.service';
 import {DialogService} from '../../../../services/dialog.service';
 import {AuthService} from '../../../../services/auth.service';
-import {AccessService} from '../../../../services/access.service';
+import {AccountService} from '../../../../services/account.service';
+import {ProfileService} from '../../../../services/profile.service';
 import {ThemeService} from '../../../../services/theme.service';
 import {NotificationInboxService} from '../../../../services/notification-inbox.service';
-import {PreviewRoleService} from '../../../../modules/development/preview-role.service';
 import {ChangePasswordComponent} from '../../../../modules/account/my-profile/change-password/change-password.component';
 import {NotificationListComponent} from './notification-list/notification-list.component';
 
@@ -35,23 +34,19 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   readonly homeLink = ['', 'dashboard'];
 
   private readonly router = inject(Router);
-  private readonly authService = inject(AuthService);
+  protected readonly authService = inject(AuthService);
   private readonly settingsService = inject(SettingsService);
   private readonly dialogService = inject(DialogService);
-  private readonly permissionsService = inject(NgxPermissionsService);
   private readonly inbox = inject(NotificationInboxService);
-  protected readonly access = inject(AccessService);
+  private readonly profileService = inject(ProfileService);
+  private readonly account = inject(AccountService);
   protected readonly theme = inject(ThemeService);
-  private readonly previewRole = inject(PreviewRoleService);
   private readonly breakpointObserver = inject(BreakpointObserver);
   isHandset$: Observable<boolean> = this.breakpointObserver.observe(Breakpoints.Handset).pipe(
     map(result => result.matches),
   );
   readonly unreadCount = this.inbox.unread;
   readonly themeLabel = computed(() => this.theme.isDark() ? 'Switch to light theme' : 'Switch to dark theme');
-
-  /** /development/** renders every screen on fixtures; links stay under that prefix. */
-  preview = false;
 
   profileMenu: { name: string; path: string; icon: string; slug: string; iconType: string }[] = [
     {name: 'My Profile', icon: 'user', path: '/admin/profile', slug: 'myProfile', iconType: IconTypeEnum.SVG},
@@ -92,31 +87,20 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     return window.matchMedia('(max-width: 599px)').matches;
   }
 
-  get accountName(): string {
-    return this.preview ? 'Preview account' : this.access.displayName();
-  }
-
-  get shortName(): string {
-    return this.preview ? 'Preview' : this.access.shortName();
-  }
-
-  get roleLabel(): string {
-    return this.previewRole.role() === 'SUPER_ADMIN' ? 'Show data-entry view' : 'Show super-admin view';
-  }
+  /** Recomputed when a profile save bumps AccountService.profileVersion. */
+  readonly accountName = computed(() => { this.account.profileVersion(); return this.authService.displayName(); });
+  readonly shortName = computed(() => { this.account.profileVersion(); return this.authService.shortName(); });
+  readonly accountEmail = computed(() => { this.account.profileVersion(); return this.authService.getLoggedUser().email; });
+  readonly hasPassword = computed(() => { this.account.profileVersion(); return this.authService.getLoggedUser().hasPassword; });
 
   sub = new Subscription();
 
   ngOnInit() {
     this.syncRoute();
-    if (this.preview) {
-      // Previews run on fixtures without a session: every menu entry is shown.
-      this.permissionsService.loadPermissions(['NO_PERMISSION']);
-    } else {
-      void this.access.ensureLoaded();
-      this.inbox.start();
-    }
+    void this.profileService.ensureLoaded();
+    this.inbox.start();
     this.menus = menuOptions();
-    this.menuItems = this.preview ? this.previewMenus(this.menus) : this.menus;
+    this.menuItems = this.menus;
     this.bottomNav = bottomNavMenus(this.menuItems);
     this.sub.add(
       this.router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd)).subscribe(() => {
@@ -128,19 +112,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   private syncRoute(): void {
     let route = this.router.routerState.snapshot.root;
     while (route.firstChild) route = route.firstChild;
-    this.preview = this.router.url.startsWith('/development/');
     this.pageTitle = route.data['title'] || 'Portico';
-  }
-
-  /** In previews every link stays under /development and needs no permission. */
-  private previewMenus(menus: MenuOption[]): MenuOption[] {
-    const options = menus.map((menu) => ({
-      ...menu,
-      route: ['', 'development', ...menu.route.filter(Boolean)],
-      permission: ['NO_PERMISSION'],
-      children: menu.children ? this.previewMenus(menu.children) : menu.children,
-    }));
-    return options;
   }
 
   async profileAction(profMenu: { name: string; path: string; icon: string; slug: string }) {
@@ -155,14 +127,6 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
         await this.router.navigateByUrl(profMenu.path);
         break;
     }
-  }
-
-  changePreviewRole(): void {
-    this.previewRole.toggle();
-  }
-
-  retryAccess(): void {
-    void this.access.ensureLoaded();
   }
 
   focusMain(event: Event): void {
@@ -195,6 +159,6 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     if (!confirmed) return;
     this.inbox.stop();
     await this.authService.logout();
-    this.access.clear();
+    this.profileService.clear();
   }
 }

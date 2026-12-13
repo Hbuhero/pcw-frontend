@@ -6,10 +6,11 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatTabsModule} from '@angular/material/tabs';
 import {BackButtonComponent} from '../../../../shared/components/back-button/back-button.component';
 import {currentHire, hireChain, HireLink} from '../../../../shared/helpers/hire-chain.helper';
-import {AccessService} from '../../../../services/access.service';
+import {AuthService} from '../../../../services/auth.service';
 import {RentalService} from '../../../../services/rental.service';
 import {RentalPreviewItem} from '../../../../store/entities/rental/rental.model';
 import {RentalActionButtonsComponent} from '../rental-action-buttons/rental-action-buttons.component';
+import {RentalActionItem} from '../../../../shared/helpers/rental-actions.helper';
 
 type DetailTab = 'equipment' | 'billing';
 const TABS: DetailTab[] = ['equipment', 'billing'];
@@ -26,13 +27,12 @@ const TAB_LABELS: Record<DetailTab, string> = {equipment: 'Equipment', billing: 
 })
 export class SpecificRentalComponent {
   protected readonly repository = inject(RentalService);
-  protected readonly access = inject(AccessService);
+  protected readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   private readonly query = toSignal(this.route.queryParamMap, {initialValue: this.route.snapshot.queryParamMap});
   private readonly params = toSignal(this.route.paramMap, {initialValue: this.route.snapshot.paramMap});
-  protected readonly prefix = this.router.url.startsWith('/development/') ? '/development' : '';
   protected readonly uid = computed(() => this.params().get('id') || '');
   protected readonly row = computed(() => this.repository.get(this.uid()));
   protected readonly detail = computed(() => this.repository.detail(this.uid()));
@@ -41,8 +41,9 @@ export class SpecificRentalComponent {
     return TABS.includes(requested) ? requested : 'equipment';
   });
   protected readonly tabs = TABS.map((key) => ({key, label: TAB_LABELS[key]}));
-  protected readonly notice = signal<string | null>(null);
   protected readonly backParams = this.returnParams();
+  /** Which rows have their hire history open; `hirePeriods` is already in the cache, so this is a render toggle today — a later server split can gate the fetch here. */
+  private readonly expandedItems = signal<ReadonlySet<string>>(new Set());
   protected readonly completionIssues = computed(() => this.repository.completionIssues(this.uid()));
   protected readonly rateCurrency = computed(() => {
     const codes = new Set((this.row()?.items || []).map((item) => item.currency));
@@ -59,7 +60,7 @@ export class SpecificRentalComponent {
     void this.repository.ensureLoaded();
     effect(() => {
       const uid = this.uid();
-      if (this.access.can('can_view_rentals')) void this.repository.loadOne(uid).catch(() => {});
+      if (this.auth.hasPermission('can_view_rentals')) void this.repository.loadOne(uid).catch(() => {});
     });
   }
 
@@ -73,7 +74,7 @@ export class SpecificRentalComponent {
   }
 
   protected showWork(): void {
-    void this.router.navigate([this.prefix + '/work-logs'], {queryParams: {rental: this.uid(), log: 1}});
+    void this.router.navigate(['/work-logs'], {queryParams: {rental: this.uid(), log: 1}});
   }
 
   protected date(value: string | null): string {
@@ -103,19 +104,17 @@ export class SpecificRentalComponent {
     return hireChain(item, this.repository.today);
   }
 
-  protected async copyReference(): Promise<void> {
-    const reference = this.row()?.reference;
-    if (!reference) return;
-    if (!navigator.clipboard) {
-      this.notice.set('Clipboard is unavailable in this browser.');
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(reference);
-      this.notice.set(`${reference} copied.`);
-    } catch {
-      this.notice.set('Could not copy the reference.');
-    }
+  protected isExpanded(uid: string): boolean { return this.expandedItems().has(uid); }
+
+  protected toggleItem(uid: string): void {
+    const next = new Set(this.expandedItems());
+    next.has(uid) ? next.delete(uid) : next.add(uid);
+    this.expandedItems.set(next);
+  }
+
+  /** The rental actions shown in the overflow menu: everything the host offers except releasing a machine. */
+  protected menuItems(host: RentalActionButtonsComponent): RentalActionItem[] {
+    return host.available().filter((item) => item.action !== 'RELEASE');
   }
 
   private returnParams(): Record<string, string> {

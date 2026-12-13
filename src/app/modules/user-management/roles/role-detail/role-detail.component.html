@@ -22,7 +22,7 @@
           </mat-form-field>
         </div>
         <div class="actions">
-          @if (access.can('can_delete_role') && !r.isSystem) {
+          @if (auth.hasPermission('can_delete_role') && !r.isSystem) {
             <button mat-button type="button" class="danger" [disabled]="!!busy()" (click)="remove()"><mat-icon svgIcon="trash"/>{{ busy() === 'delete' ? 'Deleting…' : 'Delete role' }}</button>
           }
           <button mat-stroked-button type="submit" [disabled]="!detailsChanged() || !!busy()">{{ busy() === 'details' ? 'Saving…' : 'Save name' }}</button>

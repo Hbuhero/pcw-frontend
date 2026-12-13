@@ -16,15 +16,15 @@
       <dt>Joined</dt><dd>{{ dateOnly(u.dateJoined) }}@if (u.invitedAt) { · invited {{ dateOnly(u.invitedAt) }} }</dd>
       @if (u.pendingConsents?.length) { <dt>Consents</dt><dd>Hasn't accepted: {{ u.pendingConsents!.join(', ') }}</dd> }
     </dl>
-    @if (access.can('can_edit_user') && !u.deleted) {
+    @if (auth.hasPermission('can_edit_user') && !u.deleted) {
       <div class="actions"><button mat-stroked-button type="button" (click)="openEdit()"><mat-icon svgIcon="edit"/>Edit details</button></div>
     }
   </section>
 
-  @if (access.can('can_assign_user_roles') || access.can('can_view_roles')) {
+  @if (auth.hasPermission('can_assign_user_roles') || auth.hasPermission('can_view_roles')) {
     <section class="card stack">
       <header><div><h2>Roles</h2><p>What this person may do comes from the permissions of these roles.</p></div></header>
-      @if (access.can('can_assign_user_roles') && !u.deleted) {
+      @if (auth.hasPermission('can_assign_user_roles') && !u.deleted) {
         <mat-chip-listbox [multiple]="true" aria-label="Roles" [value]="roleUids()" (change)="roleUids.set($event.value ?? [])">
           @for (r of roles(); track r.uid) { <mat-chip-option [value]="r.uid" [matTooltip]="r.description">{{ r.name }}</mat-chip-option> }
         </mat-chip-listbox>

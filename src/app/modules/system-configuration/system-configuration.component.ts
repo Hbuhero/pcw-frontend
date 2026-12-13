@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
 import {RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
-import {AccessService} from '../../services/access.service';
+import {AuthService} from '../../services/auth.service';
 import {CONFIGURATION_SECTIONS, sectionAllowed} from './sections';
 
 /** /admin/system-configuration: a side menu of the sections this person may open, and the open section. */
@@ -13,6 +13,6 @@ import {CONFIGURATION_SECTIONS, sectionAllowed} from './sections';
   styleUrl: './system-configuration.component.scss',
 })
 export class SystemConfigurationComponent {
-  private readonly access = inject(AccessService);
-  protected readonly sections = computed(() => CONFIGURATION_SECTIONS.filter(s => sectionAllowed(s, p => this.access.canAny(p))));
+  private readonly auth = inject(AuthService);
+  protected readonly sections = computed(() => CONFIGURATION_SECTIONS.filter(s => sectionAllowed(s, p => this.auth.hasPermission(p))));
 }

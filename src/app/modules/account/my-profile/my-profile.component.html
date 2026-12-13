@@ -10,17 +10,13 @@
   </button>
   <input #picker type="file" hidden [accept]="photoTypes" (change)="onPhoto(picker)"/>
   <div class="identity">
-    <h2 id="profile-heading">{{ access.displayName() }}</h2>
+    <h2 id="profile-heading">{{ auth.displayName() }}</h2>
     <p>{{ profile()?.email }}</p>
-    @if (pendingEmail()) {
-      <p class="pending">Waiting for the code sent to <strong>{{ pendingEmail() }}</strong>.</p>
-    }
   </div>
   <div class="actions">
     @if (profile()?.hasPassword) {
       <button mat-button type="button" (click)="changePassword()"><mat-icon svgIcon="lock"/>Change password</button>
     }
-    <button mat-stroked-button type="button" (click)="changeEmail()"><mat-icon svgIcon="mail"/>Change email</button>
     <button mat-flat-button type="button" (click)="edit()"><mat-icon svgIcon="edit"/>Edit</button>
   </div>
 </section>

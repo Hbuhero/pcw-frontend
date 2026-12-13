@@ -9,7 +9,7 @@ import {MatSelectModule} from '@angular/material/select';
 import {SelectSearchComponent} from '../../../shared/components/select-search/select-search.component';
 import {SelectOption} from '../../../shared/interfaces/data.interfaces';
 import {optionSearch} from '../../../shared/helpers/option-search';
-import {AccessService} from '../../../services/access.service';
+import {AuthService} from '../../../services/auth.service';
 import {DialogService} from '../../../services/dialog.service';
 import {OperationError} from '../../../services/graphql-envelope';
 import {RentalService} from '../../../services/rental.service';
@@ -60,7 +60,7 @@ type OwnData<D extends WorksheetDialogData> = Omit<D, 'sheet' | 'minDate'>;
 })
 export class WorkLogComponent {
   private readonly api = inject(WorksheetService);
-  private readonly access = inject(AccessService);
+  private readonly auth = inject(AuthService);
   private readonly dialog = inject(DialogService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -78,8 +78,8 @@ export class WorkLogComponent {
   protected readonly today = darDate();
   /** Dialog entries are for the current month onward, as on paper. */
   protected readonly minDate = this.today.slice(0, 8) + '01';
-  protected readonly canEdit = computed(() => this.access.can('can_write_workdays'));
-  protected readonly canPrice = computed(() => this.canEdit() && this.access.can('can_manage_rentals'));
+  protected readonly canEdit = computed(() => this.auth.hasPermission('can_write_workdays'));
+  protected readonly canPrice = computed(() => this.canEdit() && this.auth.hasPermission('can_manage_rentals'));
 
   protected readonly rentals = signal<RentalChoice[]>([]);
   protected readonly rentalUid = signal('');
@@ -96,9 +96,9 @@ export class WorkLogComponent {
   protected readonly menu = signal<MenuState | null>(null);
   /** The rental behind the sheet, for the hamburger menu's rental actions (managers only). */
   protected readonly rental = signal<RentalPreview | null>(null);
-  protected readonly canViewRental = computed(() => this.access.can('can_view_rentals'));
+  protected readonly canViewRental = computed(() => this.auth.hasPermission('can_view_rentals'));
   protected readonly rentalMenu = signal<RentalMenuState | null>(null);
-  protected readonly rentalLink = computed(() => [(this.router.url.startsWith('/development/') ? '/development' : '') + '/rentals', this.rentalUid()]);
+  protected readonly rentalLink = computed(() => ['/rentals', this.rentalUid()]);
   /** Sheet shortcuts first, then the rental's own lifecycle actions. */
   protected readonly sheetMenuActions = computed<MenuAction[]>(() => {
     const sheet = this.sheet();
@@ -208,7 +208,7 @@ export class WorkLogComponent {
   }
 
   private async loadRental(uid: string): Promise<void> {
-    if (!this.access.can('can_manage_rentals')) return;
+    if (!this.auth.hasPermission('can_manage_rentals')) return;
     try { const row = await this.rentalApi.fetch(uid); if (uid === this.rentalUid()) this.rental.set(row); }
     catch { if (uid === this.rentalUid()) this.rental.set(null); }
   }

@@ -1,6 +1,5 @@
 <app-back-button class="back" fallback="/operators"/>
-@if (access.loading()) { <p class="notice" role="status">Checking your access…</p> }
-@else if (!canView()) { <p class="notice" role="alert">You do not have permission to view this record.</p> }
+@if (!canView()) { <p class="notice" role="alert">You do not have permission to view this record.</p> }
 @else if (operator; as record) {
   <section class="identity">
     <div><span class="eyebrow">Operator record</span>

@@ -9,7 +9,7 @@ import {RecordHistoryComponent} from '../../../../shared/components/admin/record
 import {initializedPageableParameter} from '../../../../shared/interfaces/global-interfaces';
 import {TableColumn, TableColumnType} from '../../../../shared/interfaces/table.interface';
 import {dateOnly, dateTime, enumLabel} from '../../../../shared/helpers/format';
-import {AccessService} from '../../../../services/access.service';
+import {AuthService} from '../../../../services/auth.service';
 import {GraphqlService} from '../../../../services/graphql.service';
 import {NotificationService} from '../../../../services/notification.service';
 import {SettingsService} from '../../../../services/settings.service';
@@ -71,7 +71,7 @@ interface Consent { uid: string; document: string; version: string; acceptedAt: 
   styleUrl: './user-detail.component.scss',
 })
 export class UserDetailComponent implements OnInit {
-  protected readonly access = inject(AccessService);
+  protected readonly auth = inject(AuthService);
   private readonly graphqlService = inject(GraphqlService);
   private readonly notificationService = inject(NotificationService);
   private readonly settingsService = inject(SettingsService);
@@ -98,8 +98,8 @@ export class UserDetailComponent implements OnInit {
 
   protected readonly tab = signal<'logins' | 'consents' | 'history'>('logins');
   protected readonly tabs = computed<Array<{key: 'logins' | 'consents' | 'history'; label: string; disabled?: boolean}>>(() => [
-    {key: 'logins', label: 'Sign-ins', disabled: !this.access.can('can_view_login_history')},
-    {key: 'consents', label: 'Consents'}, {key: 'history', label: 'Change history', disabled: !this.access.can('can_view_audit_logs')},
+    {key: 'logins', label: 'Sign-ins', disabled: !this.auth.hasPermission('can_view_login_history')},
+    {key: 'consents', label: 'Consents'}, {key: 'history', label: 'Change history', disabled: !this.auth.hasPermission('can_view_audit_logs')},
   ]);
 
   // Sign-ins: the NCC table, filtered to this person.
@@ -129,13 +129,13 @@ export class UserDetailComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
-    if (this.access.can('can_view_roles')) fetchRoles(this.graphqlService).subscribe(roles => this.roles.set(roles));
+    if (this.auth.hasPermission('can_view_roles')) fetchRoles(this.graphqlService).subscribe(roles => this.roles.set(roles));
     void this.loadConsents();
   }
 
   protected actions(group: 'access' | 'security'): UserAction[] {
     const user = this.user();
-    return user ? ACTIONS.filter(a => a.group === group && this.access.can(a.permission) && a.when(user)) : [];
+    return user ? ACTIONS.filter(a => a.group === group && this.auth.hasPermission(a.permission) && a.when(user)) : [];
   }
 
   /** Read the account into the store; the roles picker starts from what it holds. */

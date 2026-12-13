@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
-import {AccessService} from '../../services/access.service';
+import {AuthService} from '../../services/auth.service';
 
 /** Audit and monitoring: what changed, who signed in, and what failed. */
 @Component({
@@ -12,5 +12,5 @@ import {AccessService} from '../../services/access.service';
   styleUrl: './audit.component.scss',
 })
 export class AuditComponent {
-  protected readonly access = inject(AccessService);
+  protected readonly auth = inject(AuthService);
 }

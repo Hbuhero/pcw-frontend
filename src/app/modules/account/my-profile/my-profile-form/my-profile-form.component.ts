@@ -5,7 +5,7 @@ import {SharedModule} from '../../../../shared/shared.module';
 import {DynamicFormService} from '../../../../shared/components/dynamic-forms-components/dynamic-form.service';
 import {FieldConfig} from '../../../../shared/components/dynamic-forms-components/field.interface';
 import {AccountService} from '../../../../services/account.service';
-import {AccessService} from '../../../../services/access.service';
+import {AuthService} from '../../../../services/auth.service';
 import {NotificationService} from '../../../../services/notification.service';
 import {PersonDetails, personDetailsFields, toPersonDetails} from '../../../../store/entities/user/user.model';
 
@@ -23,7 +23,7 @@ export class MyProfileFormComponent implements OnInit {
   private readonly dialogRef = inject(MatDialogRef<MyProfileFormComponent>);
   private readonly dynamicFormService = inject(DynamicFormService);
   private readonly account = inject(AccountService);
-  private readonly access = inject(AccessService);
+  private readonly auth = inject(AuthService);
   private readonly notificationService = inject(NotificationService);
 
   saveLoading = false;
@@ -32,7 +32,7 @@ export class MyProfileFormComponent implements OnInit {
   title = 'Edit My Details';
 
   ngOnInit(): void {
-    const profile = this.access.profile();
+    const profile = this.auth.getLoggedUser().profile;
     this.form = this.dynamicFormService.createControl(this.fields, {
       firstName: profile?.firstName ?? '', middleName: profile?.middleName ?? '', lastName: profile?.lastName ?? '',
       phone: profile?.phone ?? '', gender: profile?.gender ?? null, dateOfBirth: profile?.dateOfBirth ?? null,

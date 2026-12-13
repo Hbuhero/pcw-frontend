@@ -1,5 +1,5 @@
 <nav class="section-nav" aria-label="Workflow sections">
-  @if (access.can('can_view_workflows')) { <a routerLink="designs" routerLinkActive="active" ariaCurrentWhenActive="page">Designs</a> }
-  @if (access.can('can_view_workflow_executions')) { <a routerLink="activity" routerLinkActive="active" ariaCurrentWhenActive="page">Activity</a> }
+  @if (auth.hasPermission('can_view_workflows')) { <a routerLink="designs" routerLinkActive="active" ariaCurrentWhenActive="page">Designs</a> }
+  @if (auth.hasPermission('can_view_workflow_executions')) { <a routerLink="activity" routerLinkActive="active" ariaCurrentWhenActive="page">Activity</a> }
 </nav>
 <router-outlet/>

@@ -8,7 +8,7 @@ import {SelectOption} from '../../../../shared/interfaces/data.interfaces';
 import {initializedPageableParameter, SearchDataDtoInput} from '../../../../shared/interfaces/global-interfaces';
 import {TableColumn, TableColumnType} from '../../../../shared/interfaces/table.interface';
 import {checkDesign, DraftStep, DraftTransition, newStepId, toDraft, toSpec} from '../../../../shared/helpers/workflow.helper';
-import {AccessService} from '../../../../services/access.service';
+import {AuthService} from '../../../../services/auth.service';
 import {GraphqlService} from '../../../../services/graphql.service';
 import {NotificationService} from '../../../../services/notification.service';
 import {SettingsService} from '../../../../services/settings.service';
@@ -45,7 +45,7 @@ export class WorkflowDetailComponent implements OnInit {
   private readonly graphqlService = inject(GraphqlService);
   private readonly notificationService = inject(NotificationService);
   private readonly settingsService = inject(SettingsService);
-  private readonly access = inject(AccessService);
+  private readonly auth = inject(AuthService);
   private readonly uid = inject(ActivatedRoute).snapshot.paramMap.get('uid') ?? '';
 
   readonly storeEntity = StoreItemEntity.workflow;
@@ -56,7 +56,7 @@ export class WorkflowDetailComponent implements OnInit {
   readonly draft = signal<DraftStep[]>([]);
   private readonly baseline = signal('[]');
 
-  readonly editable = computed(() => this.workflow()?.status === 'DRAFT' && this.access.can('can_manage_workflow_steps'));
+  readonly editable = computed(() => this.workflow()?.status === 'DRAFT' && this.auth.hasPermission('can_manage_workflow_steps'));
   readonly dirty = computed(() => JSON.stringify(toSpec(this.draft())) !== this.baseline());
   readonly problems = computed(() => checkDesign(this.draft(), this.catalog()));
   readonly saveBlocked = computed(() => this.problems().some(p => p.blocksSave));
@@ -121,7 +121,7 @@ export class WorkflowDetailComponent implements OnInit {
   }
 
   text(event: Event): string { return (event.target as HTMLInputElement).value; }
-  can(permission: string): boolean { return this.access.can(permission); }
+  can(permission: string): boolean { return this.auth.hasPermission(permission); }
   tone(w: Workflow): {label: string; tone: string} { return STATUS_TONES[w.status]; }
   label(action: WorkflowAction): string { return ACTION_LABELS[action] ?? action; }
   stepProblems(id: number) { return this.problems().filter(p => p.stepId === id); }

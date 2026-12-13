@@ -1,4 +1,4 @@
-<app-modal-header [title]="title" [sub]="rental.reference" [tone]="action === 'CANCEL' ? 'rose' : 'accent'"></app-modal-header>
+<app-modal-header [title]="title" [sub]="rental.title" [tone]="action === 'CANCEL' ? 'rose' : 'accent'"></app-modal-header>
 <div class="p-4">
   <main-dynamic-form
     (submit)="submitForm($event)"

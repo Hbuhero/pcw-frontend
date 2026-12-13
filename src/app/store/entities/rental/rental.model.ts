@@ -33,7 +33,10 @@ export interface RentalItemHire {
 
 export interface RentalPreview extends StoreItem {
   uid: string;
+  /** The RNT-year-number the register shows; the record's search handle. */
   reference: string;
+  /** The display title the register shows ("customer · site"); falls back to the reference when unset. */
+  title: string;
   customerUid: string;
   customerName: string;
   siteName: string;
@@ -64,15 +67,15 @@ export interface RentalDetailPreview {
 }
 
 /** A rental as the API returns it (`RENTAL_FIELDS`). */
-export interface RentalResponse extends Omit<RentalPreview, 'id' | 'endDate' | 'paymentMode' | 'items' | 'version'> {
+export interface RentalResponse extends Omit<RentalPreview, 'id' | 'endDate' | 'paymentMode' | 'items' | 'version' | 'title'> {
   title?: string; plannedEndDate: string | null; operatorPaymentMode: RentalPreview['paymentMode'];
   items: Array<{uid: string; equipmentUid: string; equipmentCode: string; equipmentName: string; agreedDailyRate: string | null; currencyCode: string; hirePeriods?: RentalItemHire[]}>;
 }
 
-/** The screens' rental: people know a rental by customer and site, so the title leads; the RNT reference stays for search. */
+/** The screens' rental: the RNT reference is the stable id people search on, while the title ("customer · site") leads the UI. */
 export function toRentalPreview(raw: RentalResponse): RentalPreview {
   return {
-    ...raw, id: raw.uid, reference: raw.title || raw.reference, endDate: raw.plannedEndDate, paymentMode: raw.operatorPaymentMode,
+    ...raw, id: raw.uid, reference: raw.reference, title: raw.title || raw.reference, endDate: raw.plannedEndDate, paymentMode: raw.operatorPaymentMode,
     items: raw.items.map(item => ({...item, agreedDailyRate: item.agreedDailyRate === null ? null : Number(item.agreedDailyRate), currency: item.currencyCode, rateVersion: 0})),
     version: 0,
   };

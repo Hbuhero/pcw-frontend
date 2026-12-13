@@ -11,6 +11,11 @@ export interface StoreItemInput {
   mutation: DocumentNode;
   /** Send the input as `{input}` (most mutations) rather than spreading it as top-level variables. */
   isInput: boolean;
+  /**
+   * Close every open dialog on success (default true, as NCC). A dialog stacked over another form sets
+   * false and closes only itself, so the form underneath keeps its draft (see CustomerAddComponent).
+   */
+  closeDialogs?: boolean;
 }
 
 export interface StoreItemDeleteInput {

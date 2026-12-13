@@ -14,21 +14,31 @@
       <section class="metric-card"><span>Ending in 7 days</span><strong>{{ metrics().ending }}</strong><small>Planned ends · today through the next 7 days</small></section>
     </div>
 
-    <app-data-table-pageable
-      (btnClicked)="btnClicked($event)"
-      (rowClicked)="onView($event)"
-      [deleteAction]="deleteAction"
-      [filters]="filters"
-      [mapFunction]="mapFunction"
-      [query]="query"
-      [searchDto]="searchDto"
-      searchFilterKey="search"
-      [storeEntity]="storeEntity"
-      [tableActions]="tableActions"
-      [tableColumns]="tableColumns"
-      [upsertAction]="upsertAction">
-      <ng-template #actions let-data="data"></ng-template>
-    </app-data-table-pageable>
+    <nav mat-tab-nav-bar [tabPanel]="registerPanel" aria-label="Rentals by status" class="register-tabs">
+      @for (t of tabs(); track t.key) {
+        <a mat-tab-link [active]="tab() === t.key" (click)="setTab(t.key)">
+          {{ t.label }}<span class="tab-count">{{ t.count }}</span>
+        </a>
+      }
+    </nav>
+    <mat-tab-nav-panel #registerPanel>
+      <app-data-table-pageable
+        (btnClicked)="btnClicked($event)"
+        (rowClicked)="onView($event)"
+        [additionalVariables]="tabFiltering()"
+        [deleteAction]="deleteAction"
+        [filters]="filters()"
+        [mapFunction]="mapFunction"
+        [query]="query"
+        [searchDto]="searchDto"
+        searchFilterKey="search"
+        [storeEntity]="storeEntity"
+        [tableActions]="tableActions"
+        [tableColumns]="tableColumns"
+        [upsertAction]="upsertAction">
+        <ng-template #actions let-data="data"></ng-template>
+      </app-data-table-pageable>
+    </mat-tab-nav-panel>
   </div>
   <div ngProjectAs="secondary-panel"></div>
 </app-shared-layout>

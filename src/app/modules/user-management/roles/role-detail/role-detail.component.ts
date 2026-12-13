@@ -10,7 +10,7 @@ import {SearchFieldComponent} from '../../../../shared/components/search-field/s
 import {StatusChipComponent} from '../../../../shared/components/status-chip/status-chip.component';
 import {DialogService} from '../../../../services/dialog.service';
 import {GraphqlService} from '../../../../services/graphql.service';
-import {AccessService} from '../../../../services/access.service';
+import {AuthService} from '../../../../services/auth.service';
 import {NotificationService} from '../../../../services/notification.service';
 import {
   ASSIGN_PERMISSIONS_TO_ROLE, DELETE_ROLE, PERMISSION_GROUPS, ROLE_DETAIL, UPDATE_ROLE,
@@ -27,7 +27,7 @@ import {PermissionGroup, Role} from '../../../../store/entities/role/role.model'
   styleUrl: './role-detail.component.scss',
 })
 export class RoleDetailComponent {
-  protected readonly access = inject(AccessService);
+  protected readonly auth = inject(AuthService);
   private readonly graphqlService = inject(GraphqlService);
   private readonly router = inject(Router);
   private readonly toast = inject(NotificationService);
@@ -46,8 +46,8 @@ export class RoleDetailComponent {
   protected readonly selected = signal(new Set<string>());
   protected readonly filter = signal('');
 
-  protected readonly canEdit = computed(() => this.access.can('can_edit_role') && !this.role()?.isSystem);
-  protected readonly canAssign = computed(() => this.access.can('can_assign_role_permissions'));
+  protected readonly canEdit = computed(() => this.auth.hasPermission('can_edit_role') && !this.role()?.isSystem);
+  protected readonly canAssign = computed(() => this.auth.hasPermission('can_assign_role_permissions'));
   protected readonly total = computed(() => this.groups().reduce((sum, g) => sum + g.permissions.length, 0));
   protected readonly detailsChanged = computed(() => {
     const r = this.role(), v = this.detailsValue();
@@ -88,7 +88,7 @@ export class RoleDetailComponent {
 
   private apply(role: Role): void {
     this.role.set(role); this.details.reset({name: role.name, description: role.description ?? ''});
-    if (this.access.can('can_edit_role') && !role.isSystem) this.details.enable(); else this.details.disable();
+    if (this.auth.hasPermission('can_edit_role') && !role.isSystem) this.details.enable(); else this.details.disable();
     this.selected.set(new Set((role.permissions ?? []).map(p => p.uid)));
   }
 

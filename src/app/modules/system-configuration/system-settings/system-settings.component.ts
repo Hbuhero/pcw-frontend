@@ -13,7 +13,7 @@ import {AppValidators} from '../../../shared/validators/input-validators';
 import {numberValidator} from '../../../shared/validators/number.validator';
 import {GraphqlService} from '../../../services/graphql.service';
 import {firstResult} from '../../../store/base.entity';
-import {AccessService} from '../../../services/access.service';
+import {AuthService} from '../../../services/auth.service';
 import {NotificationService} from '../../../services/notification.service';
 import {RESET_SYSTEM_SETTING, SYSTEM_SETTINGS, UPDATE_SYSTEM_SETTING} from '../../../store/entities/system-setting/system-setting.graphql';
 import {Draft, fromDraft, SystemSetting, toDraft} from '../../../store/entities/system-setting/system-setting.model';
@@ -44,7 +44,7 @@ function validatorsFor(s: SystemSetting): ValidatorFn[] {
 })
 export class SystemSettingsComponent {
   private readonly graphqlService = inject(GraphqlService);
-  private readonly access = inject(AccessService);
+  private readonly auth = inject(AuthService);
   private readonly notificationService = inject(NotificationService);
 
   protected readonly settings = signal<SystemSetting[]>([]);
@@ -53,7 +53,7 @@ export class SystemSettingsComponent {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal<string | null>(null);
-  protected readonly canManage = computed(() => this.access.can('can_manage_system_settings'));
+  protected readonly canManage = computed(() => this.auth.hasPermission('can_manage_system_settings'));
 
   protected readonly groups = computed(() => {
     const term = this.filter().trim().toLowerCase();

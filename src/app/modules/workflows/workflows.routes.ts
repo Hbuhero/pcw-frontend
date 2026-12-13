@@ -1,14 +1,17 @@
 import {inject} from '@angular/core';
 import {CanActivateFn, Router, Routes} from '@angular/router';
 import {permissionGuard} from '../../guards/permission.guard';
-import {AccessService} from '../../services/access.service';
+import {AuthService} from '../../services/auth.service';
+import {ProfileService} from '../../services/profile.service';
 import {WORKFLOW_PERMISSIONS} from '../../store/entities/workflow/workflow.model';
 
 const data = (permission: string | string[]) => ({title: 'Workflows', navKey: 'workflows', permission});
 
 const firstSection: CanActivateFn = async () => {
-  const access = inject(AccessService); await access.ensureLoaded();
-  return inject(Router).createUrlTree(['/admin/workflows', access.can('can_view_workflows') ? 'designs' : 'activity']);
+  const router = inject(Router);
+  const auth = inject(AuthService);
+  await inject(ProfileService).ensureLoaded();
+  return router.createUrlTree(['/admin/workflows', auth.hasPermission('can_view_workflows') ? 'designs' : 'activity']);
 };
 
 /** /admin/workflows/** */
