@@ -52,32 +52,60 @@
     @switch (view()) {
       @case ('equipment') {
         <div class="panel-intro"><div><p class="kicker">PHYSICAL FULFILMENT</p><h3>Contracted equipment</h3>
-          <p>Each card represents one original rental item. A temporary substitute works under that item, not as a new chargeable item.</p></div>
+          <p>Each row is one original rental item. Expand a row to see the machines that worked it; the active one is marked.</p></div>
           <span class="result-count">{{ rental.items.length }} original {{ rental.items.length===1?'item':'items' }}</span></div>
-        <div class="equipment-grid">
-          @for (item of rental.items; track item.uid; let i=$index) {
-            <article class="equipment-card">
-              <div class="equipment-top"><span class="item-index">ITEM {{ i+1 }}</span>
-                @if (currentEquipment(item).replaced) { <span class="replacement-badge">Replacement active{{ currentEquipment(item).replacements>1 ? ' · '+currentEquipment(item).replacements+' changes' : '' }}</span> }
-                @else { <span class="on-hire-badge">On hire</span> }
-              </div>
-              <div class="machine-title"><span class="machine-icon" aria-hidden="true">{{ item.equipmentCode.slice(0,2) }}</span>
-                <div><h4>{{ item.equipmentName }}</h4><small>{{ item.equipmentCode }} · original contracted machine</small></div></div>
-              <div class="fulfilment" [class.substituted]="currentEquipment(item).replaced">
-                <div><span>ORIGINAL</span><strong>{{ item.equipmentName }}</strong><small>{{ item.equipmentCode }}</small></div><span class="flow-arrow" aria-hidden="true">→</span>
-                <div><span>CURRENTLY PERFORMED BY</span><strong>{{ currentEquipment(item).name }}</strong><small>{{ currentEquipment(item).code }}</small></div>
-              </div>
-              @if (chain(item).length>1) { <ol class="hire-chain" aria-label="Machines that worked this item">
-                @for (link of chain(item); track link.uid) { <li [class.current]="link.current"><strong>{{ link.equipmentName }}</strong>
-                  <small>{{ date(link.startDate) }} – {{ link.endDate ? date(link.endDate) : 'open' }}@if (link.breakdownTitle) { · after {{ link.breakdownTitle }} }</small></li> }
-              </ol> }
-              <div class="equipment-bottom"><div><span>Agreed full-day rate</span><strong>{{ itemRate(item) }}</strong></div></div>
-            </article>
-          } @empty { <div class="empty-state">No contracted equipment is available for this rental.</div> }
-        </div>
-        @if (detail()?.replacements?.length) { <section class="notes-panel replacement-history"><p class="kicker">ASSIGNMENT HISTORY</p><h4>Linked replacements</h4>
-          @for (replacement of detail()!.replacements; track replacement.uid) { <div class="history-row"><span>{{ replacement.previousName }} → {{ replacement.currentName }}@if (replacement.breakdownTitle) { <small>{{ replacement.breakdownTitle }}</small> }</span>
-            <strong>From {{ date(replacement.startedAt) }} · {{ replacement.current ? 'Working now' : replacement.endedAt ? 'Until '+date(replacement.endedAt) : 'Open' }}</strong></div> }</section> }
+        @if (rental.items.length) {
+          <div class="equipment-table-wrap">
+            <table class="equipment-table" aria-label="Contracted equipment">
+              <thead><tr>
+                <th scope="col" class="col-expand" aria-label="Expand row"></th>
+                <th scope="col" class="col-index">#</th>
+                <th scope="col">Contracted machine</th>
+                <th scope="col">Currently working</th>
+                <th scope="col" class="col-rate">Agreed full-day rate</th>
+              </tr></thead>
+              <tbody>
+                @for (item of rental.items; track item.uid; let i=$index) {
+                  @let expandable = chain(item).length > 1;
+                  <tr class="equipment-row" [class.is-open]="isExpanded(item.uid)" [class.is-expandable]="expandable" (click)="expandable && toggleItem(item.uid)" [attr.aria-expanded]="expandable ? isExpanded(item.uid) : null">
+                    <td class="col-expand">
+                      @if (expandable) {
+                        <button type="button" class="expand-btn" [attr.aria-label]="isExpanded(item.uid) ? 'Collapse row' : 'Expand row'" (click)="$event.stopPropagation(); toggleItem(item.uid)"><mat-icon svgIcon="chevronDown"/></button>
+                      }
+                    </td>
+                    <td class="col-index">{{ i+1 }}</td>
+                    <td><strong class="cell-code">{{ item.equipmentCode }}</strong></td>
+                    <td><strong class="cell-code">{{ currentEquipment(item).code }}</strong></td>
+                    <td class="col-rate">{{ itemRate(item) }}</td>
+                  </tr>
+                  @if (expandable && isExpanded(item.uid)) {
+                    <tr class="equipment-detail"><td colspan="5">
+                      <div class="hire-panel">
+                        <div class="hire-panel-head"><p class="kicker">MACHINES THAT WORKED THIS ITEM</p>
+                          <small>{{ chain(item).length }} {{ chain(item).length===1?'machine':'machines' }}</small></div>
+                        @if (chain(item).length) {
+                          <ol class="hire-list" aria-label="Hire chain for item {{ i+1 }}">
+                            @for (link of chain(item); track link.uid) {
+                              <li [class.is-active]="link.current">
+                                <span class="hire-dot" aria-hidden="true"></span>
+                                <div class="hire-body">
+                                  <div class="hire-title"><strong>{{ link.equipmentCode }}</strong>
+                                    @if (link.current) { <span class="row-pill pill-active">Active</span> }
+                                  </div>
+                                  <small class="hire-dates">{{ date(link.startDate) }} – {{ link.endDate ? date(link.endDate) : 'open' }}@if (link.breakdownTitle) { · after {{ link.breakdownTitle }} }</small>
+                                </div>
+                              </li>
+                            }
+                          </ol>
+                        } @else { <p class="hire-empty">No hire periods recorded yet.</p> }
+                      </div>
+                    </td></tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else { <div class="empty-state">No contracted equipment is available for this rental.</div> }
         @if (rental.notes) { <section class="notes-panel"><p class="kicker">SITE INSTRUCTIONS</p><h4>Rental notes</h4><p>{{ rental.notes }}</p></section> }
       }
       @case ('billing') {

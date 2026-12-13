@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, effect, inject} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, effect, inject, signal} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {MatButtonModule} from '@angular/material/button';
@@ -42,6 +42,8 @@ export class SpecificRentalComponent {
   });
   protected readonly tabs = TABS.map((key) => ({key, label: TAB_LABELS[key]}));
   protected readonly backParams = this.returnParams();
+  /** Which rows have their hire history open; `hirePeriods` is already in the cache, so this is a render toggle today — a later server split can gate the fetch here. */
+  private readonly expandedItems = signal<ReadonlySet<string>>(new Set());
   protected readonly completionIssues = computed(() => this.repository.completionIssues(this.uid()));
   protected readonly rateCurrency = computed(() => {
     const codes = new Set((this.row()?.items || []).map((item) => item.currency));
@@ -100,6 +102,14 @@ export class SpecificRentalComponent {
   /** Every machine that worked the item, oldest first; shown once an item has been replaced. */
   protected chain(item: RentalPreviewItem): HireLink[] {
     return hireChain(item, this.repository.today);
+  }
+
+  protected isExpanded(uid: string): boolean { return this.expandedItems().has(uid); }
+
+  protected toggleItem(uid: string): void {
+    const next = new Set(this.expandedItems());
+    next.has(uid) ? next.delete(uid) : next.add(uid);
+    this.expandedItems.set(next);
   }
 
   /** The rental actions shown in the overflow menu: everything the host offers except releasing a machine. */
