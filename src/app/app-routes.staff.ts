@@ -23,8 +23,12 @@ function children(): Routes {
 
 export const PCW_SHELL_ROUTE: Routes = [
   // Temporary back-office landing: its own page, outside the main layout.
-  {path:'backoffice',loadComponent:()=>import('./modules/backoffice/backoffice.component').then(module=>module.BackofficeComponent),
-    canActivate:[AfterLoginGuard,backofficeGuard],title:'Back office · Portico'},
+  {
+    path:'backoffice',
+    loadComponent:()=>import('./modules/backoffice/backoffice.component').then(module=>module.BackofficeComponent),
+    canActivate:[AfterLoginGuard,backofficeGuard],
+    title:'Back office · Portico'
+  },
   {path:'',component:MainLayoutComponent,canActivate:[AfterLoginGuard,operationsGuard],canActivateChild:[AfterLoginGuard],children:children()},
 ];
 
