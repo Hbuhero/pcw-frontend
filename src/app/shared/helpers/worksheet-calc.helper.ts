@@ -72,8 +72,8 @@ export function offHireLabel(row: {startDate: string; endDate: string | null}): 
 }
 
 export function tripDescription(trip: SheetTrip, withPrices: boolean): string {
-  const text = `${trip.equipmentCode} moved from ${trip.origin} to ${trip.destination} in ${plural(trip.tripCount, 'trip')}`;
-  return withPrices ? `${text} at TZS ${money(trip.pricePerTrip)} per trip (total TZS ${money(trip.total)})` : text;
+  const text = `${trip.equipmentCode}, ${trip.origin} - ${trip.destination}`;
+  return withPrices ? `${text} at TZS ${money(trip.pricePerTrip)}` : text;
 }
 
 /** The site a machine was at on a date: its latest move on or before that day. */

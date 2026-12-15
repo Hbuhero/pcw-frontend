@@ -105,7 +105,7 @@ export class WorkLogComponent {
     return sheet && eff ? monthModel(sheet, eff, this.year(), this.month()) : null;
   });
   protected readonly invoiceEff = computed(() => { const sheet = this.invoiceSheet(); return sheet ? effective(sheet, this.draft()) : null; });
-  protected readonly gridColumns = computed(() => {
+  protected readonly gridColumns = computed(() => { 
     const model = this.model();
     if (!model) return '';
     return 'var(--ws-date) ' + model.columns.map(column => column.kind === 'ext' ? 'var(--ws-ext)'

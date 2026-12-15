@@ -21,32 +21,47 @@
 
 .side__brand {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
-  padding: 24px 18px 28px;
+  padding: 18px 12px 22px;
   white-space: nowrap;
   transition: padding var(--rail-motion);
 }
 
-/* Collapsed: the 32px logo centred in the 84px rail. */
+/* Collapsed: the 48px logo centred in the 84px rail (centre matches nav icons). */
 .side.is-collapsed .side__brand {
-  padding-left: 26px;
+  padding-left: 18px;
+  padding-right: 18px;
 }
 
 .side__logo {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
   border-radius: 8px;
+  overflow: hidden;
+}
+
+.side__logo-img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .side__title {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  overflow: hidden;
 }
 
 /* Labels fade out quickly as the rail closes, and back in once it has mostly opened. */

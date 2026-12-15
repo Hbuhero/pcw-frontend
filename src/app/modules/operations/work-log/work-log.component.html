@@ -188,14 +188,14 @@
                   <button type="button" class="mark trip" [class.has]="cell.trips > 0" [disabled]="!canEdit() || sheet()?.status !== 'ACTIVE'"
                     [attr.aria-label]="cell.aria" (click)="openTrip(cell.date)">
                     @if (cell.trips) { <span class="trip-count">{{ cell.trips }} {{ cell.trips === 1 ? 'trip' : 'trips' }}</span> }
-                    @if (cell.tripPrices) { <span class="trip-price">{{ cell.tripPrices }}</span> }
+                    <!-- @if (cell.tripPrices) { <span class="trip-price">{{ cell.tripPrices }}</span> }> -->
                   </button>
                 }
                 @case ('tripRemark') {
                   @if (cell.remarks.length) { <ul class="remarks">@for (remark of cell.remarks; track $index) { <li>{{ remark }}</li> }</ul> }
                 }
                 @case ('mark') {
-                  @if (cell.mark === 'HOURLY') {
+                  @if (cell.mark === 'HOURLY') { 
                     <div class="hourly">
                       <input type="number" min="0" max="8" step="0.5" inputmode="decimal" [value]="cell.hours ?? ''" [readOnly]="!canEdit()"
                         [attr.aria-label]="'Hours worked (0 to 8). ' + cell.aria" (change)="setHourly(cell, $any($event.target).value)"/>
