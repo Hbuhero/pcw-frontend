@@ -8,6 +8,8 @@ import {
   ArrowLeft, Archive, BellOff, ChevronUp, Bell, Building2, CalendarDays, Camera, Copy, Download, Eye, EyeOff, Filter, Fingerprint, Globe, Home, Image as ImageIcon, Info, KeyRound, List, Wallet,
   Languages, LogOut, LucideIconData, Mail, Map as MapIcon, Menu, MoreHorizontal, Pencil, Phone,
   Printer, RefreshCw, RotateCcw, Settings, Trash2, Type as TypeIcon, Upload, ZoomIn, ZoomOut,
+  HardHat,
+  UserCog,
 } from 'lucide-angular';
 
 /** The kit's own glyphs, copied verbatim from the design (components/core/Icon.jsx). */
@@ -50,6 +52,7 @@ export const LUCIDE: Record<string, LucideIconData> = {
   text: TypeIcon, upload: Upload, zoomIn: ZoomIn, zoomOut: ZoomOut,
   home: Home, calendar: CalendarDays, wallet: Wallet, list: List,
   arrowLeft: ArrowLeft, archive: Archive, bellOff: BellOff, chevronUp: ChevronUp, play: Play,
+  hardhat: HardHat, user_management: UserCog
 };
 
 /**

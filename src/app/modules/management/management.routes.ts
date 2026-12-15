@@ -62,6 +62,15 @@ export const MANAGEMENT_ROUTES: Routes = [
         loadComponent: () => import('./operator/operator.component').then(m => m.OperatorComponent), 
         canActivate: [permissionGuard], 
         title: 'Operators · Portico', 
-        data: { menu: { title: 'Operators', icon: 'user', iconType: 'SVG' }, title: 'Operators', navKey: 'operators', permission: 'can_view_operators' } 
+        data: { 
+            menu: { 
+                title: 'Operators', 
+                icon: 'hardhat', 
+                iconType: 'SVG' 
+            }, 
+            title: 'Operators', 
+            navKey: 'operators', 
+            permission: 'can_view_operators' 
+        } 
     } 
 ];
