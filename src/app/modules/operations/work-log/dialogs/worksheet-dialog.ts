@@ -4,7 +4,6 @@ import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {OperationError} from '../../../../services/graphql-envelope';
 import {DialogCloseGuard} from '../../../../services/dialog.service';
 import {Worksheet, longDate} from '../../../../store/entities/worksheet/worksheet.model';
-import {AppValidators} from '../../../../shared/validators/input-validators';
 import {WorksheetCommand, WorksheetService} from '../../../../services/worksheet.service';
 
 /** What every work-sheet dialog is opened with: the sheet it changes and the earliest date it may write. */
@@ -62,11 +61,18 @@ export function dateAfter(earlier: Date | null, later: Date | null, gapDays: num
   return later.getTime() - earlier.getTime() >= gapDays * 86_400_000;
 }
 
-/** A date on or after `min` (dialog entries are for the current month onward, as on paper). */
+/**
+ * A date on or after `min` (dialog entries are for the current month onward, as on paper).
+ * Reads the control itself: MatDatepicker stores a `Date`, and `AppValidators.rule` would
+ * stringify that to a locale date before the test ever saw it.
+ */
 export function notBefore(min: string | null | undefined): ValidatorFn {
-  return AppValidators.rule('notBefore', value => {
-    if (!min) return true;
-    const iso = value instanceof Date ? toIso(value) : (value as string | null);
-    return !iso || iso >= min;
-  }, min ? `Choose ${longDate(min)} or later` : '');
+  const message = min ? `Choose ${longDate(min)} or later` : '';
+  return control => {
+    if (!min) return null;
+    const raw = control.value;
+    if (raw == null || raw === '') return null;
+    const iso = toIso(raw instanceof Date ? raw : fromIso(typeof raw === 'string' ? raw : null));
+    return !iso || iso >= min ? null : {notBefore: message};
+  };
 }

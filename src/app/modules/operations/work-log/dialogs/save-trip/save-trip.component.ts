@@ -12,11 +12,11 @@ export interface TripDialogData extends WorksheetDialogData { tripDate: string; 
 
 /** Log lowbed trips: one machine shipped, a route, how many trips and the price of each. */
 @Component({
-  selector: 'pcw-trip-dialog',
+  selector: 'pcw-save-trip',
   standalone: true,
   imports: [...DIALOG_FORM_IMPORTS],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './trip-dialog.component.html',
+  templateUrl: './save-trip.component.html',
 })
 export class TripDialogComponent extends WorksheetDialog<TripDialogData> {
   protected readonly minDate = fromIso(this.data.minDate);

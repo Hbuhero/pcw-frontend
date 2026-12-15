@@ -28,8 +28,8 @@ import {WorksheetExportComponent} from './worksheet-export/worksheet-export.comp
 import {WorksheetDialogData, WorksheetDialogResult} from './dialogs/worksheet-dialog';
 import {MachineDialogComponent, MachineDialogData} from './dialogs/machine-dialog/machine-dialog.component';
 import {OffHireDialogComponent, OffHireDialogData} from './dialogs/off-hire-dialog/off-hire-dialog.component';
-import {TripDialogComponent, TripDialogData} from './dialogs/trip-dialog/trip-dialog.component';
-import {RemarkDialogComponent, RemarkDialogData} from './dialogs/remark-dialog/remark-dialog.component';
+import {TripDialogComponent, TripDialogData} from './dialogs/save-trip/save-trip.component';
+import {RemarkDialogComponent, RemarkDialogData} from './dialogs/add-remark/add-remark.component';
 import {ExtraHoursDialogComponent, ExtraHoursDialogData} from './dialogs/extra-hours-dialog/extra-hours-dialog.component';
 import {SiteMoveDialogComponent, SiteMoveDialogData} from './dialogs/site-move-dialog/site-move-dialog.component';
 import {ExportDialogComponent, ExportDialogData, ExportRequest} from './dialogs/export-dialog/export-dialog.component';

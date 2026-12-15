@@ -8,11 +8,11 @@ import {WorksheetDialog, WorksheetDialogData} from '../worksheet-dialog';
 export interface RemarkDialogData extends WorksheetDialogData { itemUid: string | null; date: string; text: string; }
 
 @Component({
-  selector: 'pcw-remark-dialog',
+  selector: 'pcw-add-remark',
   standalone: true,
   imports: [...DIALOG_FORM_IMPORTS],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './remark-dialog.component.html',
+  templateUrl: './add-remark.component.html',
 })
 export class RemarkDialogComponent extends WorksheetDialog<RemarkDialogData> {
   protected readonly maxLength = 1000;
